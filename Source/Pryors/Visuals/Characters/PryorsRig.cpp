@@ -1,3 +1,4 @@
+#include "Misc/CommandLine.h"
 #include "PryorsRewind.h"
 #include "PryorsHideLocker.h"
 #include "PryorsDumpster.h"
@@ -27,8 +28,8 @@
 #include "PryorsCaldera.h"
 #include "PryorsCity.h"
 #include "PryorsWeaponDesigns.h"
-#include "PryorsTrialFit.h"
 #include "PryorsWeaponBank.h"
+#include "PryorsTrialFit.h"
 #include "PryorsCylinderReload.h"
 #include "PryorsPlateMotion.h"
 #include "PryorsConsume.h"
@@ -967,7 +968,7 @@ void APryorsCharacter::UpdateRig(float Dt)
         // The camera stands beside the shoulder. Far away that is nothing, but on the ground a step ahead the round lands well to
         // the side of a barrel that only follows the view. Through the sights the two lines are already the same.
         const FRotator Look=GetBaseAimRotation();
-        const float Near=bReady && bSightUp && OnFootNow() ? FMath::SmoothStep(20.f,45.f,-float(FRotator::NormalizeAxis(Look.Pitch))) : 0.f;
+        const float Near=bReady && bSightUp && OnFootNow() ? FMath::SmoothStep(20.f,45.f,-float(FRotator::NormalizeAxis(Look.Pitch)))*(1.f-IronAlpha) : 0.f;
         Body->AimSpotShare=Near;
         if (Near>0.f)
         {
@@ -1116,6 +1117,9 @@ void APryorsCharacter::UpdateRig(float Dt)
 
 void APryorsCharacter::PlayReloadAudio(int32 Design,float Phase,float Seconds)
 {
+    // The next shell never cuts the tail of the last one.
+    if (PryorsFps::LoadsByShell(Design) && ReloadAudioUntil>0. && !ReloadAudioStart.IsValid() &&
+        FMath::IsNearlyEqual(double(ReloadUntil-ReloadAudioUntil),double(Seconds),.1)) ReloadAudio.Reset();
     StopReloadAudio();
     if (!PryorsSfx::CanPlay(GetWorld())) return;
     const bool Local=IsLocallyControlled() && !IsBot();
@@ -1125,9 +1129,6 @@ void APryorsCharacter::PlayReloadAudio(int32 Design,float Phase,float Seconds)
     const bool FollowingShell=PryorsFps::LoadsByShell(Design) && ReloadCycleUntil>0. &&
         FMath::IsNearlyEqual(double(ReloadUntil-ReloadCycleUntil),double(Seconds),.1);
     const bool Empty=Local && !FollowingShell && (bReloadEmpty || Ammo()==0);
-    // The next shell never cuts the tail of the last one.
-    if (PryorsFps::LoadsByShell(Design) && ReloadAudioUntil>0. && !ReloadAudioStart.IsValid() &&
-        FMath::IsNearlyEqual(double(ReloadUntil-ReloadAudioUntil),double(Seconds),.1)) ReloadAudio.Reset();
     using PryorsWeaponBank::ECue;
     ECue Kind=!Local ? ECue::ReloadWorld : Empty ? ECue::ReloadEmpty : ECue::Reload;
     USoundBase* Cue=PryorsWeaponBank::Take(WeaponTakes,Design,Kind);
@@ -1245,7 +1246,14 @@ void APryorsCharacter::StopReloadAudio()
 
 FVector APryorsCharacter::MuzzlePoint() const
 {
-    return PryorsAccessories::Muzzle(*OuterProp,DesignIndex());
+    const FVector WorldMuzzle=PryorsAccessories::Muzzle(*OuterProp,DesignIndex());
+    if (IronAlpha>.76f && IsLocallyControlled())
+    {
+        const USceneComponent* Local=IronWeapon && IronWeapon->IsVisible() ? static_cast<USceneComponent*>(IronWeapon.Get()) : IronModel.Get();
+        if (Local && Local->IsVisible())
+            return Local->GetComponentTransform().TransformPosition(OuterProp->GetComponentTransform().InverseTransformPosition(WorldMuzzle));
+    }
+    return WorldMuzzle;
 }
 
 namespace

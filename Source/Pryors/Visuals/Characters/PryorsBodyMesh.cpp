@@ -3124,7 +3124,7 @@ void UPryorsBodyMesh::FinalizeBoneTransform()
         Runner->StandingOnFoot() && !IsSimulatingPhysics())
         ApplyMirror(GetEditableComponentSpaceTransforms(),Mesh->GetRefSkeleton());
     if (bNeedToFlipSpaceBaseBuffers && IsInGameThread() && Mesh && Runner && Runner->ShowConsumeGesture() &&
-        Runner->StandingOnFoot() && !IsSimulatingPhysics())
+        Runner->OnFootNow() && !IsSimulatingPhysics())
     {
         // Cocaine: the recorded Back of the hand upper body over the run (PryorsSnortClip).
         // Held but not used yet, it waits with the bag out, as at 0.8 s of the study.

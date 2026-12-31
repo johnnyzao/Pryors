@@ -81,7 +81,7 @@ if (Verb==TEXT("tier1") && !GS->Block && IsLocalController() && HasAuthority() &
     UE_LOG(LogTemp,Display,TEXT("TIER1 seq=%d ok=%d site=%d slot=%d stock=%s loot=%d credits=%d bag=%d owned=%d equipped=%d price=%d shop=%d walking=%d speed=%.1f distance=%.1f time=%.3f"),
         Seq,int32(Ok),OwnerHouse ? OwnerHouse->SiteId : -1,Box ? int32(Box->FurnitureIndex) : -1,
         Stock.IsEmpty() ? TEXT("-") : *Stock,FieldLootValue()+Goods().Value(),Wallet.Credits,Wallet.Pack,
-        int32(Wallet.Has(PryorsTrade::Duffel1)),int32(PS->MarketPack),PryorsTrade::Price[PryorsTrade::Duffel1],
+        int32(Wallet.Has(PryorsTrade::Duffel2)),int32(PS->MarketPack),PryorsTrade::Price[PryorsTrade::Duffel2],
         int32(bShop),int32(WalkingPawn.IsValid()),Runner->GetVelocity().Size2D(),FVector::Dist2D(Before,Runner->GetActorLocation()),GS->GetServerWorldTimeSeconds());
 }
 #endif

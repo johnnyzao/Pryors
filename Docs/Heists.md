@@ -169,7 +169,7 @@ The TestZone town has no draw: every piece that opens holds loot, the fridge inc
 
 ## How loot appears
 
-The furniture opens in the world while the player already has the window open. A set of three drawers opens one at a time from the bottom and stays stepped. Doors and lids open once, 16 degrees, so the inside does not show, and a single drawer opens halfway. They stay like that until the piece refills: taking things out moves nothing. What is open never blocks a player. On a safe the dial, the wheel or lever and the bolts turn during the last five seconds of the wait, everybody nearby sees them, and they spin back if the player lets go. Room doors, gates and the vault still open fully. Each part pours its items into the window as closed reels, all together, 0.15 s after it starts to move. They bounce into their cells and spin. Then one at a time counts: the tile climbs colour by colour from Common to its rarity, the price climbs with it and the reel slows down, until it stops on the item. The inside of the furniture glows in the same colours from Uncommon up, which people nearby also see. The next part opens when the last item of the one before has stopped.
+The furniture opens in the world while the player already has the window open. A set of three drawers opens one at a time from the bottom and stays stepped. Doors and lids open once, 16 degrees, so the inside does not show, and a single drawer opens halfway. They stay like that until the piece refills: taking things out moves nothing. What is open never blocks a player. On a safe the dial, the wheel or lever and the bolts turn during the last five seconds of the wait, everybody nearby sees them, and they spin back if the player lets go. Room doors, gates and the vault still open fully. Each part pours its items into the window as closed reels, all together, 0.15 s after it starts to move. They bounce into their cells and spin. Then one at a time counts: the tile climbs colour by colour from Uncommon to its rarity, the price climbs with it and the reel slows down, until it stops on the item. The inside of the furniture glows in the same colours from Uncommon up, which people nearby also see. The next part opens when the last item of the one before has stopped.
 
 The price is what the dock pays for the stack, without the event bonus. Weapons, ammunition and equipment climb in colour only, since the dock does not buy them. The pictures on a reel are always the same ten and say nothing about the item.
 
@@ -177,14 +177,21 @@ Closed means nobody touched it and open means somebody searched it. The furnitur
 
 ### Reel timing
 
-All four rarities take **0.50 s per count**. Uncommon, Epic, Legendary and Mythic use the same clock. A higher rarity passes through more colours in that half-second. The original spin, price progression, sounds and landing animation stay in place.
+A larger item takes longer: **0.25 s for each cell of its width and of its height**, at most 1.25 s (30 December 2026). Every rarity uses the same clock, and a higher one passes through more colours in that time. The original spin, price progression, sounds and landing animation stay in place.
+
+| Size | Count |
+|---|---|
+| 1×1 | 0.50 s |
+| 2×1 | 0.75 s |
+| 2×2, 3×1 | 1.00 s |
+| 3×2 and larger | 1.25 s |
 
 | Event | Time in game seconds |
 |---|---|
 | A drawer starts moving | Its reels drop after 0.15 s and fall for 0.30 s. |
-| First count | Starts at 0.45 s and stops on the first item at 0.95 s, measured from the start of that drawer. |
-| Another item in the same drawer | The server waits 0.07–0.47 s after the previous stop. Consecutive counts start 0.57–0.97 s apart. |
-| Next drawer | Its 0.45 s landing replaces the random pause. The two counts start 0.95 s apart. |
+| First count | Starts at 0.45 s, measured from the start of that drawer. A 1×1 item stops at 0.95 s. |
+| Another item in the same drawer | The server waits 0.07–0.47 s after the previous stop. |
+| Next drawer | Its 0.45 s landing replaces the random pause. |
 | A reel stops | The server releases the item. The picture settles over 0.26 s and the price leaves over 0.30 s. These effects overlap the following sequence. |
 
 The initial wait excludes any time spent unlocking the container. A full container keeps the same cadence, with no six-second cap. Dropped bags and bodies use the same timing. Vehicle boots and the base safe still show everything immediately.
@@ -236,7 +243,7 @@ The gold cart uses the server path of the shelves, item by item. The sounds are 
 
 ### TestZone loot
 
-The [watchmaker's house](../Assets/Environments/Watchmaker/README.md) is a separate two-storey test on the west side of the town. Its reusable legendary key is on the outside window sill. The rear door can only be unlatched from inside. The 11 containers start with 35 stacks per session, with distinct sets for the three desks, three drawer chests and two safes. A separate open case holds a watch, a ring and a necklace. See [the house stock](../Source/Pryors/Gameplay/Modes/Simulation/PryorsWatchmakerLoot.h) for the item sets and cash ranges.
+The [watchmaker's house](../Assets/Environments/Watchmaker/README.md) is a separate two-storey test on the west side of the town. Its reusable legendary key is on the outside window sill for the review. The same key opens the legendary jeweller. The rear door can only be unlatched from inside. The 11 containers start with 35 stacks per session, with distinct sets for the three desks, three drawer chests and two safes. A separate open case holds a watch, a ring and a necklace. See [the house stock](../Source/Pryors/Gameplay/Modes/Simulation/PryorsWatchmakerLoot.h) for the item sets and cash ranges.
 
 The furniture of the town exists to try the effects above, so nothing rare depends on luck. Each model has its own sets of items in [PryorsTownLootRules.h](../Source/Pryors/Gameplay/Modes/Simulation/PryorsTownLootRules.h), and a piece moves on to its next set every time it refills. Only the amounts are drawn. Two pieces of the same model start at different sets. A new match starts over.
 
@@ -261,6 +268,6 @@ The furniture of the town exists to try the effects above, so nothing rare depen
 | Shipping container | 3 | Every backpack and a server, tools and SMG, or electronics, painting and violin |
 | Bookcase, shop shelf | 3 each | Small things with a model of their own: liquor, tobacco, perfume, medicine, supplies, cash, grenades |
 
-Every piece with reels goes through the six rarities within its three or four sets, with at least two items in each. The ATM is the exception. The first nightstand, wardrobe, kitchen cabinet and fridge show the six between them on the first visit. Vests come whole. `python Tests/town_loot.py` checks this against the sizes, stacks and pictures of the game, and `--list` prints every set.
+Every piece with reels goes through the four rarities within its three or four sets, with at least two items in each. The ATM is the exception. The first nightstand, wardrobe, kitchen cabinet and fridge show the four between them on the first visit. Vests come whole. `python Tests/town_loot.py` checks this against the sizes, stacks and pictures of the game, and `--list` prints every set.
 
 [PryorsLootReveal.h](../Source/Pryors/Gameplay/PryorsLootReveal.h) holds the times and shapes, and `python Tests/loot_reveal.py` checks them.

@@ -1,4 +1,5 @@
 #include "PryorsFieldProbe.h"
+#include "PryorsDownRules.h"
 #include "PryorsSettings.h"
 
 #if !UE_BUILD_SHIPPING
@@ -169,13 +170,13 @@ namespace
         for (TActorIterator<APryorsFieldCache> It(World);It;++It)
         {
             if (It->Kind!=APryorsFieldCache::House || !It->ActorHasTag(TEXT("FieldTestHouse"))) continue;
-            const FVector House=It->GetActorLocation();
             if (PryorsMaps::IsTwin(World))
             {
                 // Keep the tagged house clear of the driving lane. PlaceAtHouse still
                 // requires a walkable floor and the usual reach check.
                 It->SetActorLocation(FVector(0,8000,4523),false,nullptr,ETeleportType::TeleportPhysics);
             }
+            const FVector House=It->GetActorLocation();
             for (const FVector Offset : {FVector(-130,0,0),FVector(0,130,0),FVector(0,-130,0),FVector(130,0,0)})
             {
                 const FVector At=House+Offset;
@@ -196,10 +197,10 @@ namespace
         for (TActorIterator<APryorsCar> It(Runner.GetWorld());It;++It)
         {
             if (It->Driver || !It->Running()) continue;
-            It->Park();
             FVector Road;
             FRotator Facing;
             if (!ClearRoad(Runner,Road,Facing)) return false;
+            It->Park();
             It->SetActorLocationAndRotation(Road+FVector(0,0,73),Facing);
             It->ResetMotion();
             Runner.StartLife(Road+Facing.RotateVector(FVector(bAtBoot ? -185 : 185,170,100)),Facing);
@@ -1306,7 +1307,7 @@ void PryorsFieldProbe::Run(APryorsPlayerController& Controller,const FString& Co
     }
     else if (Verb==TEXT("pouchkit") && Parts.Num()==3 && Controller.FieldReady() && !Controller.FieldOpen())
     {
-        // A backpack for the pointer: the pouch asked for in cell 0, then a tin and a medkit of the player.
+        // A backpack for the pointer: the pouch asked for in cell 0, then a medkit and pills of the player.
         using namespace PryorsFieldGrid;
         auto& Pack=FPryorsFieldProbeAccess::Pack(Controller);
         Controller.AdminMenu().SetOpen(Controller,false);
@@ -1396,10 +1397,10 @@ void PryorsFieldProbe::Run(APryorsPlayerController& Controller,const FString& Co
         Move(IdOf(Pack,PouchBase),EZone::Equipment);
         Check(TEXT("smaller"),IdOf(Worn,PouchBase) && IdOf(Pack,PouchBase+2) && Pouch.Num()==2 &&
             Pouch[0].Cell+Pouch[1].Cell==1);
-        // Only consumables go in, whatever their footprint.
+        // Consumables and cash go in, whatever their footprint.
         Pouch.Reset();
         Pack.Reset();
-        const int32 Refused[]={PouchBase+1,Watch,Silk,Cash,UtilityBase,WeaponBase+4,PryorsTrade::Harbor};
+        const int32 Refused[]={PouchBase+1,Watch,Silk,UtilityBase,WeaponBase+4,PryorsTrade::Harbor};
         for (const int32 Kind : Refused)
         {
             Pack.Reset();
@@ -1411,8 +1412,8 @@ void PryorsFieldProbe::Run(APryorsPlayerController& Controller,const FString& Co
         Pack.Reset();
         Controller.GrantFieldPouch(2);
         Move(IdOf(Pack,PouchBase+2),EZone::Equipment);
-        Check(TEXT("gold capacity"),Controller.FieldPouchSpaces()==6);
-        const int32 Accepted[]={PryorsTrade::RepairKit,MedicKit,PryorsTrade::Cocaine,Plate,Syringe,Pills,
+        Check(TEXT("Mythic capacity"),Controller.FieldPouchSpaces()==6);
+        const int32 Accepted[]={Cash,PryorsTrade::RepairKit,MedicKit,PryorsTrade::Cocaine,Plate,Syringe,Pills,
             AmmoBase,AmmoBase+1,AmmoBase+2,AmmoBase+3,AmmoBase+4};
         for (const int32 Kind : Accepted)
         {
@@ -1713,7 +1714,7 @@ void PryorsFieldProbe::Run(APryorsPlayerController& Controller,const FString& Co
             Controller.BeginSyringeHold(*Runner);
             bOk&=Controller.Applying==PryorsTrade::Syringe;
         }
-        else bOk=!Runner->Downed() && !Runner->Out() && Runner->HP==100 && Pouch.Num()==1 && !Runner->CarriesSyringe();
+        else bOk=!Runner->Downed() && !Runner->Out() && Runner->HP==PryorsDown::SyringeHealth && Pouch.Num()==1 && !Runner->CarriesSyringe();
     }
     else if (Verb==TEXT("cityloss") && Parts.Num()==2 && Controller.FieldReady() && !Controller.FieldOpen())
     {

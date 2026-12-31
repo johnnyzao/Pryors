@@ -366,7 +366,7 @@ void FPryorsDamageNet::Tick(APryorsCharacter& Runner)
         static TWeakObjectPtr<ACameraActor> Camera;
         if (Model>APryorsCar::LastGarageCar) return;
         // Independent expected inventory. The van has no rear window, the Auroch has two quarter panes.
-        constexpr uint8 Inventory[]={0,0,0,0,0,0,0,15,0,0,255,63,63,63,63,63,63,13,63};
+        constexpr uint8 Inventory[]={0,0,0,0,0,0,0,15,0,0,255,63,63,63,63,63,63,13,63,63,63,63};
         static_assert(UE_ARRAY_COUNT(Inventory)==APryorsCar::LastGarageCar+1);
         const uint8 TargetMask=AllPanes ? Inventory[Model] : (Front ? 1 : 4);
         uint8 Masks[10]={};

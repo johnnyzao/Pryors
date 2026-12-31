@@ -179,6 +179,9 @@ private:
     // Changes with each count, since two items in a row can share a rarity.
     UPROPERTY(ReplicatedUsing=OnRep_Furniture)
     uint8 CountTurn=0;
+    // Width plus height of that item, which sets the length of its count.
+    UPROPERTY(Replicated)
+    uint8 CountSides=2;
     UPROPERTY(Replicated)
     float SearchPace=1.f;
     uint8 TurnSeen=0;
@@ -193,7 +196,7 @@ private:
     // Item whose count was last published.
     int32 Counted=0;
     void BeginSearch();
-    void Publish(int32 Opened,uint8 Lit,int32 Item=0);
+    void Publish(int32 Opened,uint8 Lit,int32 Item=0,uint8 Sides=2);
 
     // Each machine draws the travel. Slid goes from 0 to 1 and ends at Goal.
     static constexpr int32 Groups=PryorsLootReveal::MostStages;

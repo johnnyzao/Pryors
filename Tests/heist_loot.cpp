@@ -49,13 +49,13 @@ Box Roll(int Index, Random Rand)
     }
     if (Index == 1)
     {
-        assert(B.Stacks >= 2 && Cash >= 50 && Cash <= 150);
+        assert(B.Stacks >= 2 && Cash >= 30 && Cash <= 90);
         assert(B.Count[64] + B.Count[21] == 1);
         assert(!B.Count[14]);
     }
     if (Index == 2)
     {
-        assert(B.Stacks == 1 + B.Count[65] && Cash >= 250 && Cash <= 550);
+        assert(B.Stacks == 1 + B.Count[64] + B.Count[65] && Cash >= 200 && Cash <= 500);
     }
     return B;
 }
@@ -68,9 +68,9 @@ int main()
     auto Low = [](int A, int) { return A; };
     auto High = [](int, int B) { return B; };
     assert(Roll(0, Low).Value() == 75 && Roll(0, High).Value() == 225);
-    assert(Roll(1, Low).Value() == 500 && Roll(1, High).Value() == 150);
+    assert(Roll(1, Low).Value() == 480 && Roll(1, High).Value() == 90);
     assert(Roll(1, High).Count[80] == 12);
-    assert(Roll(2, Low).Value() == 1200 && Roll(2, High).Value() == 550);
+    assert(Roll(2, Low).Value() == 1600 && Roll(2, High).Value() == 500);
 
     constexpr int N = 10000;
     std::mt19937 Engine(1219);
@@ -84,7 +84,7 @@ int main()
     {
         const Box D = Roll(0, Rand), W = Roll(1, Rand), S = Roll(2, Rand);
         Value = D.Value() + W.Value() + S.Value();
-        Silk += W.Count[64];
+        Silk += S.Count[64];
         Watches += S.Count[65];
         Ammo += W.Count[80] > 0;
         Cells += D.Cells + W.Cells + S.Cells;

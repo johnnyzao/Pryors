@@ -1842,9 +1842,9 @@ void APryorsPlayerController::ServerEmptyShelf_Implementation(APryorsFieldCache*
     {
         // Decoration needs no room.
         if (Id<0) { Plan.Add(Id); continue; }
+        if (Picked>=Limit) break;
         const auto* Lying=Find(Shelf->Stock,Id);
         if (!Lying) continue;
-        if (Picked>=Limit) break;
         auto Item=*Lying;
         if (!bThief && IsValuable(Item.Kind)) { bForbidden=true; continue; }
         // Larger cash stacks stay on display until the next pickup.

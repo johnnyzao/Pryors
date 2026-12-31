@@ -10,6 +10,7 @@
 
 void APryorsCharacter::Pass()
 {
+    if (!HasCase()) return; // The default key also selects the sight while aiming.
     if (const auto* GS=GetWorld()->GetGameState<APryorsGameState>()) ServerPass(GS->Revision);
 }
 void APryorsCharacter::ServerRelease_Implementation()

@@ -10,7 +10,8 @@ using namespace PryorsLootReveal;
 
 #define CHECK(X) do { if (!(X)) { std::printf("FAIL line %d: %s\n",__LINE__,#X); std::exit(1); } } while (0)
 
-static double Run(int Count,double Interval,double Frame,int StagesCount=1)
+// Every item has Sides cells of width plus height, or from 2 to 6 in turn when it is zero.
+static double Run(int Count,double Wait,double Frame,int StagesCount=1,int Sides=2)
 {
     FClock Clock;
     int Next=0,Drawn=0;
@@ -18,27 +19,28 @@ static double Run(int Count,double Interval,double Frame,int StagesCount=1)
     while (Next<Count)
     {
         const int Step=StageOf(Next,Count,StagesCount);
-        if (Clock.Reveal(Step,Next%6,Drawn))
+        const double Length=CountFor(Sides ? Sides : 2+Next%5);
+        if (Clock.Reveal(Step,Length,Drawn))
         {
-            CHECK(std::abs(Time-Start-Duration)<=Frame+1e-8);
+            CHECK(std::abs(Time-Start-Length)<=Frame+1e-8);
             ++Next;
             if (Next<Count && StageOf(Next,Count,StagesCount)==Step)
             {
-                Clock.Next(Interval);
+                Clock.Next(Wait);
                 CHECK(!Clock.Counts() && !Clock.bPulling);
-                Start+=Interval;
+                Start+=Length+Wait;
             }
-            else Start+=Duration+Ready;
+            else Start+=Length+Ready;
         }
         else
         {
             CHECK(Drawn==Step+1);
             if (Clock.Counts()) CHECK(Time+1e-8>=Start);
-            CHECK(Time<Start+Duration+1e-8);
+            CHECK(Time<Start+Length+1e-8);
             Clock.Spent+=Frame;
             Time+=Frame;
         }
-        CHECK(Time<35);
+        CHECK(Time<60);
     }
     return Time;
 }
@@ -63,22 +65,26 @@ int main(int Count,char** Args)
     // Pairs "model shape" read from the furniture itself.
     for (int I=1;I+1<Count;I+=2) CHECK(int(Shape(std::atoi(Args[I])))==std::atoi(Args[I+1]));
 
-    static_assert(Duration==.50 && MinInterval==.57 && MaxInterval==.97);
-    const double Plain=Run(5,MinInterval,1/60.),Rich=Run(5,MaxInterval,1/60.);
-    CHECK(Rich>Plain && Run(30,MinInterval,1/30.)>16.);
-    CHECK(std::abs(Run(5,MaxInterval,1/20.)-Rich)<.051);
-    CHECK(std::abs(Run(1,MinInterval,1/144.)-Ready-Duration)<.007);
-    CHECK(std::abs(Run(3,MinInterval,1/60.,3)-3*(Duration+Ready))<.02);
+    // A larger item takes longer: 1x1, 2x2 and 3x2, and nothing takes longer than that.
+    static_assert(CountFor(2)==.50 && CountFor(3)==.75 && CountFor(4)==1. && CountFor(5)==1.25 && CountFor(9)==1.25);
+    static_assert(MinPause==.07 && MaxPause==.47);
+    const double Plain=Run(5,MinPause,1/60.),Rich=Run(5,MaxPause,1/60.);
+    CHECK(Rich>Plain && Run(30,MinPause,1/30.)>16. && Run(5,MinPause,1/60.,1,5)>Plain+3.7);
+    CHECK(std::abs(Run(5,MaxPause,1/20.)-Rich)<.051);
+    CHECK(std::abs(Run(1,MinPause,1/144.)-Ready-CountFor(2))<.007);
+    CHECK(std::abs(Run(3,MinPause,1/60.,3)-3*(CountFor(2)+Ready))<.02);
+    CHECK(std::abs(Run(10,MinPause,1/60.,1,0)-Ready-9*MinPause-9.5)<.02 && Run(12,MaxPause,1/144.,3,0)>Run(12,MinPause,1/144.,3,0));
     FClock Clock;
     int Drawn=0;
-    CHECK(!Clock.Reveal(0,5,Drawn) && Drawn==1 && !Clock.Counts());
+    constexpr double Large=CountFor(4);
+    CHECK(!Clock.Reveal(0,Large,Drawn) && Drawn==1 && !Clock.Counts());
     Clock.Spent=Ready+.4;
-    CHECK(!Clock.Reveal(0,5,Drawn) && Clock.Counts());
+    CHECK(!Clock.Reveal(0,Large,Drawn) && Clock.Counts());
     Clock.Pause();
-    Clock.Spent=Duration-.001;
-    CHECK(!Clock.Reveal(0,5,Drawn));
-    Clock.Spent=Duration;
-    CHECK(Clock.Reveal(0,5,Drawn));
+    Clock.Spent=Large-.001;
+    CHECK(!Clock.Reveal(0,Large,Drawn));
+    Clock.Spent=Large;
+    CHECK(Clock.Reveal(0,Large,Drawn));
 
     // The count only goes up, passes every rarity up to the real one and ends on the exact price.
     for (int Rarity : {1,3,4,5})
@@ -94,7 +100,7 @@ int main(int Count,char** Args)
             Price=Now;
         }
         CHECK(Step==Rarity && Price==3200 && PriceAt(Climb(1,Rarity),Rarity,50000)==50000);
-        CHECK(WaitFor(Rarity)==Duration && (Rarity<FirstReel || ReelSound[Rarity]>0));
+        CHECK(Rarity<FirstReel || ReelSound[Rarity]>0);
         CHECK(!Rarity || Spin(Rarity)<Spin(Rarity-1));
     }
     // A reel starts above the window, never sinks below its cell, bounces twice and ends straight and still.

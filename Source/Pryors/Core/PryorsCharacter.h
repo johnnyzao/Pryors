@@ -158,6 +158,16 @@ public:
     float CrosshairSpread() const;
     // Looking through the AWX's scope, and the mouse scale that goes with its zoom.
     bool ScopeView() const;
+    bool SupportsIronSight() const;
+    bool IsIronAiming() const;
+    void UpdateIronView(float Dt,FMinimalViewInfo& View);
+    void ResetIronView();
+    float IronAlpha=0.f;
+    float KeptIron=0.f;
+    UPROPERTY(Transient) TObjectPtr<class UDynamicMeshComponent> IronWeapon;
+    UPROPERTY(Transient) TObjectPtr<UStaticMeshComponent> IronModel;
+    TArray<TWeakObjectPtr<UPrimitiveComponent>> IronHidden;
+    TWeakObjectPtr<APlayerController> IronViewer;
     void StepScopeZoom(int32 Direction);
     float LookScale() const;
     double ShotAge() const { return Clock()-LastShotAt; }
@@ -382,6 +392,7 @@ public:
     UFUNCTION(Server,Reliable) void ServerPass(int32 ExpectedRevision);
     UFUNCTION(Server,Reliable) void ServerRelease();
     UFUNCTION(Server,Reliable) void ServerVehicleHorn(APryorsCar* Vehicle,bool bHeld);
+    UFUNCTION(Server,Reliable) void ServerVehicleSiren(APryorsCar* Vehicle);
     UFUNCTION(Server,Unreliable) void ServerDrive(int8 Throttle,int8 Steer,bool bBrake,int8 PitchInput);
     UFUNCTION(NetMulticast,Unreliable) void React(FVector_NetQuantizeNormal Direction);
     UFUNCTION(NetMulticast,Unreliable) void RemotePulse(const TArray<FVector_NetQuantize>& EndPoints);
@@ -495,6 +506,9 @@ private:
     bool bHeldForRedraw = false;
     int32 BurstLeft = 0, ServerBurstLeft = 0;
     double ServerBurstUntil = 0;
+    void UpdateSightPreference(const FString& Profile,bool Toggle);
+    FString SightProfile;
+    bool bPreferIron=false;
     bool bAiming = false;
     // The sight was released right after a shot and leaves once ShotAimLock has passed.
     bool bAimReleasePending = false;
@@ -531,10 +545,11 @@ private:
     void LoadRig();
     void UpdateRig(float Dt);
     void PlayReloadAudio(int32 Design,float Phase,float Seconds);
+    void PlayReloadPiece(USoundBase* Cue,float Level,int32 Design,bool bEmpty,double Seconds,double Elapsed,int32 Index);
     void StopReloadAudio();
     void PlayPumpAudio(int32 Design); // INDEX_NONE cuts it.
     void EmitPulse();
-    uint16 TraceAttempt(FRotator View,float Third,float ShoulderAim,float Side,int32 Sequence,bool Visual,uint16 Seen=0);
+    uint16 TraceAttempt(FRotator View,float Third,float ShoulderAim,float Side,int32 Sequence,bool Visual,uint16 Seen=0,uint8 IronSight=0);
     // Visible barrel tip of the model in the body's hands.
     FVector MuzzlePoint() const;
     void Reload();
@@ -545,7 +560,6 @@ private:
     int32 SeatModel=INDEX_NONE; // The weapon chosen in the seat, to hear each change.
     void Swap();
     UFUNCTION(Server, Reliable) void ServerReload();
-    void PlayReloadPiece(USoundBase* Cue,float Level,int32 Design,bool bEmpty,double Seconds,double Elapsed,int32 Index);
     UFUNCTION(Server, Reliable) void ServerSwap();
     UFUNCTION(Server, Reliable) void ServerDesign(uint8 Choice,bool bToggle=false);
     UFUNCTION(Server, Reliable) void ServerPendant();
@@ -612,9 +626,9 @@ private:
     void TryPickup();
     void LeaveCase();
     UFUNCTION(Server, Reliable) void ServerInteract(int32 ExpectedRevision, bool bDrop);
-    UFUNCTION(Server, Reliable) void ServerViewAttempt(FRotator Look,uint8 ShoulderAim,int8 Side,uint16 Seen=0,uint32 Prediction=0);
+    UFUNCTION(Server, Reliable) void ServerViewAttempt(FRotator Look,uint8 ShoulderAim,int8 Side,uint16 Seen=0,uint32 Prediction=0,uint8 IronSight=0);
     UFUNCTION(Client, Unreliable) void CorrectSpread(uint8 Model,uint32 Prediction,double Anchor,float Extra);
     void ServerAttempt_Implementation();
     // Third>0 shoots from the shoulder lens (players), 0 from the eyes (bots and server-side attempts).
-    void ResolveAttempt(FRotator View,float Third,float ShoulderAim,float Side=1.f,uint16 Seen=0);
+    void ResolveAttempt(FRotator View,float Third,float ShoulderAim,float Side=1.f,uint16 Seen=0,uint8 IronSight=0);
 };

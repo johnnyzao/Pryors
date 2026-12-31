@@ -210,7 +210,7 @@ def exercise(probe, capture):
     assert (state["pack"], state["external"]) == (pack_count + 2, source_count - 2), state
     assert state["selected"] == 0, state
     probe.tap("Escape")
-    print("PASS / E opens loot, 2×1 limits and collisions, drag and simple click picks up", flush=True)
+    print("PASS / E opens loot, 2Ã—1 limits and collisions, drag and simple click picks up", flush=True)
 
     # The default E would close the open trunk instead of entering, so give the car its own key here.
     probe.run("carkey F")
@@ -768,10 +768,10 @@ def exercise_pouch(probe, capture):
     """The pouch in its three rarities: menu, box, spaces, what it refuses, and what it keeps after a death."""
     probe.run("state", timeout=180)
     probe.until(lambda state: state["ready"] and state["view"] == 0, "inventory ready")
-    probe.run("fieldbox")
+    probe.run("house")
     probe.run("pouch")
     assert probe.tap("B")["view"] == 1
-    probe.point("pack", 29)  # Away from the pictures, so no tooltip covers them.
+    probe.point("pack", 17)  # Away from the pictures, so no tooltip covers them.
     time.sleep(.5)
     probe.screenshot(capture, "Pouch")
     probe.tap("Escape")
@@ -785,21 +785,19 @@ def exercise_pouch(probe, capture):
         assert probe.tap("B")["view"] == 1
         probe.click("pack", 0)  # One click wears it.
         probe.run(f"pouchcount {spaces} 0")
-        hover, _ = probe.drag("pack", 1, "pouch", 1)
+        # The two-cell kit occupies cells 1 and 2. Pills are in cell 3.
+        hover, _ = probe.drag("pack", 3, "pouch", 1)
         assert hover["dragged"] and hover["can_drop"], hover
         probe.run(f"pouchcount {spaces} 1")
-        # A single box of pills blocks a two-cell kit in the smallest pouch.
-        if grade == 0:
-            hover, _ = probe.drag("pack", 2, "pouch", 0)
-            assert hover["dragged"] and not hover["can_drop"], hover
-        probe.click("pack", 2)
+        # A click requests free space. A drag over the pills would instead request a swap.
+        probe.click("pack", 1)
         probe.run(f"pouchcount {spaces} {1 if grade == 0 else 2}")
         probe.click("pouch", 1)
         probe.run(f"pouchcount {spaces} {0 if grade == 0 else 1}")
         if grade == 0:
             probe.click("pack", 2)
             probe.run("pouchcount 2 1")
-        probe.point("pack", 29)
+        probe.point("pack", 17)
         time.sleep(.5)
         probe.screenshot(capture, f"Pouch-{name}-Medkit")
         # Either half of the kit returns the whole stack.
@@ -809,13 +807,13 @@ def exercise_pouch(probe, capture):
         probe.click("pack", 0)
         probe.key("LeftControl", False)
         probe.run(f"pouchcount {spaces} 1")
-        probe.point("pack", 29)
+        probe.point("pack", 17)
         time.sleep(.5)
         probe.screenshot(capture, f"Pouch-{name}")
         probe.tap("Escape")
-    probe.run("fieldbox")
+    probe.run("house")
     probe.run("pouchuse")
-    print("PASS / pouch: slots, consumables only, stacks, reload, keys, box and death", flush=True)
+    print("PASS / pouch: slots, consumables, cash, stacks, reload, keys, box and death", flush=True)
     time.sleep(1)
     probe.run("pouchheal 0")
     probe.until(lambda s: not s["applying"], "painkiller dose", 8)

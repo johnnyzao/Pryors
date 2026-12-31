@@ -8,6 +8,7 @@
 #include "PryorsGameMode.h"
 #include "PryorsCharacter.h"
 #include "PryorsSwimMovement.h"
+#include "PryorsIronView.h"
 #include "PryorsHomeMode.h"
 #include "PryorsDownRules.h"
 #include "Animation/AnimSequence.h"
@@ -50,7 +51,8 @@ FVector APryorsCharacter::SeatedHead() const
     // Cabin coordinates relative to each chassis pivot, in garage order.
     static const FVector FrontLeft[]={
         {}, {}, {}, {}, {}, {}, {}, // Retired IDs
-        {-24,-36,25}, {-9,0,89}, {-10,0,87}, {-8,-37,60}, {-12,-35,50}, {-3,-37,46}, {-12,-35,46}, {-15,-34.5,41}, {-25,-34.5,39.5}, {-17,-34.5,38}, {24,-39,75}, {46,-41,85}
+        {-24,-36,25}, {-9,0,89}, {-10,0,87}, {-8,-37,60}, {-12,-35,50}, {-3,-37,46}, {-12,-35,46}, {-15,-34.5,41}, {-25,-34.5,39.5}, {-17,-34.5,38}, {24,-39,75}, {46,-41,85},
+        {-2,-35,50}, {-3,-37,46}, {-4,-35,50}
     };
     static_assert(UE_ARRAY_COUNT(FrontLeft)==APryorsCar::LastGarageCar+1);
     const int32 Model=Ride->FleetIndex();
@@ -656,6 +658,15 @@ void APryorsCharacter::UpdateScopeZoom(float Dt)
 void APryorsCharacter::UpdateShoulder(float DeltaSeconds)
 {
     Shoulder.Update(DeltaSeconds,PerspectiveOptions.PreferredSide());
+    if (!IsLocallyControlled() || !OnFootNow() || Swimming() || !SupportsIronSight() || Utility || bHolstered ||
+        HasCase() || Clock()<ReloadUntil || Clock()<EquipUntil)
+    {
+        IronAlpha=0.f;
+        if (!IsLocallyControlled() || !OnFootNow()) ResetIronView();
+        return;
+    }
+    const bool bEnter=IsIronAiming() && Aim>=.7f;
+    IronAlpha=FMath::FInterpConstantTo(IronAlpha,bEnter ? 1.f : 0.f,DeltaSeconds,5.f);
 }
 
 void APryorsCharacter::KeepAimPoint()
@@ -664,18 +675,27 @@ void APryorsCharacter::KeepAimPoint()
     // When only the rig moves (shoulder zoom or side), turn the view onto the point the reticle held.
     auto* PC=Cast<APlayerController>(Controller);
     const float Side=Shoulder.Side();
-    const float PrevAim=KeptAim,PrevSide=KeptSide;
+    const float PrevAim=KeptAim,PrevSide=KeptSide,PrevIron=KeptIron;
+    KeptIron=IronAlpha;
     KeptAim=Aim;
     KeptSide=Side;
-    if (!PC || PrevAim<0 || (PrevAim==Aim && PrevSide==Side)) return;
+    if (!PC || PrevAim<0 || (PrevAim==Aim && PrevSide==Side && PrevIron==IronAlpha)) return;
     const FVector Eye=Eyes->GetComponentLocation();
     const FRotator Look=PC->GetControlRotation();
-    const FVector Lens=ShoulderCamera(Eye,Look,PrevAim,PrevSide);
+    auto CameraAt=[&](const FRotator& Direction,float Zoom,float ShoulderSide,float Iron)
+    {
+        const FVector Arm=ShoulderCamera(Eye,Direction,Zoom,ShoulderSide);
+        if (Iron<=0.f) return Arm;
+        const float Offset=CastChecked<UPryorsBodyMesh>(GetMesh())->ShoulderHeight()-
+            GetCapsuleComponent()->GetScaledCapsuleHalfHeight()-LowEyeHeight();
+        return PryorsIron::Lens(*GetWorld(),this,ShotOrigin(),Direction,Arm,Offset,ShoulderSide,Iron);
+    };
+    const FVector Lens=CameraAt(Look,PrevAim,PrevSide,PrevIron);
     // Keeping a point a step away from the lens means swinging the view onto the nearest wall or corner,
     // which reads as aim assist.
     // Closer hits are replaced by a far point on the same ray, so the view barely turns.
     // A shoulder swap moves the lens furthest sideways, so it only keeps distant points.
-    const bool bOnlySide=PrevAim==Aim;
+    const bool bOnlySide=PrevAim==Aim && PrevIron==IronAlpha;
     const double NearestHeld=bOnlySide ? 2500. : 800.;
     const FVector Hit=PryorsPerspective::Focus(*GetWorld(),this,Lens,Look);
     const double Reach=FVector::Dist(Lens,Hit);
@@ -683,7 +703,7 @@ void APryorsCharacter::KeepAimPoint()
     FRotator Solved=Look;
     for (int32 I=0;I<8;++I)
     {
-        const FVector Toward=Held-ShoulderCamera(Eye,Solved,Aim,Side);
+        const FVector Toward=Held-CameraAt(Solved,Aim,Side,IronAlpha);
         // A point on top of the lens has no stable direction; leave the view as it is.
         if (Toward.SizeSquared()<FMath::Square(40.)) return;
         Solved=Toward.Rotation();
@@ -694,6 +714,7 @@ void APryorsCharacter::KeepAimPoint()
 void APryorsCharacter::CalcCamera(float Dt,FMinimalViewInfo& View)
 {
     Super::CalcCamera(Dt,View);
+    if (!IsLocallyControlled() || LockerMoving() || bInLocker || Ride || Out()) ResetIronView();
     if (LockerMoving())
     {
         if (Dumpster)
@@ -763,6 +784,7 @@ void APryorsCharacter::CalcCamera(float Dt,FMinimalViewInfo& View)
         if (FlightArm<1.f) View.Location=FMath::Lerp(Eye,View.Location,double(FMath::SmoothStep(0.f,1.f,FlightArm)));
         SetOwnBodyHidden(bScoped);
         View.FOV=bScoped ? FMath::Lerp(45.f,ScopeCurrentFov,PryorsPerspective::ScopeBlend(Aim)) : BaseFov-9.f*Aim;
+        UpdateIronView(Dt,View);
         if (Swimming())
         {
             // Looking up must not orbit the lens below the surface. Recheck the raised arm against cover.

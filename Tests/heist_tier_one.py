@@ -89,7 +89,7 @@ def run():
     price = int(initial["price"])
     distance = sum(rob(site, label, bag) for site, label in ROUTE)
     sale = bag[h.CASH]
-    h.check(0 < price <= sale, "cannot afford first backpack", price, sale)
+    h.check(0 < sale < price == 5000, "unexpected first trip balance", price, sale)
 
     here = h.command(HOST)
     quay = h.command(HOST, "quay", int(first["pid"]))
@@ -108,11 +108,11 @@ def run():
     bay.use(HOST)
     h.check(probe()["shop"] == "1", "market did not open")
     probe("buy")
-    balance = sale - price
-    bay.wait(HOST, rf"PRYORS_CITY payout=-2 saved=1 credits={balance} value={price} pack=1\b")
+    # The first trip no longer pays for the cheapest bag. The economy test also buys it after four trips.
+    balance = sale
     final = probe()
-    h.check(all(final[k] == "1" for k in ("owned", "bag", "equipped"))
-            and int(final["credits"]) == balance, "incorrect purchase", final)
+    h.check(all(final[k] == "0" for k in ("owned", "bag", "equipped"))
+            and int(final["credits"]) == balance, "unaffordable purchase changed the wallet", final)
     check_time(float(first["time"]), float(final["time"]), time.monotonic() - start, distance)
     print("PASS tier 1 solo with fixture travel", sale, price, balance, flush=True)
 

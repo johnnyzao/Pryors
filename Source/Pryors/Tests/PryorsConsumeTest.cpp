@@ -74,7 +74,7 @@ struct FPryorsConsumeTest
         static const bool bWatch=FParse::Param(FCommandLine::Get(),TEXT("PryorsPlateWatch"));
         if (bWatch) { Watch(R); return; }
         using namespace PryorsTrade;
-        static constexpr int Items[]={Plate,Cocaine,Pills,MedicKit,RepairKit,Harbor,Duffel1};
+        static constexpr int Items[]={Plate,Cocaine,Pills,MedicKit,RepairKit,Harbor,Duffel2};
         constexpr int N=UE_ARRAY_COUNT(Items);
         static int Seen=0, Last=-1, Released=0;
         static bool RemoteSeated=false;

@@ -158,6 +158,7 @@ void APryorsFieldCache::GetLifetimeReplicatedProps(TArray<FLifetimeProperty>& Ou
     DOREPLIFETIME(APryorsFieldCache,Drawn);
     DOREPLIFETIME(APryorsFieldCache,Glow);
     DOREPLIFETIME(APryorsFieldCache,CountTurn);
+    DOREPLIFETIME(APryorsFieldCache,CountSides);
     DOREPLIFETIME(APryorsFieldCache,SearchPace);
     DOREPLIFETIME(APryorsFieldCache,bBare);
     DOREPLIFETIME(APryorsFieldCache,ElectronicsDisplay);
@@ -359,7 +360,7 @@ void APryorsFieldCache::Search()
     else Clock.Spent+=Step;
     SearchedAt=Now;
     int32 Opened=Drawn;
-    uint8 Lit=0;
+    uint8 Lit=0,Sides=2;
     int32 Counting=0;
     while (Hidden.Num())
     {
@@ -367,22 +368,24 @@ void APryorsFieldCache::Search()
         if (Item)
         {
             const int32 Rarity=RarityOf(*Item);
-            if (!Clock.Reveal(Shelf.FindRef(Item->Id),Rarity,Opened))
+            const auto Def=PryorsFieldGrid::Describe(Item->Kind);
+            if (!Clock.Reveal(Shelf.FindRef(Item->Id),LootRules::CountFor(Def.Width+Def.Height),Opened))
             {
                 if (Clock.Counts())
                 {
                     Lit=uint8(Rarity+1);
                     Counting=Item->Id;
+                    Sides=uint8(Def.Width+Def.Height);
                 }
                 break;
             }
             if (Hidden.Num()>1 && Shelf.FindRef(Hidden[1])<Opened)
-                Clock.Next(FMath::FRandRange(LootRules::MinInterval,LootRules::MaxInterval));
+                Clock.Next(FMath::FRandRange(LootRules::MinPause,LootRules::MaxPause));
         }
         Hidden.RemoveAt(0);
     }
     // A finished search leaves nothing closed, so the piece never reads as untouched.
-    Publish(Hidden.IsEmpty() ? LootRules::Stages(Shape()) : Opened,Lit,Counting);
+    Publish(Hidden.IsEmpty() ? LootRules::Stages(Shape()) : Opened,Lit,Counting,Sides);
 }
 
 TArray<FPryorsClosedItem> APryorsFieldCache::Closed() const
@@ -430,12 +433,13 @@ void APryorsFieldCache::RevealAll()
     Publish(LootRules::Stages(Shape()),0);
 }
 
-void APryorsFieldCache::Publish(int32 Opened,uint8 Lit,int32 Item)
+void APryorsFieldCache::Publish(int32 Opened,uint8 Lit,int32 Item,uint8 Sides)
 {
     const bool bLeft=Hidden.Num()>0;
     if (Drawn==Opened && Glow==Lit && bSearching==bLeft && Counted==Item) return;
     if (Lit && Counted!=Item) ++CountTurn;
     Counted=Item;
+    CountSides=Sides;
     Drawn=uint8(Opened);
     Glow=Lit;
     bSearching=bLeft;
@@ -1247,10 +1251,10 @@ FVector APryorsFieldCache::SpillPoint() const
 void APryorsFieldCache::TendGlow(float Delta)
 {
     if (GetNetMode()==NM_DedicatedServer) return;
-    // The light climbs with the reel in the window, rarity by rarity. Common stays dark.
+    // The light climbs with the reel in the window, rarity by rarity. The idle state stays dark.
     static constexpr float Levels[]={0,.2f,.4f,.8f,1,1};
     const int32 Lift=Glow ? LootRules::Climb((GetWorld()->GetTimeSeconds()-LitAt)/
-        (LootRules::WaitFor(Glow-1)*FMath::Max(.01f,SearchPace)),Glow-1).Step : 0;
+        (LootRules::CountFor(CountSides)*FMath::Max(.01f,SearchPace)),Glow-1).Step : 0;
     const float Wanted=Levels[Lift];
     Shine=FMath::FInterpTo(Shine,Wanted,Delta,Wanted>Shine ? 14.f : 7.f);
     if (!Glow && Shine<.01f) Shine=0;

@@ -664,8 +664,10 @@ struct FPryorsPoseMotionTest
         static int32 Only=INDEX_NONE;
         static const bool bOnly=FParse::Value(FCommandLine::Get(),TEXT("PoseWeapon="),Only) && Only>=0 && Only<WeaponDesigns::Count;
         // The catalogue keeps the standard weapons. -PoseWeapon= also reaches the trials.
-        const int32 Weapons=bOnly ? WeaponDesigns::Count : WeaponDesigns::StandardCount;
-        const int32 Profiles=bOnly ? 1 : Catalog ? Weapons+int32(UE_ARRAY_COUNT(Caldera::Active)) : 2;
+        // Exercise each firearm, including the trials, without equipping utility items.
+        static const bool Gait=Catalog && FParse::Param(FCommandLine::Get(),TEXT("PoseGait"));
+        const int32 Weapons=bOnly || Gait ? WeaponDesigns::Count : WeaponDesigns::StandardCount;
+        const int32 Profiles=bOnly ? 1 : Gait ? Weapons : Catalog ? Weapons+int32(UE_ARRAY_COUNT(Caldera::Active)) : 2;
         const int32 Poses=UE_ARRAY_COUNT(Cases)*2*Profiles, Total=Poses+UE_ARRAY_COUNT(Flips);
         static const FVector Start(-14200,-11500,3598);
         static const TCHAR* const Joints[]={TEXT("pelvis"),TEXT("spine_05"),TEXT("clavicle_l"),TEXT("clavicle_r"),
@@ -781,7 +783,9 @@ struct FPryorsPoseMotionTest
         R.PerspectiveOptions.ShoulderMode=Left ? PryorsSettings::EShoulderMode::Left : PryorsSettings::EShoulderMode::Right;
         const int32 Index=Step%UE_ARRAY_COUNT(Cases);
         const FCase Walk={TEXT("walk"),W|Slow};
-        const FCase& Case=Flip ? Flips[Step-Poses] : Transitions && Index==5 ? Walk : Cases[Index];
+        const bool Tapping=Gait && Transitions && !Flip && Index==6;
+        const FCase Taps={TEXT("taps"),W};
+        const FCase& Case=Flip ? Flips[Step-Poses] : Tapping ? Taps : Transitions && Index==5 ? Walk : Cases[Index];
         // -PoseJumps: each case starts still and settles for Lead seconds after the teleport, so a jump
         // logged at t>=0 is a real transition of the game (idle into aim, crouch walk, weapon swap).
         static const bool bLead=FParse::Param(FCommandLine::Get(),TEXT("PoseJumps"));
@@ -869,7 +873,12 @@ struct FPryorsPoseMotionTest
         // -PoseRelease: the idle case aims, fires twice and lets go, then stands still. The weapon must settle.
         static const bool bRelease=FParse::Param(FCommandLine::Get(),TEXT("PoseRelease"));
         const bool Releasing=bRelease && Case.Input==Still && !Flip && FCString::Strcmp(Case.Name,TEXT("idle"))==0;
-        if (Releasing)
+        if (Tapping)
+        {
+            // Short forward presses repeatedly interrupt the lowering and raising of the rifle.
+            Drive(R,Age>.25 && Age<1.85 && FMath::Fmod(Age-.25,.4)<.15 ? W : Still);
+        }
+        else if (Releasing)
         {
             Drive(R,Age>.3 && Age<1.7 ? Aim : Still);
             if ((Age>1. && Age<1.05) || (Age>1.4 && Age<1.45)) R.StartFire(); else R.StopFire();
@@ -878,7 +887,19 @@ struct FPryorsPoseMotionTest
         Drive(R,(Flip ? (Second ? Case.Input>>8 : Case.Input&255) : Case.Input) |
             (FCString::Stristr(FCommandLine::Get(),TEXT("-PoseWall=")) && (Case.Input&Low) ? Aim : 0));
 
-        if (Lens.IsValid())
+        // Continuous diagnostic footage keeps the same view through every stride.
+        static const bool GaitFilm=Gait && FParse::Param(FCommandLine::Get(),TEXT("PoseGaitFilm"));
+        if (GaitFilm && !Folder.IsEmpty() && Age>=0. && Age<2.2)
+            FScreenshotRequest::RequestScreenshot(Folder/FString::Printf(TEXT("d%02d_%s_%s_%04d.png"),
+                Design,Left ? TEXT("l") : TEXT("r"),Case.Name,FMath::RoundToInt32(Age*1000.)),false,false);
+        if (GaitFilm && Lens.IsValid() && !Folder.IsEmpty())
+        {
+            const FVector Focus=R.GetActorLocation()+R.GetActorRotation().RotateVector(FVector(24,0,32));
+            const FVector Eye=Focus+FRotator(-8,R.GetActorRotation().Yaw+(Left ? -68. : 68.),0).RotateVector(FVector(225,0,0));
+            Lens->SetActorLocationAndRotation(Eye,(Focus-Eye).Rotation());
+            if (PC->GetViewTarget()!=Lens.Get()) PC->SetViewTarget(Lens.Get());
+        }
+        else if (Lens.IsValid())
         {
             static const bool bBeside=FCString::Stristr(FCommandLine::Get(),TEXT("-PoseWall="))!=nullptr;
             static const double Orbit[]={bBeside ? 100. : 35.,bBeside ? -100. : 90.,bBeside ? 165. : 180.,bBeside ? 60. : -35.};
@@ -1012,7 +1033,7 @@ struct FPryorsPoseMotionTest
         if (bDrawing && Age<4.5) return;
         // A pending reload rejects the next draw. Finish it before changing profiles.
         if (Transitions && InCase==10 && Age<5. && (Age<3.5 || R.ReloadUntil)) return;
-        if (!Folder.IsEmpty() && !bDrawing && Age>1.2+.17*Shot && Shot<(Flip ? 8 : 4))
+        if (!GaitFilm && !Folder.IsEmpty() && !bDrawing && Age>1.2+.17*Shot && Shot<(Flip ? 8 : 4))
         {
             FScreenshotRequest::RequestScreenshot(Folder/FString::Printf(TEXT("%s_d%d%s_%d.png"),Case.Name,Design,Left ? TEXT("_left") : TEXT(""),Shot),false,false);
             ++Shot;
@@ -1094,8 +1115,9 @@ struct FPryorsPoseMotionTest
             if (Trial!=0) { Begin(); return; }
         }
         ++Step;
-        if (Transitions && Step%UE_ARRAY_COUNT(Cases)==6)
-            Step+=UE_ARRAY_COUNT(Cases)-(Profile<Weapons ? 7 : 6);
+        const int32 EndOfGaits=Gait ? 7 : 6;
+        if (Transitions && Step%UE_ARRAY_COUNT(Cases)==EndOfGaits)
+            Step+=UE_ARRAY_COUNT(Cases)-EndOfGaits-(Profile<Weapons ? 1 : 0);
         if (Transitions && Step==Poses) Step=Total;
         if (LayerAB && !Transitions && Step%UE_ARRAY_COUNT(Cases)==5)
         {

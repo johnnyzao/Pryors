@@ -14,8 +14,10 @@ namespace PryorsLootReveal
     inline constexpr double Travel=.8, Drop=.15, Fall=.30, Falls=.62, Ready=Drop+Fall;
     // The picture settles in its cell, and the price leaves it.
     inline constexpr double Lock=.26, Paid=.30;
-    // One count per item. The next drawer's original fall already fills the gap between counts.
-    inline constexpr double Duration=.50, MinInterval=.57, MaxInterval=.97;
+    // One count per item, longer for a larger one: a quarter of a second for each cell of its width and of its height.
+    // The next drawer's original fall already fills the pause between counts.
+    inline constexpr double PerSide=.25, LongestCount=1.25, MinPause=.07, MaxPause=.47;
+    constexpr double CountFor(int Sides) { return Sides*PerSide<LongestCount ? Sides*PerSide : LongestCount; }
     inline constexpr int MostStages=3;
 
     // Dial, wheel and bolts turn during the last seconds of the wait, so the door can follow at once.
@@ -129,7 +131,6 @@ namespace PryorsLootReveal
     }
 
     constexpr int Rank(int Rarity) { return Rarity<0 ? 0 : Rarity>5 ? 5 : Rarity; }
-    constexpr double WaitFor(int) { return Duration; }
 
     // The count goes through every rarity from Uncommon to the real one. Each step jumps and then slows down.
     constexpr int Order(int Grade) { return Grade<=1 ? 0 : Grade<=3 ? 1 : Rank(Grade)-2; }
@@ -183,7 +184,7 @@ namespace PryorsLootReveal
         bool bPulling=true;
 
         // True when the next item appears. Opens its drawer first when needed.
-        bool Reveal(int Stage,int Rarity,int& Drawn)
+        bool Reveal(int Stage,double Count,int& Drawn)
         {
             if (Drawn<=Stage) { Drawn=Stage+1; bPulling=true; }
             if (bPulling)
@@ -192,14 +193,14 @@ namespace PryorsLootReveal
                 Spent-=Ready*Pace;
                 bPulling=false;
             }
-            if (Spent<WaitFor(Rarity)*Pace) return false;
-            Spent-=WaitFor(Rarity)*Pace;
+            if (Spent<Count*Pace) return false;
+            Spent-=Count*Pace;
             return true;
         }
         // The reels have landed and the next item is counting.
         bool Counts() const { return !bPulling && Spent>=0.; }
         // Keep the remaining part of the frame. Waiting reels continue to spin in place.
-        void Next(double Interval) { Spent-=Interval-Duration; }
+        void Next(double Wait) { Spent-=Wait; }
         // Nobody looking: the item in progress starts over.
         void Pause() { Spent=0; }
     };

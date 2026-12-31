@@ -265,9 +265,9 @@ int32 Limit(int32 Field,int32 ForSex)
 {
     if (Field==Sex) return 2;
     if (Field==Outfit) return UE_ARRAY_COUNT(Outfits);
-    // Dedicated servers validate choices without loading private editor packages.
     if (Field>=NeckLeft) return ForSex!=1 ? 1 : (Field==Nape ? NapeTattoos : ZoneTattoos)+1;
     if (ForSex==1 && Field==BodyInk+EZone::Neck) return NeckWhole+1;
+    // Dedicated servers validate choices without loading private editor packages.
     if (Field>=HideHair && Field<Count) 
     {
         if (Field<BodyInk) return ForSex==1 ? 2 : 1;

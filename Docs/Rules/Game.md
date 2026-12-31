@@ -10,7 +10,7 @@ On foot, keep movement and sprint active while searching a container or a body. 
 
 Keep the original [container reels](../Heists.md#reel-timing), including the drop, two bounces, spinning pictures, rarity steps, price count, sounds and final settling motion. Timing changes alone must preserve these effects and the existing item order.
 
-Every rarity counts for **0.50 s**. Start the first count **0.45 s** after each drawer starts opening. Within one drawer, the server chooses **0.57–0.97 s between count starts**. Never add that interval on top of the count or the next drawer's landing. Do not accelerate full containers, bags or bodies. Keep unrevealed items on the server until their reels stop. Verify changes with the [clock and TestZone checks](../Heists.md#reel-timing).
+Since 30 December 2026, at the player's request, a larger item takes longer to appear: **0.25 s for each cell of its width and of its height**, so 0.50 s for 1×1, 1.00 s for 2×2 and at most 1.25 s, from 3×2 up. Rarity does not change the time. Start the first count **0.45 s** after each drawer starts opening. Within one drawer, the server waits **0.07–0.47 s after each stop**. Never add that pause on top of the next drawer's landing. Do not accelerate full containers, bags or bodies. Keep unrevealed items on the server until their reels stop. Verify changes with the [clock and TestZone checks](../Heists.md#reel-timing).
 
 ### Planned maps and destinations · no effect in the root yet
 
@@ -18,8 +18,8 @@ This distribution only applies after integrating the [initial journey](../../Doc
 
 ## Mandatory camera identity
 
-- Preserve the [approved camera rule](../../Docs/Identity/Camera.md) in every new feature. PRYORS is played only in **third person**. First person was removed on 18 December 2026 and the decisions are archived in [Future · First person](../../Docs/Future/FirstPerson/README.md). Do not reintroduce it without an explicit request from the player.
-- When aiming with the right button, the camera moves in over the shoulder. The left button, on its own, fires with the current view and field of view. Preserve **Hold** as the default aim mode and **Toggle** as an option. In **Shoulder**, **Right** is the default and **Right** or **Left** fix the side, with no automatic switching next to walls. **N**, reassignable in **Keys**, switches shoulder outside admin mode. Admin noclip takes priority on a shared key. Use **K** for vehicles, equipment, restarting practice and clearing empty cars. The field of view is fixed at 94° for everyone (85° when aiming), with no option in Settings and no key.
+- Preserve the [approved camera rule](../Identity/Camera.md). Third-person movement only. Z while aiming a compatible long gun switches between shoulder and iron sights (58°). Remember the view in the local player profile. Preserve the AWX scope and shoulder-only pistols.
+- The right button uses the saved aim view, initially over the shoulder. The left button, on its own, fires with the current view and field of view. Preserve **Hold** as the default aim mode and **Toggle** as an option. In **Shoulder**, **Right** is the default and **Right** or **Left** fix the side, with no automatic switching next to walls. **N**, reassignable in **Keys**, switches shoulder outside admin mode. Admin noclip takes priority on a shared key. Use **K** for vehicles, equipment, restarting practice and clearing empty cars. The field of view is fixed at 94° for everyone (85° over the shoulder), with no option in Settings and no key.
 - Vehicles use the exterior view for all seats and return the over-the-shoulder view on exit. When changing the camera, aim, controls, crosshair HUD, vehicles or Settings, check the affected part of these behaviours in Unreal.
 
 ## Crosshair identity

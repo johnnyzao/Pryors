@@ -137,6 +137,7 @@ bool APryorsCharacter::ApplyArmorPlate()
 #include "PryorsConnection.h"
 #include "PryorsKeys.h"
 #include "PryorsBodyMesh.h"
+#include "PryorsIronView.h"
 #include "PryorsSettings.h"
 #include "Components/SkeletalMeshComponent.h"
 #include "Components/PointLightComponent.h"
@@ -592,6 +593,19 @@ void APryorsCharacter::StopPreparingThrow()
     if (PreparedUtility && IsLocallyControlled() && !HasAuthority()) ServerPrepareThrow(0);
     PreparedUtility=0;
 }
+bool APryorsCharacter::SupportsIronSight() const
+{
+    const int32 Model=DesignIndex();
+    // Trial models with a solid housing or handle have no usable iron sight line.
+    return Model>=0 && Model<WeaponDesigns::StandardCount && !WeaponDesigns::IsPistol(Model) && !PryorsPerspective::IsSniper(Model);
+}
+
+bool APryorsCharacter::IsIronAiming() const
+{
+    return bPreferIron && bAiming && OnFootNow() && !Utility && !bHolstered && !HasCase() &&
+        SupportsIronSight() && Clock()>=ReloadUntil && Clock()>=EquipUntil;
+}
+
 void APryorsCharacter::StartAim()
 {
     if (Swimming()) return;
@@ -672,10 +686,10 @@ void APryorsCharacter::SurrenderInput()
 }
 
 // Bag revisions are non-negative. Bind a downed interaction to this knock
-// so a delayed pickup cannot start a surrender (or vice versa).
+// so a delayed pickup cannot start a give-up hold (or vice versa).
 static int32 KnockRevision(double DownAt,bool bSyringe=false)
 {
-    // Odd revisions control surrender, even ones control injection.
+    // Odd revisions control giving up, even ones control injection.
     return -1-2*FMath::RoundToInt(DownAt*1000.)-int32(bSyringe);
 }
 
@@ -1039,7 +1053,7 @@ void APryorsCharacter::Tick(float DeltaSeconds)
         UtilityInput();
         if (!Shop && !PC->FieldReady())
         {
-            // Slots: 1 rifle (last primary chosen), 2 pistol. 3–7 pick a rifle model directly.
+            // Slots: 1 rifle (last primary chosen), 2 pistol. 3â€“7 pick a rifle model directly.
             if (!Utility)
             {
                 if (PryorsKeys::Pressed(PC,EPryorsAction::Slot1)) ServerDesign(PrimaryDesign,true);
@@ -1102,6 +1116,14 @@ void APryorsCharacter::Tick(float DeltaSeconds)
             }
         }
     }
+    if (PC)
+    {
+        const bool Toggle=bCanLook && bAiming && !bAimReleasePending && OnFootNow() && !Utility &&
+            !bHolstered && !HasCase() && SupportsIronSight() && Now>=ReloadUntil && Now>=EquipUntil &&
+            PryorsKeys::Pressed(PC,EPryorsAction::Sight);
+        static const FString LocalProfile(TEXT("Local"));
+        UpdateSightPreference(Identity && !Identity->SocialPlayerId.IsEmpty() ? Identity->SocialPlayerId : LocalProfile,Toggle);
+    }
     UpdateShoulder(DeltaSeconds);
     if (const bool bLeft=Shoulder.Side()<0.f; bLeft!=bLeftHold)
     {
@@ -1158,13 +1180,14 @@ void APryorsCharacter::Tick(float DeltaSeconds)
             if (BurstLeft) --BurstLeft;
             const auto Look=GetBaseAimRotation();
             const uint8 Zoom=FMath::RoundToInt(255*Aim);
+            const uint8 IronSight=FMath::RoundToInt(255*IronAlpha);
             const int8 ShoulderSide=FMath::RoundToInt(127*Shoulder.Side());
             EmitPulse();
             uint16 Seen=0;
             if (FApp::CanEverRender())
             {
                 if (PryorsRewind::Testing()) UE_LOG(LogTemp,Display,TEXT("PRYORS_TRAIL_TEST event=click frame=%llu"),GFrameCounter);
-                Seen=TraceAttempt(Look,1.f,Zoom/255.f,ShoulderSide/127.f,FMath::Max(0,Capacity()-Ammo()),true);
+                Seen=TraceAttempt(Look,1.f,Zoom/255.f,ShoulderSide/127.f,FMath::Max(0,Capacity()-Ammo()),true,0,IronSight);
             }
             const int32 LoadedBefore=Ammo();
             uint32 Prediction=0;
@@ -1174,7 +1197,7 @@ void APryorsCharacter::Tick(float DeltaSeconds)
                 WeaponBloom[DesignIndex()].Prediction=Prediction;
                 AdvanceSpread();
             }
-            ServerViewAttempt(Look,Zoom,ShoulderSide,Seen,Prediction);
+            ServerViewAttempt(Look,Zoom,ShoulderSide,Seen,Prediction,IronSight);
             // Both traces use the pre-kick view. Predict locally on remote clients.
             if (bCanLook && (!HasAuthority() || Ammo()<LoadedBefore))
             {
@@ -1220,15 +1243,14 @@ void APryorsCharacter::ServerAttempt_Implementation()
     ResolveAttempt(IsBot() ? AimBot.Rotation() : GetBaseAimRotation(),0,0);
 }
 
-void APryorsCharacter::ServerViewAttempt_Implementation(FRotator Look,uint8 ShoulderAim,int8 Side,uint16 Seen,uint32 Prediction)
+void APryorsCharacter::ServerViewAttempt_Implementation(FRotator Look,uint8 ShoulderAim,int8 Side,uint16 Seen,uint32 Prediction,uint8 IronSight)
 {
     if (Look.ContainsNaN()) return;
     Look.Normalize();
     if (FMath::Abs(Look.Pitch)>84.1) return;
     Look.Roll=0;
-    // Players always shoot from the shoulder lens (first person retired 18 Dec 2026).
     const int32 Model=DesignIndex();
-    ResolveAttempt(Look,1.f,ShoulderAim/255.f,FMath::Clamp(Side/127.f,-1.f,1.f),Seen);
+    ResolveAttempt(Look,1.f,ShoulderAim/255.f,FMath::Clamp(Side/127.f,-1.f,1.f),Seen,IronSight);
     if (Prediction && !IsLocallyControlled())
     {
         const auto& State=WeaponBloom[Model].State;
@@ -1236,7 +1258,7 @@ void APryorsCharacter::ServerViewAttempt_Implementation(FRotator Look,uint8 Shou
     }
 }
 
-void APryorsCharacter::ResolveAttempt(FRotator View,float Third,float ShoulderAim,float Side,uint16 Seen)
+void APryorsCharacter::ResolveAttempt(FRotator View,float Third,float ShoulderAim,float Side,uint16 Seen,uint8 IronSight)
 {
     if (Swimming() || LockerMoving() || (APryorsGameState::Peaceful(GetWorld()) || PryorsArena::Protected(*this))) return;
     if (const auto* Carrier=Cast<APryorsPlayerController>(Controller); Carrier && Carrier->HasHeistGold()) return;
@@ -1275,7 +1297,7 @@ void APryorsCharacter::ResolveAttempt(FRotator View,float Third,float ShoulderAi
     if (FParse::Param(FCommandLine::Get(),TEXT("LockerTest")) && !IsBot())
         UE_LOG(LogTemp,Display,TEXT("LOCKER_SHOT local=%d age=%.3f ammo=%d"),int32(IsLocallyControlled()),Clock()-LockerStart,Ammo());
 #endif
-    TraceAttempt(View,Third,ShoulderAim,Side,Sequence,false,Seen);
+    TraceAttempt(View,Third,ShoulderAim,Side,Sequence,false,Seen,IronSight);
     if (auto* Dossier=UPryorsCaseWatch::Of(*this)) Dossier->Night.Shot();
 }
 
@@ -1287,7 +1309,7 @@ double PryorsRewind::Seconds(const APryorsCharacter& Shooter)
     return Player ? FromPing(Player->GetPingInMilliseconds()) : 0.;
 }
 
-uint16 APryorsCharacter::TraceAttempt(FRotator View,float Third,float ShoulderAim,float Side,int32 Sequence,bool Visual,uint16 Seen)
+uint16 APryorsCharacter::TraceAttempt(FRotator View,float Third,float ShoulderAim,float Side,int32 Sequence,bool Visual,uint16 Seen,uint8 IronSight)
 {
     const auto& Pattern=PryorsFps::Patterns[DesignIndex()];
     const double Age=Visual ? 0. : PryorsRewind::ValidatedAge(PryorsRewind::Seconds(*this),GetWorld()->GetTimeSeconds(),Seen);
@@ -1304,6 +1326,8 @@ uint16 APryorsCharacter::TraceAttempt(FRotator View,float Third,float ShoulderAi
         FRotator Rotation;
         Camera=PryorsPerspective::Place(*GetWorld(),this,Start,View,ShoulderAim,Rotation,Offset,Side,
             PryorsPerspective::Scoped(DesignIndex(),ShoulderAim));
+        if (IronSight && SupportsIronSight() && !Utility && !bHolstered)
+            Camera=PryorsIron::Lens(*GetWorld(),this,Start,View,Camera,Offset,Side,IronSight/255.f);
     }
     FCollisionQueryParams Params(SCENE_QUERY_STAT(Practice),false,this);
     static_assert(UE_ARRAY_COUNT(PryorsRules::Designs)==WeaponDesigns::Count);

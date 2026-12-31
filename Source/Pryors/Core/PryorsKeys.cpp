@@ -80,6 +80,8 @@ namespace
             {TEXT("TestZoneRoom"),TEXT("TestZone · room"),EKeys::F4},
             {TEXT("Leave"),TEXT("Leave to base"),EKeys::BackSpace},
             {TEXT("Horn"),TEXT("Vehicle horn"),EKeys::L},
+            {TEXT("Sight"),TEXT("Switch aim view"),EKeys::Z},
+            {TEXT("Siren"),TEXT("Police siren"),EKeys::F},
         };
         return Actions[FMath::Clamp(int32(Action),0,PryorsKeys::Count-1)];
     }
@@ -159,6 +161,7 @@ namespace
         if ((A==Fast)!=(B==Fast)) return true;
         static constexpr EPryorsAction Pairs[][2]={
             {EPryorsAction::Use,EPryorsAction::Car},
+            {EPryorsAction::Pass,EPryorsAction::Sight},
             {EPryorsAction::Shoulder,EPryorsAction::Flight}
         };
         for (const auto& Pair : Pairs)
@@ -212,7 +215,7 @@ void PryorsKeys::Load()
         if (GConfig->GetInt(LegacySection,LegacyPing,PingChoice,GGameUserSettingsIni) && (PingChoice==1 || PingChoice==2))
             S.Keys[int32(EPryorsAction::Ping)]=PingChoice==1 ? EKeys::ThumbMouseButton : EKeys::ThumbMouseButton2;
         const int32 Inventory=int32(EPryorsAction::Inventory);
-        bool bSavedInventory=false,bSavedVoice=false,bSavedRoom=false,bSavedHorn=false;
+        bool bSavedInventory=false,bSavedVoice=false,bSavedRoom=false,bSavedHorn=false,bSavedSight=false,bSavedSiren=false;
         for (int32 I=0;I<2*Count;++I)
             if (ReadSlot(I,Stored))
             {
@@ -224,7 +227,9 @@ void PryorsKeys::Load()
                     if (I==Inventory) bSavedInventory=true;
                     if (I==int32(EPryorsAction::PushToTalk)) bSavedVoice=true;
                     if (I==int32(EPryorsAction::TestZoneRoom)) bSavedRoom=true;
+                    if (I==int32(EPryorsAction::Sight)) bSavedSight=true;
                     if (I==int32(EPryorsAction::Horn)) bSavedHorn=true;
+                    if (I==int32(EPryorsAction::Siren)) bSavedSiren=true;
                 }
             }
         // Profiles saved before the inventory action could use its new default for another action.
@@ -239,9 +244,13 @@ void PryorsKeys::Load()
         {
             bool Free=true;
             for (int32 I=0;I<2*Count;++I)
-                if (I!=Voice && S.Keys[I]==EKeys::Z) Free=false;
+                if (I!=Voice && I!=int32(EPryorsAction::Sight) && S.Keys[I]==EKeys::Z) Free=false;
             if (Free) { S.Keys[Bag]=EKeys::Z; S.Keys[Voice]=EKeys::V; }
         }
+        const int32 Sight=int32(EPryorsAction::Sight);
+        if (!bSavedSight)
+            for (int32 I=0;I<2*Count;++I)
+                if (Clash(S,Sight,I)) { S.Keys[Sight]=FKey(); break; }
         if (!bSavedVoice)
             for (int32 I=0;I<2*Count;++I)
                 if (I!=Voice && S.Keys[I]==S.Keys[Voice]) { S.Keys[Voice]=FKey(); break; }
@@ -280,6 +289,10 @@ void PryorsKeys::Load()
         if (!bSavedHorn)
             for (int32 I=0;I<2*Count;++I)
                 if (I!=Horn && S.Keys[I]==S.Keys[Horn]) { S.Keys[Horn]=FKey(); break; }
+        const int32 Siren=int32(EPryorsAction::Siren);
+        if (!bSavedSiren)
+            for (int32 I=0;I<2*Count;++I)
+                if (I!=Siren && S.Keys[I]==S.Keys[Siren]) { S.Keys[Siren]=FKey(); break; }
         // A hand-edited file may repeat a key. The first action keeps it.
         for (int32 I=0;I<2*Count;++I)
             for (int32 J=0;J<I;++J)

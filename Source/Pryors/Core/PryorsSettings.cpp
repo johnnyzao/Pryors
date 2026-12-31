@@ -46,8 +46,10 @@ namespace
     {
 #if !UE_BUILD_SHIPPING
         const TCHAR* CommandLine=FCommandLine::Get();
+        FString TestFolder;
         if (FParse::Param(CommandLine,TEXT("PryorsWalkthrough")) &&
-            !FParse::Param(CommandLine,TEXT("PryorsSettings"))) return false;
+            !FParse::Param(CommandLine,TEXT("PryorsSettings")) &&
+            !(FParse::Param(CommandLine,TEXT("IronTest")) && FParse::Value(CommandLine,TEXT("UserDir="),TestFolder))) return false;
 #endif
         return GConfig && !GGameUserSettingsIni.IsEmpty();
     }
@@ -701,6 +703,28 @@ void PryorsSettings::FPerspectiveOptions::Load()
     GConfig->GetBool(Section,AimToggle,bAimToggle,GGameUserSettingsIni);
 }
 
+void APryorsCharacter::UpdateSightPreference(const FString& Profile,bool Toggle)
+{
+    if (!Toggle && SightProfile==Profile) return;
+    const FString Key=TEXT("IronSight_")+Profile;
+    if (SightProfile!=Profile)
+    {
+        SightProfile=Profile;
+        bPreferIron=false;
+        if (UseMatchSettingsConfig())
+            GConfig->GetBool(PryorsSettings::Section,*Key,bPreferIron,GGameUserSettingsIni);
+    }
+    if (Toggle)
+    {
+        bPreferIron=!bPreferIron;
+        if (UseMatchSettingsConfig())
+        {
+            GConfig->SetBool(PryorsSettings::Section,*Key,bPreferIron,GGameUserSettingsIni);
+            PryorsSettings::Commit();
+        }
+    }
+}
+
 void APryorsCharacter::LoadMatchSettings()
 {
     using namespace PryorsSettings;
@@ -803,6 +827,7 @@ static bool IsPing(const FKey& Key)
 void APryorsPlayerController::SetMapOpen(bool bOpen)
 {
     bMapOpen=bOpen;
+    PryorsPaperMap::Reset(*this);
     if (bOpen) LetGoOfRecords();
     if (!bOpen) PryorsHUDCanvas::ResetHeistMap(*this);
     if (bOpen)
@@ -862,7 +887,6 @@ bool APryorsPlayerController::InputKey(const FInputKeyEventArgs& Args)
         if (Args.Event==IE_Pressed || (Args.Event==IE_Repeat && Args.Key==EKeys::BackSpace)) RoomInput(Args.Key);
         return true;
     }
-    PryorsPaperMap::Reset(*this);
     if (IsLocalController() && PryorsPremiumStore::IsOpen()) return true;
     if (IsLocalController() && PryorsFlatMap::IsOpen())
     {
@@ -910,6 +934,18 @@ bool APryorsPlayerController::InputKey(const FInputKeyEventArgs& Args)
             LetGoOfRecords();
         }
         if (Args.Event==IE_Released && Key==EKeys::LeftMouseButton) SettingsRelease();
+        if (bMapOpen && Runner && PryorsMaps::IsTwin(GetWorld()))
+        {
+            const auto* CityState=GetWorld()->GetGameState<APryorsGameState>();
+            if (CityState && CityState->bCity && !CityState->Block &&
+                !PryorsKeys::Is(EPryorsAction::Map,Key) && Key!=EKeys::Escape)
+            {
+                if (Args.Event==IE_Released) MenuKeys.Remove(Key);
+                else if (Args.Event==IE_Pressed && !Key.IsAnalog()) MenuKeys.Add(Key);
+                PryorsPaperMap::Input(*this,*Runner,Key,Args.Event,IsPing(Key));
+                return true;
+            }
+        }
         if (Args.Event==IE_Released && MenuKeys.Remove(Key)) return true;
         // Consume each wheel notch before hotbar shortcuts or remapped actions see it.
         if (Runner && (Key==EKeys::MouseScrollUp || Key==EKeys::MouseScrollDown) && Runner->ScopeView())
@@ -934,18 +970,6 @@ bool APryorsPlayerController::InputKey(const FInputKeyEventArgs& Args)
             {
                 if (Runner->Clock()>=Runner->ReturnAt)
                     ServerArena(bUse ? PryorsArena::Repeat : PryorsArena::Vendor,INDEX_NONE);
-        if (bMapOpen && Runner && PryorsMaps::IsTwin(GetWorld()))
-        {
-            const auto* CityState=GetWorld()->GetGameState<APryorsGameState>();
-            if (CityState && CityState->bCity && !CityState->Block &&
-                !PryorsKeys::Is(EPryorsAction::Map,Key) && Key!=EKeys::Escape)
-            {
-                if (Args.Event==IE_Released) MenuKeys.Remove(Key);
-                else if (Args.Event==IE_Pressed && !Key.IsAnalog()) MenuKeys.Add(Key);
-                PryorsPaperMap::Input(*this,*Runner,Key,Args.Event,IsPing(Key));
-                return true;
-            }
-        }
                 return true;
             }
             auto* ArenaState=GetWorld()->GetGameState<APryorsGameState>();
@@ -984,6 +1008,14 @@ bool APryorsPlayerController::InputKey(const FInputKeyEventArgs& Args)
             {
                 if (Args.Event==IE_Pressed) Home->PlantationFloor.Use();
                 return Super::InputKey(Args);
+            }
+            // Existing doors, safes and raid actions keep priority over furnishings.
+            if (Args.Event==IE_Pressed && Runner && Runner->OnFootNow() && !Trading() &&
+                !bSettingsOpen && !bMapOpen && !FieldOpen() && (!Admin || !Admin->bOpen) &&
+                PryorsKeys::Is(EPryorsAction::Use,Key) && Home->UseFurnishings())
+            {
+                if (!Key.IsAnalog() && Key!=EKeys::MouseScrollUp && Key!=EKeys::MouseScrollDown) MenuKeys.Add(Key);
+                return true;
             }
         }
         if (const auto* GS=GetWorld()->GetGameState<APryorsGameState>(); GS && GS->bLobby)
