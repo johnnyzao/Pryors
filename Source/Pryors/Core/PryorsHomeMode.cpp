@@ -13,6 +13,8 @@
 #include "PryorsConnection.h"
 #include "PryorsAdminMenu.h"
 #include "PryorsNeighbourhood.h"
+#include "PryorsHomeKitchen.h"
+#include "PryorsHomeSecrets.h"
 #include "Engine/GameViewportClient.h"
 #include "GameFramework/Controller.h"
 #include "UnrealClient.h"
@@ -247,6 +249,11 @@ void APryorsHomeMode::TickBills(APryorsPlayerController& PC)
 void APryorsHomeMode::Tick(float Dt)
 {
     Super::Tick(Dt);
+    if (bFurnishingsReady)
+    {
+        PryorsHomeKitchen::Tick(Dt);
+        PryorsHomeSecrets::Tick(Dt);
+    }
     if (auto* PC=Cast<APryorsPlayerController>(GetWorld()->GetFirstPlayerController()))
     {
         if (!Raid.Modal()) PlantationFloor.Tick(*PC,Dt);
@@ -268,6 +275,24 @@ void APryorsHomeMode::Tick(float Dt)
     }
 }
 
+bool APryorsHomeMode::UseFurnishings()
+{
+    if (!bFurnishingsReady || Raid.IsOn() || Raid.Modal() || PlantationFloor.Modal() ||
+        PlantationFloor.HasFocus() || PlantationFloor.Under() || PlantationFloor.Riding()) return false;
+    return PryorsHomeSecrets::Use() || PryorsHomeKitchen::Use();
+}
+
+void APryorsHomeMode::EndPlay(const EEndPlayReason::Type EndPlayReason)
+{
+    if (bFurnishingsReady)
+    {
+        bFurnishingsReady=false;
+        PryorsHomeSecrets::End();
+        PryorsHomeKitchen::End();
+    }
+    Super::EndPlay(EndPlayReason);
+}
+
 void APryorsHomeMode::BeginPlay()
 {
     Super::BeginPlay();
@@ -280,6 +305,12 @@ void APryorsHomeMode::BeginPlay()
         return;
     }
 #endif
+    if (!PryorsNeighbourhood::Vacant(PryorsNeighbourhood::ResidentIndex()))
+    {
+        PryorsHomeKitchen::Begin(GetWorld());
+        PryorsHomeSecrets::Begin(GetWorld());
+        bFurnishingsReady=true;
+    }
 #if !UE_BUILD_SHIPPING
     extern void RunPryorsHomeKitProbe(APryorsHomeMode&);
     RunPryorsHomeKitProbe(*this);

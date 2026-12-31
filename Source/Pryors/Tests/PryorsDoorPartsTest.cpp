@@ -16,7 +16,7 @@ struct FPryorsDoorPartsTest
 {
     static void Meshes()
     {
-        static const TCHAR* Slugs[]={TEXT("lambo"),TEXT("wind"),TEXT("spark"),TEXT("auroch"),TEXT("tartan"),TEXT("stern"),TEXT("nightline"),TEXT("kouki"),TEXT("sopra"),TEXT("rennard"),TEXT("proxity"),TEXT("ironhorn")};
+        static const TCHAR* Slugs[]={TEXT("lambo"),TEXT("wind"),TEXT("spark"),TEXT("auroch"),TEXT("tartan"),TEXT("stern"),TEXT("nightline"),TEXT("kouki"),TEXT("sopra"),TEXT("rennard"),TEXT("proxity"),TEXT("ironhorn"),TEXT("karsen"),TEXT("adler"),TEXT("stahl")};
         static_assert(UE_ARRAY_COUNT(Slugs)==APryorsCar::GarageCount);
         for (int32 Model:APryorsCar::GarageCars)
             for (const TCHAR* Suffix:{TEXT(""),TEXT("Bay")})

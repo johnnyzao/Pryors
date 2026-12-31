@@ -1,0 +1,10 @@
+{
+  "id": "HomePatina",
+  "family": "HomePatina",
+  "content": "Homes/Dressing",
+  "meshes": {
+    "_Enamel": {
+      "collision": []
+    }
+  }
+}

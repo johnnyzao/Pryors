@@ -1,6 +1,6 @@
 # PRYORS · Purple key jeweller
 
-The player approved this TestZone shop on 27 December 2026. The upper street fronts are scenery. The ground floor is playable. The exterior takes its proportions, granite surrounds, iron balconies, ceramic tile and timber shopfront from Porto and Gaia. See [Rua das Flores](https://artsandculture.google.com/story/rua-das-flores-ii-materiais-e-formas/LQXBrQF-fLrFFA?hl=pt-PT) and [Ourivesaria Coutinho](https://www.comerciocomhistoria.gov.pt/listings/ourivesaria-coutinho-3594/). All geometry and decoration belong to this study or come from the project.
+This TestZone shop is a study for the player's review. The upper street fronts are scenery. The ground floor is playable. The exterior takes its proportions, granite surrounds, iron balconies, ceramic tile and timber shopfront from Porto and Gaia. See [Rua das Flores](https://artsandculture.google.com/story/rua-das-flores-ii-materiais-e-formas/LQXBrQF-fLrFFA?hl=pt-PT) and [Ourivesaria Coutinho](https://www.comerciocomhistoria.gov.pt/listings/ourivesaria-coutinho-3594/). All geometry and decoration belong to this study or come from the project.
 
 ## How to visit
 

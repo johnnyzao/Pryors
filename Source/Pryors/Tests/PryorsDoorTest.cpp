@@ -356,14 +356,34 @@ static FAutoConsoleCommandWithWorld DoorLineupCommand(TEXT("Pryors.DoorLineup"),
         if (!State || !State->Block || !State->Block->Shop.bLab) return;
         const bool Bikes=FParse::Param(FCommandLine::Get(),TEXT("BikePair"));
         const int32 First=Bikes ? 8 : APryorsCar::FirstGarageCar, Last=Bikes ? 9 : APryorsCar::LastGarageCar;
-        auto Spot=[Bikes](int32 Model){return FPryorsBlock::Origin+FVector(-2300,Bikes ? (Model==8 ? -175 : 175) : 410*(Model-12.5),73);};
+        // Find an unobstructed row before spawning anything. Keep the original
+        // spots when available and avoid parked vehicles in the shared lab.
         FCollisionQueryParams Query(SCENE_QUERY_STAT(DoorLineup),false);
-        for (int32 Model=First; Model<=Last; ++Model)
-            if (APryorsCar::IsParkingBlocked(*World,Model,Spot(Model),Query))
+        int32 RowX=-2300;
+        auto Spot=[&](int32 Model){return FPryorsBlock::Origin+FVector(RowX,Bikes ? (Model==8 ? -175 : 175) : 410*(Model-12.5),73);};
+        bool Clear=false;
+        for (int32 X : {-2300,-3000,-3700,-4400,-5100})
+        {
+            if (Bikes && X!=-2300) break;
+            RowX=X;
+            Clear=true;
+            for (int32 Model=First; Model<=Last; ++Model)
             {
-                UE_LOG(LogTemp,Warning,TEXT("DOOR_LINEUP blocked=%d"),Model);
-                return;
+                const FVector At=Spot(Model);
+                if (APryorsCar::IsParkingBlocked(*World,Model,At,Query) ||
+                    (X!=-2300 && !World->LineTraceTestByChannel(At,At-FVector(0,0,110),ECC_WorldStatic,Query)))
+                {
+                    Clear=false;
+                    break;
+                }
             }
+            if (Clear) break;
+        }
+        if (!Clear)
+        {
+            UE_LOG(LogTemp,Warning,TEXT("DOOR_LINEUP blocked: no clear row"));
+            return;
+        }
         TArray<APryorsCar*> Row;
         for (int32 Model=First; Model<=Last; ++Model)
         {
@@ -383,7 +403,7 @@ static FAutoConsoleCommandWithWorld DoorLineupCommand(TEXT("Pryors.DoorLineup"),
         }
         if (auto* PC=World->GetFirstPlayerController(); PC && PC->GetPawn())
         {
-            PC->GetPawn()->SetActorLocation(FPryorsBlock::Origin+FVector(Bikes ? -2660 : -2950,0,110),false,nullptr,ETeleportType::TeleportPhysics);
+            PC->GetPawn()->SetActorLocation(FPryorsBlock::Origin+FVector(Bikes ? -2660 : RowX-650,0,110),false,nullptr,ETeleportType::TeleportPhysics);
             PC->SetControlRotation(FRotator(-12,0,0));
         }
         for (auto* Car:Row)

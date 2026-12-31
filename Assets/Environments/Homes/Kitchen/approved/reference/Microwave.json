@@ -1,0 +1,477 @@
+{
+ "id": "Microwave",
+ "size": [
+  48.125,
+  36.14,
+  29.0
+ ],
+ "boxes": [
+  {
+   "center": [
+    5,
+    -20,
+    1
+   ],
+   "size": [
+    4,
+    4,
+    2
+   ],
+   "material": "0.1",
+   "group": "body",
+   "axis": "Z"
+  },
+  {
+   "center": [
+    5,
+    20,
+    1
+   ],
+   "size": [
+    4,
+    4,
+    2
+   ],
+   "material": "0.1",
+   "group": "body",
+   "axis": "Z"
+  },
+  {
+   "center": [
+    28,
+    -20,
+    1
+   ],
+   "size": [
+    4,
+    4,
+    2
+   ],
+   "material": "0.1",
+   "group": "body",
+   "axis": "Z"
+  },
+  {
+   "center": [
+    28,
+    20,
+    1
+   ],
+   "size": [
+    4,
+    4,
+    2
+   ],
+   "material": "0.1",
+   "group": "body",
+   "axis": "Z"
+  },
+  {
+   "center": [
+    16,
+    0,
+    3.5
+   ],
+   "size": [
+    32,
+    48,
+    3
+   ],
+   "material": "0.52",
+   "group": "body",
+   "axis": ""
+  },
+  {
+   "center": [
+    16,
+    0,
+    27.5
+   ],
+   "size": [
+    32,
+    48,
+    3
+   ],
+   "material": "0.52",
+   "group": "body",
+   "axis": ""
+  },
+  {
+   "center": [
+    1,
+    -5,
+    15
+   ],
+   "size": [
+    2,
+    34,
+    22
+   ],
+   "material": "0.31",
+   "group": "body",
+   "axis": ""
+  },
+  {
+   "center": [
+    16,
+    -23,
+    15
+   ],
+   "size": [
+    32,
+    2,
+    22
+   ],
+   "material": "0.52",
+   "group": "body",
+   "axis": ""
+  },
+  {
+   "center": [
+    17,
+    18,
+    15
+   ],
+   "size": [
+    34,
+    12,
+    22
+   ],
+   "material": "0.52",
+   "group": "body",
+   "axis": ""
+  },
+  {
+   "center": [
+    17,
+    -5,
+    5.5
+   ],
+   "size": [
+    26,
+    26,
+    0.8
+   ],
+   "material": "0.38",
+   "group": "body",
+   "axis": "Z"
+  },
+  {
+   "center": [
+    33,
+    18,
+    15.5
+   ],
+   "size": [
+    2,
+    12,
+    26.8
+   ],
+   "material": "0.59",
+   "group": "body",
+   "axis": ""
+  },
+  {
+   "center": [
+    35,
+    18,
+    12
+   ],
+   "size": [
+    2,
+    6.4,
+    6.4
+   ],
+   "material": "0.085",
+   "group": "body",
+   "axis": "X"
+  },
+  {
+   "center": [
+    36.05,
+    18,
+    13.536
+   ],
+   "size": [
+    0.18,
+    0.23,
+    2.304
+   ],
+   "material": "0.78",
+   "group": "body",
+   "axis": ""
+  },
+  {
+   "center": [
+    35,
+    18,
+    22
+   ],
+   "size": [
+    2,
+    6.4,
+    6.4
+   ],
+   "material": "0.085",
+   "group": "body",
+   "axis": "X"
+  },
+  {
+   "center": [
+    36.05,
+    18,
+    23.536
+   ],
+   "size": [
+    0.18,
+    0.23,
+    2.304
+   ],
+   "material": "0.78",
+   "group": "body",
+   "axis": ""
+  },
+  {
+   "center": [
+    34.4,
+    18,
+    5.7
+   ],
+   "size": [
+    1,
+    9,
+    3
+   ],
+   "material": "0.28",
+   "group": "body",
+   "axis": ""
+  },
+  {
+   "center": [
+    4,
+    24.05,
+    22
+   ],
+   "size": [
+    1,
+    0.15,
+    6
+   ],
+   "material": "0.12",
+   "group": "body",
+   "axis": ""
+  },
+  {
+   "center": [
+    6,
+    24.05,
+    22
+   ],
+   "size": [
+    1,
+    0.15,
+    6
+   ],
+   "material": "0.12",
+   "group": "body",
+   "axis": ""
+  },
+  {
+   "center": [
+    8,
+    24.05,
+    22
+   ],
+   "size": [
+    1,
+    0.15,
+    6
+   ],
+   "material": "0.12",
+   "group": "body",
+   "axis": ""
+  },
+  {
+   "center": [
+    10,
+    24.05,
+    22
+   ],
+   "size": [
+    1,
+    0.15,
+    6
+   ],
+   "material": "0.12",
+   "group": "body",
+   "axis": ""
+  },
+  {
+   "center": [
+    12,
+    24.05,
+    22
+   ],
+   "size": [
+    1,
+    0.15,
+    6
+   ],
+   "material": "0.12",
+   "group": "body",
+   "axis": ""
+  },
+  {
+   "center": [
+    14,
+    24.05,
+    22
+   ],
+   "size": [
+    1,
+    0.15,
+    6
+   ],
+   "material": "0.12",
+   "group": "body",
+   "axis": ""
+  },
+  {
+   "center": [
+    16,
+    24.05,
+    22
+   ],
+   "size": [
+    1,
+    0.15,
+    6
+   ],
+   "material": "0.12",
+   "group": "body",
+   "axis": ""
+  },
+  {
+   "center": [
+    18,
+    24.05,
+    22
+   ],
+   "size": [
+    1,
+    0.15,
+    6
+   ],
+   "material": "0.12",
+   "group": "body",
+   "axis": ""
+  },
+  {
+   "center": [
+    20,
+    24.05,
+    22
+   ],
+   "size": [
+    1,
+    0.15,
+    6
+   ],
+   "material": "0.12",
+   "group": "body",
+   "axis": ""
+  },
+  {
+   "center": [
+    33.5,
+    -21.8,
+    15.5
+   ],
+   "size": [
+    3,
+    4,
+    26.8
+   ],
+   "material": "0.4",
+   "group": "leaf",
+   "axis": ""
+  },
+  {
+   "center": [
+    33.5,
+    -6,
+    4.6
+   ],
+   "size": [
+    3,
+    27.6,
+    5
+   ],
+   "material": "0.4",
+   "group": "leaf",
+   "axis": ""
+  },
+  {
+   "center": [
+    33.5,
+    9.8,
+    15.5
+   ],
+   "size": [
+    3,
+    4,
+    26.8
+   ],
+   "material": "0.4",
+   "group": "leaf",
+   "axis": ""
+  },
+  {
+   "center": [
+    33.5,
+    -6,
+    26.4
+   ],
+   "size": [
+    3,
+    27.6,
+    5
+   ],
+   "material": "0.4",
+   "group": "leaf",
+   "axis": ""
+  },
+  {
+   "center": [
+    33.5,
+    -6,
+    15.5
+   ],
+   "size": [
+    1.8,
+    27.6,
+    16.8
+   ],
+   "material": "0.075",
+   "group": "leaf",
+   "axis": ""
+  }
+ ],
+ "motions": {
+  "leaf": {
+   "axis": "Z",
+   "angle": -96,
+   "pivot": [
+    34,
+    -23.5,
+    15
+   ],
+   "offset": [
+    0,
+    0,
+    0
+   ],
+   "yaw": -96
+  }
+ }
+}

@@ -107,7 +107,13 @@ bool LotPlant(FSite& Site,const FThing& T)
     {
         // Every fifth is a cypress, and three of the others are olives.
         const int32 N=Site.Planted+1;
-        if (!Put(N%5==0 ? TEXT("SM_LotCypress") : N==1 || N==4 || N==8 ? TEXT("SM_LotOlive") : TEXT("SM_LotOrange"),PlantYaw(Site,X,Y),X,Y,FVector(1.2))) return false;
+        const bool Cypress=N%5==0;
+        const bool Olive=N==1 || N==4 || N==8;
+        if (!Put(Cypress ? TEXT("SM_LotCypress") : Olive ? TEXT("SM_LotOlive") : TEXT("SM_LotOrange"),
+            PlantYaw(Site,X,Y),X,Y,FVector(1.2),Shade)) return false;
+        // Use the trunk dimensions from the lot plant importer, independent of the foliage mesh.
+        const double Width=(Olive ? .44 : .30)*1.2;
+        Site.Box(Wood,X,Y,0,Width,Width,(Cypress ? 2.2 : Olive ? 1.85 : 2.1)*1.2,Solid|Unseen);
         Site.Planted=N;
         return true;
     }

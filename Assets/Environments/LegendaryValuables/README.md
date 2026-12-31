@@ -1,6 +1,6 @@
 # Watchmaker's jewellery case
 
-Approved with the house on 27 December 2026. One open case on the side table, centred on its bottom at block-relative (3660, 965, 90) cm with yaw 180°. The watch is on the visitor's left. The fitted pads, rim, hinges, ribbon and lock stay behind when the three pieces leave. The house places this once through PryorsValuables::Build, with the regular shelf interaction, item kinds 65, 117 and 120 and the existing inventory artwork. No new sale prices, rarity rolls or audio.
+TestZone review, 27 December 2026. One open case on the side table, centred on its bottom at block-relative (3660, 965, 90) cm with yaw 180°. The watch is on the visitor's left. The fitted pads, rim, hinges, ribbon and lock stay behind when the three pieces leave. The house places this once through PryorsValuables::Build, with the regular shelf interaction, item kinds 65, 117 and 120 and the existing inventory artwork. No new sale prices, rarity rolls or audio.
 
 | Mesh suffix | Near | Mid | Far | Purpose |
 |---|---:|---:|---:|---|
@@ -32,6 +32,6 @@ Concept by built-in GPT Image, archived with prompt.txt. The geometry is origina
 
 All three GLBs pass verify.py, validate-materials.py, detail.py and Khronos with no errors or warnings. The first export lacked tangents on the large caps. The final mesh is triangulated before tangent generation. The second pass reduced the pink cast of the velvet and restored the full lid to the camera frame. The final pass aligned the wristband segments with the support at all levels. At range the chain links are represented by relief. The small crown and the stay drop out at the last level.
 
-For the in-game check run `python -B Tools/RunTest.py -n 1 -- python -B Tests/testzone_valuables.py --watchmaker --development --capture output/legendary-house-01/Valuables/qa`. It places the player on either side of the wall, aims from the shoulder and exercises the ordinary use key twice. This is separate from the key and stair route. The evidence folder also holds the Blender comparisons in v1, v2 and v3.
+For the in-game check run `python -B Tools/RunTest.py -n 1 -- python -B Tests/testzone_valuables.py --development --capture output/legendary-house-01/Valuables/qa`. It places the player on either side of the wall, aims from the shoulder and exercises the ordinary use key twice. This is separate from the key and stair route. The evidence folder also holds the Blender comparisons in v1, v2 and v3.
 
 On 27 December 2026 the Development standalone TestZone check passed. The wall blocked access from outside. Inside, E removed the three meshes and added one item of each kind to the backpack. Repeating E left those counts unchanged. The empty case remained on the table. The original game captures are in `output/legendary-house-01/Valuables/unreal`. Use the decoration importer's `-RenderOffscreen` launch when rebuilding the assets. The material requires a renderer during compilation.

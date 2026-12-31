@@ -724,6 +724,8 @@ namespace PryorsNeighbourhoodPlan::Built
             if (I) Site.Prop(Path+TEXT("Pillar"),At(I*Each-Long/2,I%2 ? 180 : 0),Wall,0);
         }
         const bool bAlongX=FMath::Abs(FMath::Sin(FMath::DegreesToRadians(Turn)))>.5;
+        // Continue the rendered footing below the lawn at the cut edge of the hillside.
+        Site.Box(Concrete,X,Y,-.45,bAlongX ? Long : .236,bAlongX ? .236 : Long,.46,Shade);
         Site.Openwork(X,Y,Low,bAlongX ? Long : .34,bAlongX ? .34 : Long,WallHigh-Low);
         Site.Barrier(X,Y,WallHigh,bAlongX ? Long : .3,bAlongX ? .3 : Long,BarrierHigh-WallHigh);
         return true;
@@ -827,8 +829,8 @@ namespace PryorsNeighbourhoodPlan::Built
         for (double Side : {-1.,1.}) Bar(At+Side*(Wide-Strip)/2,0,Strip,High);
         Bar(At,High-Strip,Wide-2*Strip,Strip);
         // Close the sightline above the panel from both sides of the lintel.
-        Site.Box(Ink,bAlongX ? At : Face-Hand*.1,bAlongX ? Face-Hand*.1 : At,High-.025,
-            bAlongX ? Wide : .2,bAlongX ? .2 : Wide,.025,Paint,60);
+        Site.Box(Ink,bAlongX ? At : Face-Hand*.1,bAlongX ? Face-Hand*.1 : At,High-.035,
+            bAlongX ? Wide+.02 : .196,bAlongX ? .196 : Wide+.02,.07,Paint);
         Bar(At,0,Wide-2*Strip,.045);
         const auto Line=[&](double Along,double Z,double Long,double Up)
         {
@@ -898,6 +900,20 @@ namespace PryorsNeighbourhoodPlan::Built
         Part(Done,Last,0,Tall,Finish,Thick);
     }
 
+    // The rolling panels sit 11 cm behind the wall centre. Return the jambs to
+    // the track so a grazing view cannot see between the reveal and the leaf.
+    void GarageSeal(FSite& Site,bool bAlongX,double X,double Y,int Out,double Wide)
+    {
+        const auto Strip=[&](double Along,double Z,double Span,double Height)
+        {
+            const double Across=-Out*.075;
+            Site.Box(Ink,X+(bAlongX ? Along : Across),Y+(bAlongX ? Across : Along),Z,
+                bAlongX ? Span : .14,bAlongX ? .14 : Span,Height,Shade);
+        };
+        for (double Side : {-1.,1.}) Strip(Side*Wide/2,0,.07,2.62);
+        Strip(0,2.56,Wide-.07,.07);
+    }
+
     // Frames, sills and slats on the outside of a wall, its doors, or both. Open has one bit for each door,
     // in the order of Doorways; Next counts them.
     enum EPart : uint8 { Frames=1, Leaves=2 };
@@ -941,11 +957,12 @@ namespace PryorsNeighbourhoodPlan::Built
             {
                 const double Mid=bAlongX ? (W.Y0+W.Y1)/2 : (W.X0+W.X1)/2;
                 const FTransform Place(GarageFacing(bAlongX,W.Out),FVector(bAlongX ? O.At : Mid,bAlongX ? Mid : O.At,0)*100);
+                GarageSeal(Site,bAlongX,bAlongX ? O.At : Mid,bAlongX ? Mid : O.At,W.Out,O.Wide);
                 bool bDrawn=HasHouse(*Data) && !bOpen;
                 for (int32 K=0;K<4 && bDrawn;++K) bDrawn=Site.Prop(GateSectionPath(*Data,K),GateSection(K,0)*Place,Shade,0);
                 if (HasHouse(*Data)) Site.Prop(HousePath(RanchData,"Gate_Rails"),Place,Paint,60);
                 Site.bVeil=bDrawn;
-                if (!bOpen) Bit(Zinc,O.At,Hand*(Mid-Face)-.11,0,O.Wide,.04,O.High,0);
+                if (!bOpen) Bit(Zinc,O.At,Hand*(Mid-Face)-.11,0,O.Wide,.08,O.High,0,Wall);
                 Site.bVeil=false;
                 continue;
             }
@@ -1060,7 +1077,16 @@ namespace PryorsNeighbourhoodPlan::Built
             const FTransform Hinge(FRotator(0,bOpen ? Hand*98. : 0.,0),FVector(608.5,Hand*229.,0));
             return Site.Prop(FString(Indoor)+Name,Hinge*ContainerAt(H),Wall,0);
         };
-        if (Hang(TEXT("LargeContainer_Left"),1) && Hang(TEXT("LargeContainer_Right"),-1)) return;
+        if (Hang(TEXT("LargeContainer_Left"),1) && Hang(TEXT("LargeContainer_Right"),-1))
+        {
+            // Back the hinge seam at every detail level, behind the swing of the doors.
+            for (double Side : {-1.,1.})
+            {
+                const FVector Seal=ContainerAt(H).TransformPosition(FVector(601,Side*229,0))*.01;
+                Site.Box(Dusk,Seal.X,Seal.Y,.15,.08,.05,2.62,Shade);
+            }
+            return;
+        }
         const FArea& C=H.Container;
         const double Panel=(C.X1-C.X0)/2-.02, Angle=bOpen ? FMath::DegreesToRadians(98.) : 0, High=ContainerHigh-.3;
         for (double Hand : {-1.,1.})
@@ -1084,6 +1110,9 @@ namespace PryorsNeighbourhoodPlan::Built
     {
         if (Site.Prop(FString(Indoor)+TEXT("LargeContainer_Body"),ContainerAt(H),Wall,0))
         {
+            // The mirrored sheet ends 10 cm short of the rear casting.
+            const FVector Corner=ContainerAt(H).TransformPosition(FVector(-589,-240,0))*.01;
+            Site.Box(Petrol,Corner.X,Corner.Y,.12,.046,.16,2.66,Shade);
             if (!bInside) return;
             // Walls, ceiling and floor are their own piece: a shut container has none.
             Site.Prop(FString(Indoor)+TEXT("LargeContainerInside"),ContainerAt(H),Paint,60);
@@ -1399,6 +1428,8 @@ namespace PryorsNeighbourhoodPlan::Built
     // Walls, roofs and yard of a home, and everything inside when somebody lives there.
     // A raided plot leaves its gate and its doors to RaidWork, which draws them again when one opens.
     // The doors of the own house move, so ShowDoors draws them apart.
+#include "PryorsHomeYard.inl"
+
     void House(FSite& Site,int32 Kind,int32 Plot,bool bOwn,bool bRaided=false)
     {
         const FHome& H=Home[Kind];
@@ -1445,11 +1476,11 @@ namespace PryorsNeighbourhoodPlan::Built
 
         for (const auto& Each : H.Walls)
         {
-            // Closed houses are only a shell, so their inner walls are never drawn.
+            // Furnished neighbours show the same partitions as the resident's house.
             if (!Each.Out)
             {
                 Site.bVeil=bMeshes;
-                if (bOwn) HouseWall(Site,Each,Render,Look.Wood,INDEX_NONE,HeightOfHouse);
+                if (bOwn || bMeshes) HouseWall(Site,Each,Render,Look.Wood,INDEX_NONE,HeightOfHouse);
                 Site.bVeil=false;
                 continue;
             }
@@ -1528,7 +1559,8 @@ namespace PryorsNeighbourhoodPlan::Built
         ContainerBox(Site,H,bOwn);
         if (!bRaided) ContainerDoors(Site,H,bOwn);
         if (H.Workshop.X1>H.Workshop.X0) WorkshopRoof(Site,H);
-        Shelter(Site,H.Grate.X,H.Grate.Y,2);
+        if (H.Data!=&SecondData) Shelter(Site,H.Grate.X,H.Grate.Y,2);
+        DressHomeYard(Site,H);
         // Supply box of the house, on the back wall.
         const double PX=H.Power.X,PY=H.Power.Y;
         Site.Box(Dusk,PX,PY,.9,.6,.2,.9,Paint,60);
@@ -2376,6 +2408,7 @@ void PryorsNeighbourhood::ShowDoors(UWorld& World,uint32 Open)
         if (D.bGate)
         {
             const auto* Data=Home[Living].Data;
+            if (Data) GarageSeal(Site,D.bAlongX,D.X,D.Y,D.Out,D.Wide);
             const bool bHas=Data && HasHouse(*Data);
             const auto Add=[&](const FString& Path,FName Name)
             {

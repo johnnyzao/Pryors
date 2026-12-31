@@ -1,0 +1,13 @@
+{
+  "missing": [],
+  "unassigned": [],
+  "packed": 38,
+  "groups": {
+    "Laundry": 317,
+    "Pantry": 333,
+    "Bedroom": 64,
+    "Entry": 168,
+    "Bathroom": 200
+  },
+  "materials": 34
+}

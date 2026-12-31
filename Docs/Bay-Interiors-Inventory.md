@@ -54,3 +54,16 @@ The [concepts](Shipyard/Bay-Interiors/concepts/), the [original catalogue](Shipy
 | 42 | [Mission board](../Assets/Environments/Interiors/MissionBoard/README.md) | 150 × 6 × 100 | Fixed · central base | 5000 | [BLEND](../Assets/Environments/Interiors/MissionBoard/MissionBoard.blend) · [GLB](../Assets/Environments/Interiors/MissionBoard/SM_MissionBoard.glb) · [Boxes](../Assets/Environments/Interiors/MissionBoard/boxes.json) |
 | 43 | [Police archive](../Assets/Environments/Interiors/RecordsCabinet/README.md) · final model, not checked in the game | 92 × 63 × 137 | One drawer · X axis, 46 cm | 1200 | [BLEND](../Assets/Environments/Interiors/RecordsCabinet/final/RecordsCabinet.blend) · [GLB](../Assets/Environments/Interiors/RecordsCabinet/final/SM_RecordsCabinet_LOD0.glb) · [Boxes](../Assets/Environments/Interiors/RecordsCabinet/boxes.json) |
 | 44 | [Large metal locker](../Assets/Environments/Interiors/LargeLocker/README.md) · hiding place, imported in Unreal | 100 × 90 × 210 | Single leaf · vertical hinge, −98° | 150 | [BLEND](../Assets/Environments/Interiors/LargeLocker/final/LargeLocker.blend) · [GLB](../Assets/Environments/Interiors/LargeLocker/final/SM_LargeLocker_LOD0.glb) · [Collision](../Assets/Environments/Interiors/LargeLocker/final/prop.json) |
+
+## Residential variants
+
+These entries describe the furnished private home, separate from the numbered blockouts in the gallery. Use the configured interaction key while looking at a nearby object. The board and jar reveal their contents without granting a mission or transferring items. The safe uses the resident account and its existing access rules.
+
+| Piece and source | Width × depth × height (cm) | Interaction |
+|---|---|---|
+| [Planning board](../Assets/Environments/Homes/Secrets/MissionBoard/prop.json) · variant of 42 | 150 × 6 × 100 | Fold or lower the cover over the plan |
+| [Small safe](../Assets/Environments/Interiors/SmallSafe/README.md) · 08 | 48 × 38 × 38 | Open the existing safe page and close it to shut the door |
+| [Pantry jar](../Assets/Environments/Homes/Secrets/PantryJar/prop.json) | 11.8 × 11.8 × 18.6 | Unscrew or replace the lid over the hidden packet |
+| [Cooker](../Assets/Environments/Homes/Kitchen/Cooker/prop.json) | 60 × 63.5 × 90 | Lower or raise the oven door |
+| [Microwave](../Assets/Environments/Homes/Kitchen/Microwave/prop.json) | 48.125 × 36.14 × 29 | Open or close the side-hinged door |
+| [Extractor](../Assets/Environments/Homes/Kitchen/Extractor/prop.json) | 60 × 46.7 × 16.2 | Switch the work light on or off |

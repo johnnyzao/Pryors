@@ -1,0 +1,20 @@
+{
+  "SM_HomeDressing_Tube_L0": 42,
+  "SM_HomeDressing_Tube_L1": 24,
+  "SM_HomeDressing_Tube_L2": 12,
+  "SM_HomeDressing_Screen_L0": 2,
+  "SM_HomeDressing_Screen_L1": 2,
+  "SM_HomeDressing_Screen_L2": 2,
+  "SM_HomeDressing_Mirror_L0": 2,
+  "SM_HomeDressing_Mirror_L1": 2,
+  "SM_HomeDressing_Mirror_L2": 2,
+  "SM_HomeDressing_Shards_L0": 24,
+  "SM_HomeDressing_Shards_L1": 13,
+  "SM_HomeDressing_Shards_L2": 5,
+  "SM_HomeDressing_Throw_L0": 3364,
+  "SM_HomeDressing_Throw_L1": 784,
+  "SM_HomeDressing_Throw_L2": 256,
+  "SM_HomeDressing_Stains_L0": 325,
+  "SM_HomeDressing_Stains_L1": 170,
+  "SM_HomeDressing_Stains_L2": 65
+}

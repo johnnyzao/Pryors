@@ -1,0 +1,55 @@
+{
+  "id": "HomeCooker",
+  "content": "Homes/Kitchen",
+  "family": "HomeAppliances",
+  "sheet": "..",
+  "size_cm": [
+    60.0,
+    63.5,
+    90.0
+  ],
+  "meshes": {
+    "_Body": {
+      "collision": [
+        {
+          "centre_cm": [
+            28,
+            0,
+            45
+          ],
+          "size_cm": [
+            56,
+            60,
+            90
+          ]
+        }
+      ]
+    },
+    "_Door": {
+      "collision": [
+        {
+          "centre_cm": [
+            -1.5,
+            0,
+            25.7
+          ],
+          "size_cm": [
+            3,
+            59.6,
+            51.4
+          ]
+        }
+      ]
+    }
+  },
+  "lod_screen": [
+    1,
+    0.22,
+    0.075
+  ],
+  "pivot_cm": [
+    59,
+    0,
+    19
+  ]
+}

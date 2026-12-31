@@ -33,6 +33,8 @@ public:
     PryorsCity::FBase HomeAccount;
     virtual void InitGameState() override;
     virtual void BeginPlay() override;
+    virtual void EndPlay(const EEndPlayReason::Type EndPlayReason) override;
+    bool UseFurnishings();
     virtual void RestartPlayer(AController* Player) override;
     virtual void Tick(float Dt) override;
     virtual void ResetRunner(APryorsCharacter* Player,bool bNewLife=false) override;
@@ -42,6 +44,7 @@ public:
 private:
     void TickBills(class APryorsPlayerController& PC);
     FPryorsHomeAudio Audio;
+    bool bFurnishingsReady=false;
     bool bWalletRead=false;
     double NextPay=0;
 };

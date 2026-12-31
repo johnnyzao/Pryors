@@ -1,0 +1,193 @@
+{
+  "id": "HomeSet",
+  "family": "HomeSet",
+  "content": "Homes/Dressing",
+  "meshes": {
+    "_Laundry": {
+      "collision": [
+        {
+          "centre_cm": [
+            -34,
+            -37,
+            43
+          ],
+          "size_cm": [
+            61,
+            62,
+            86
+          ]
+        },
+        {
+          "centre_cm": [
+            176,
+            -29,
+            86
+          ],
+          "size_cm": [
+            60,
+            46,
+            172
+          ]
+        },
+        {
+          "centre_cm": [
+            -100,
+            -50,
+            13
+          ],
+          "size_cm": [
+            39,
+            33,
+            26
+          ]
+        },
+        {
+          "centre_cm": [
+            112,
+            -29,
+            72
+          ],
+          "size_cm": [
+            35,
+            6,
+            142
+          ]
+        }
+      ]
+    },
+    "_Supplies": {
+      "collision": [
+        {
+          "centre_cm": [
+            0,
+            26,
+            99
+          ],
+          "size_cm": [
+            100,
+            45,
+            198
+          ]
+        },
+        {
+          "centre_cm": [
+            -10,
+            85,
+            16
+          ],
+          "size_cm": [
+            48,
+            35,
+            31
+          ]
+        }
+      ]
+    },
+    "_Freezer": {
+      "collision": [
+        {
+          "centre_cm": [
+            0,
+            40,
+            47
+          ],
+          "size_cm": [
+            94,
+            67,
+            94
+          ]
+        },
+        {
+          "centre_cm": [
+            38,
+            95,
+            21
+          ],
+          "size_cm": [
+            34,
+            16,
+            42
+          ]
+        }
+      ]
+    },
+    "_Wardrobe": {
+      "collision": [
+        {
+          "centre_cm": [
+            -80,
+            -82,
+            100
+          ],
+          "size_cm": [
+            20,
+            41,
+            194
+          ]
+        },
+        {
+          "centre_cm": [
+            45,
+            -82,
+            100
+          ],
+          "size_cm": [
+            30,
+            18,
+            194
+          ]
+        }
+      ]
+    },
+    "_Drawer": {
+      "collision": [
+        {
+          "centre_cm": [
+            3,
+            20,
+            43
+          ],
+          "size_cm": [
+            102,
+            34,
+            78
+          ]
+        }
+      ]
+    },
+    "_Floor": {
+      "collision": []
+    },
+    "_Shirt": {
+      "collision": []
+    },
+    "_Hooks": {
+      "collision": []
+    },
+    "_Shoes": {
+      "collision": [
+        {
+          "centre_cm": [
+            -19,
+            0,
+            29
+          ],
+          "size_cm": [
+            30,
+            100,
+            58
+          ]
+        }
+      ]
+    },
+    "_Mat": {
+      "collision": []
+    },
+    "_Roll": {
+      "collision": []
+    },
+    "_Brush": {
+      "collision": []
+    }
+  }
+}

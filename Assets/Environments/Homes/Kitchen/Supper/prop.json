@@ -1,0 +1,33 @@
+{
+  "id": "HomeSupper",
+  "content": "Homes/Kitchen",
+  "family": "HomeSupper",
+  "size_cm": [
+    140,
+    85,
+    76
+  ],
+  "meshes": {
+    "_Meter": {
+      "collision": []
+    },
+    "_Pan": {
+      "collision": []
+    },
+    "_Table": {
+      "collision": []
+    },
+    "_Glasses": {
+      "collision": [],
+      "glass": "M_HomeTumblerGlass"
+    },
+    "_Shards": {
+      "collision": []
+    }
+  },
+  "lod_screen": [
+    1,
+    0.14,
+    0.045
+  ]
+}

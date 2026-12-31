@@ -1,0 +1,38 @@
+{
+  "id": "HomeDressing",
+  "family": "HomeDressing",
+  "content": "Homes/Dressing",
+  "meshes": {
+    "_Tube": {
+      "collision": [
+        {
+          "centre_cm": [
+            0,
+            0,
+            29
+          ],
+          "size_cm": [
+            74,
+            43,
+            58
+          ]
+        }
+      ]
+    },
+    "_Screen": {
+      "collision": []
+    },
+    "_Mirror": {
+      "collision": []
+    },
+    "_Shards": {
+      "collision": []
+    },
+    "_Throw": {
+      "collision": []
+    },
+    "_Stains": {
+      "collision": []
+    }
+  }
+}

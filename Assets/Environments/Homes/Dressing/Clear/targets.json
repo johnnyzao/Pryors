@@ -1,0 +1,27 @@
+{
+  "SM_ClearSecondInterior_HouseFurniture": [
+    "Second",
+    "SecondInterior_HouseFurniture",
+    false
+  ],
+  "SM_ClearSecondFurnish_OldRoom": [
+    "Second",
+    "SecondFurnish_OldRoom",
+    true
+  ],
+  "SM_ClearSecondBay": [
+    "Kitchen",
+    "SecondBay",
+    true
+  ],
+  "SM_ClearThirdWear_HouseFurniture": [
+    "Third",
+    "ThirdWear_HouseFurniture",
+    false
+  ],
+  "SM_ClearBrickSplit": [
+    "Kitchen",
+    "BrickSplit",
+    true
+  ]
+}

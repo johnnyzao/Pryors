@@ -1,0 +1,55 @@
+{
+  "id": "HomeMicrowave",
+  "content": "Homes/Kitchen",
+  "family": "HomeAppliances",
+  "sheet": "..",
+  "size_cm": [
+    48.125,
+    36.14,
+    29.0
+  ],
+  "meshes": {
+    "_Body": {
+      "collision": [
+        {
+          "centre_cm": [
+            16,
+            0,
+            14.5
+          ],
+          "size_cm": [
+            32,
+            48,
+            29
+          ]
+        }
+      ]
+    },
+    "_Door": {
+      "collision": [
+        {
+          "centre_cm": [
+            -0.5,
+            17.5,
+            0.5
+          ],
+          "size_cm": [
+            3,
+            35.6,
+            26.8
+          ]
+        }
+      ]
+    }
+  },
+  "lod_screen": [
+    1,
+    0.22,
+    0.075
+  ],
+  "pivot_cm": [
+    34,
+    -23.5,
+    15
+  ]
+}

@@ -1,0 +1,39 @@
+{
+  "id": "HomeExtractor",
+  "content": "Homes/Kitchen",
+  "family": "HomeAppliances",
+  "sheet": "..",
+  "size_cm": [
+    60.0,
+    46.7,
+    16.2
+  ],
+  "meshes": {
+    "": {
+      "collision": [
+        {
+          "centre_cm": [
+            23,
+            0,
+            8
+          ],
+          "size_cm": [
+            46,
+            60,
+            16
+          ]
+        }
+      ]
+    }
+  },
+  "lod_screen": [
+    1,
+    0.22,
+    0.075
+  ],
+  "pivot_cm": [
+    0,
+    0,
+    0
+  ]
+}

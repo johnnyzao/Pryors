@@ -1,0 +1,592 @@
+Wrote C:\Users\guiga\Projects\Pryors\output\bairro\quarta-casa\unreal\plan\build.json with 46 item placements, 26 door openings and 82 collision boxes
+23:54:21 | INFO: Data are loaded, start creating Blender stuff
+23:54:21 | INFO: Blender create Mesh node SM_LivingLowTable_Body_LOD0
+23:54:21 | INFO: glTF import finished in 0.00s
+23:54:21 | INFO: Data are loaded, start creating Blender stuff
+23:54:21 | INFO: Blender create Mesh node SM_RanchOldTv_LOD0
+23:54:21 | INFO: glTF import finished in 0.00s
+23:54:21 | INFO: Data are loaded, start creating Blender stuff
+23:54:21 | INFO: Blender create Mesh node SM_OldDresser_Body_LOD0
+23:54:21 | INFO: glTF import finished in 0.00s
+23:54:21 | INFO: Data are loaded, start creating Blender stuff
+23:54:21 | INFO: Blender create Mesh node SM_OldBoxShut_Body_LOD0
+23:54:21 | INFO: glTF import finished in 0.00s
+23:54:21 | INFO: Data are loaded, start creating Blender stuff
+23:54:21 | INFO: Blender create Mesh node SM_BrickBoardsLeaning_Body_LOD0
+23:54:21 | INFO: glTF import finished in 0.00s
+23:54:21 | INFO: Data are loaded, start creating Blender stuff
+23:54:21 | INFO: Blender create Mesh node SM_LivingSideboard_Body_LOD0
+23:54:21 | INFO: glTF import finished in 0.00s
+23:54:21 | INFO: Data are loaded, start creating Blender stuff
+23:54:21 | INFO: Blender create Mesh node SM_OldBoxShut_Body_LOD0
+23:54:21 | INFO: glTF import finished in 0.00s
+23:54:21 | INFO: Data are loaded, start creating Blender stuff
+23:54:21 | INFO: Blender create Mesh node SM_KitchenLarder_Body_LOD0
+23:54:21 | INFO: glTF import finished in 0.00s
+23:54:21 | INFO: Data are loaded, start creating Blender stuff
+23:54:21 | INFO: Blender create Mesh node SM_KitchenTable_Body_LOD0
+23:54:21 | INFO: glTF import finished in 0.00s
+23:54:21 | INFO: Data are loaded, start creating Blender stuff
+23:54:21 | INFO: Blender create Mesh node SM_OldBed_Body_LOD0
+23:54:21 | INFO: glTF import finished in 0.00s
+23:54:21 | INFO: Data are loaded, start creating Blender stuff
+23:54:21 | INFO: Blender create Mesh node SM_HomeWardrobe_Body_LOD0
+23:54:21 | INFO: glTF import finished in 0.00s
+23:54:21 | INFO: Data are loaded, start creating Blender stuff
+23:54:21 | INFO: Blender create Mesh node SM_OldDresser_Body_LOD0
+23:54:21 | INFO: glTF import finished in 0.00s
+23:54:21 | INFO: Data are loaded, start creating Blender stuff
+23:54:21 | INFO: Blender create Mesh node SM_HomeShower_Body_LOD0
+23:54:21 | INFO: glTF import finished in 0.00s
+23:54:21 | INFO: Data are loaded, start creating Blender stuff
+23:54:21 | INFO: Blender create Mesh node SM_OldToilet_Body_LOD0
+23:54:21 | INFO: glTF import finished in 0.00s
+23:54:21 | INFO: Data are loaded, start creating Blender stuff
+23:54:21 | INFO: Blender create Mesh node SM_OldBasin_Body_LOD0
+23:54:21 | INFO: glTF import finished in 0.00s
+23:54:21 | INFO: Data are loaded, start creating Blender stuff
+23:54:21 | INFO: Blender create Mesh node SM_HomeBath_Body_LOD0
+23:54:21 | INFO: glTF import finished in 0.00s
+23:54:21 | INFO: Data are loaded, start creating Blender stuff
+23:54:21 | INFO: Blender create Mesh node SM_HomeToilet_Body_LOD0
+23:54:21 | INFO: glTF import finished in 0.00s
+23:54:21 | INFO: Data are loaded, start creating Blender stuff
+23:54:21 | INFO: Blender create Mesh node SM_HomeWashstand_Body_LOD0
+23:54:21 | INFO: glTF import finished in 0.00s
+23:54:21 | INFO: Data are loaded, start creating Blender stuff
+23:54:21 | INFO: Blender create Mesh node SM_BrickMattress_Body_LOD0
+23:54:21 | INFO: glTF import finished in 0.00s
+23:54:21 | INFO: Data are loaded, start creating Blender stuff
+23:54:21 | INFO: Blender create Mesh node SM_Workbench_Bench_LOD0
+23:54:21 | INFO: glTF import finished in 0.01s
+23:54:21 | INFO: Data are loaded, start creating Blender stuff
+23:54:21 | INFO: Blender create Mesh node SM_ToolChest_Chest_LOD0
+23:54:21 | INFO: glTF import finished in 0.00s
+23:54:21 | INFO: Data are loaded, start creating Blender stuff
+23:54:21 | INFO: Blender create Mesh node SM_BanditTyrePile_Body_LOD0
+23:54:21 | INFO: glTF import finished in 0.00s
+23:54:21 | INFO: Data are loaded, start creating Blender stuff
+23:54:21 | INFO: Blender create Mesh node SM_KitchenShelf_Body_LOD0
+23:54:21 | INFO: glTF import finished in 0.00s
+23:54:21 | INFO: Data are loaded, start creating Blender stuff
+23:54:21 | INFO: Blender create Mesh node SM_BanditCrate_Body_LOD0
+23:54:21 | INFO: glTF import finished in 0.00s
+23:54:21 | INFO: Data are loaded, start creating Blender stuff
+23:54:21 | INFO: Blender create Mesh node SM_BrickBossDesk_Body_LOD0
+23:54:21 | INFO: glTF import finished in 0.00s
+23:54:21 | INFO: Data are loaded, start creating Blender stuff
+23:54:21 | INFO: Blender create Mesh node SM_LivingCabinet_Body_LOD0
+23:54:21 | INFO: glTF import finished in 0.00s
+
+FBX export starting... 'C:\\Users\\guiga\\Projects\\Pryors\\output\\bairro\\quarta-casa\\unreal\\fbx\\SM_FourthHouse_FourthRender_LOD0.fbx'
+export finished in 0.0035 sec.
+
+FBX export starting... 'C:\\Users\\guiga\\Projects\\Pryors\\output\\bairro\\quarta-casa\\unreal\\fbx\\SM_FourthHouse_FourthSiding_LOD0.fbx'
+export finished in 0.0030 sec.
+
+FBX export starting... 'C:\\Users\\guiga\\Projects\\Pryors\\output\\bairro\\quarta-casa\\unreal\\fbx\\SM_FourthHouse_FourthRoof_LOD0.fbx'
+export finished in 0.0020 sec.
+
+FBX export starting... 'C:\\Users\\guiga\\Projects\\Pryors\\output\\bairro\\quarta-casa\\unreal\\fbx\\SM_FourthHouse_FourthPaving_LOD0.fbx'
+export finished in 0.0020 sec.
+
+FBX export starting... 'C:\\Users\\guiga\\Projects\\Pryors\\output\\bairro\\quarta-casa\\unreal\\fbx\\SM_FourthHouse_FourthWall_LOD0.fbx'
+export finished in 0.0030 sec.
+
+FBX export starting... 'C:\\Users\\guiga\\Projects\\Pryors\\output\\bairro\\quarta-casa\\unreal\\fbx\\SM_FourthHouse_FourthDrywall_LOD0.fbx'
+export finished in 0.0025 sec.
+
+FBX export starting... 'C:\\Users\\guiga\\Projects\\Pryors\\output\\bairro\\quarta-casa\\unreal\\fbx\\SM_FourthHouse_FourthBoards_LOD0.fbx'
+export finished in 0.0020 sec.
+
+FBX export starting... 'C:\\Users\\guiga\\Projects\\Pryors\\output\\bairro\\quarta-casa\\unreal\\fbx\\SM_FourthHouse_FourthTile_LOD0.fbx'
+export finished in 0.0020 sec.
+
+FBX export starting... 'C:\\Users\\guiga\\Projects\\Pryors\\output\\bairro\\quarta-casa\\unreal\\fbx\\SM_FourthHouse_FourthConcrete_LOD0.fbx'
+export finished in 0.0020 sec.
+
+FBX export starting... 'C:\\Users\\guiga\\Projects\\Pryors\\output\\bairro\\quarta-casa\\unreal\\fbx\\SM_FourthHouse_FourthCeiling_LOD0.fbx'
+export finished in 0.0020 sec.
+
+FBX export starting... 'C:\\Users\\guiga\\Projects\\Pryors\\output\\bairro\\quarta-casa\\unreal\\fbx\\SM_FourthHouse_FourthParts_LOD0.fbx'
+export finished in 0.0070 sec.
+
+FBX export starting... 'C:\\Users\\guiga\\Projects\\Pryors\\output\\bairro\\quarta-casa\\unreal\\fbx\\SM_FourthHouse_FourthGlass_LOD0.fbx'
+export finished in 0.0030 sec.
+
+FBX export starting... 'C:\\Users\\guiga\\Projects\\Pryors\\output\\bairro\\quarta-casa\\unreal\\fbx\\SM_FourthHouse_HomeLiving_LOD0.fbx'
+export finished in 0.0040 sec.
+
+FBX export starting... 'C:\\Users\\guiga\\Projects\\Pryors\\output\\bairro\\quarta-casa\\unreal\\fbx\\SM_FourthHouse_RanchProps_LOD0.fbx'
+export finished in 0.0030 sec.
+
+FBX export starting... 'C:\\Users\\guiga\\Projects\\Pryors\\output\\bairro\\quarta-casa\\unreal\\fbx\\SM_FourthHouse_OldRoom_LOD0.fbx'
+export finished in 0.0050 sec.
+
+FBX export starting... 'C:\\Users\\guiga\\Projects\\Pryors\\output\\bairro\\quarta-casa\\unreal\\fbx\\SM_FourthHouse_OldLitter_LOD0.fbx'
+export finished in 0.0030 sec.
+
+FBX export starting... 'C:\\Users\\guiga\\Projects\\Pryors\\output\\bairro\\quarta-casa\\unreal\\fbx\\SM_FourthHouse_BrickWorks_LOD0.fbx'
+export finished in 0.0030 sec.
+
+FBX export starting... 'C:\\Users\\guiga\\Projects\\Pryors\\output\\bairro\\quarta-casa\\unreal\\fbx\\SM_FourthHouse_HomeKitchen_LOD0.fbx'
+export finished in 0.0050 sec.
+
+FBX export starting... 'C:\\Users\\guiga\\Projects\\Pryors\\output\\bairro\\quarta-casa\\unreal\\fbx\\SM_FourthHouse_HomeBedroom_LOD0.fbx'
+export finished in 0.0030 sec.
+
+FBX export starting... 'C:\\Users\\guiga\\Projects\\Pryors\\output\\bairro\\quarta-casa\\unreal\\fbx\\SM_FourthHouse_HomeBath_LOD0.fbx'
+export finished in 0.0076 sec.
+
+FBX export starting... 'C:\\Users\\guiga\\Projects\\Pryors\\output\\bairro\\quarta-casa\\unreal\\fbx\\SM_FourthHouse_OldHouse_LOD0.fbx'
+export finished in 0.0045 sec.
+
+FBX export starting... 'C:\\Users\\guiga\\Projects\\Pryors\\output\\bairro\\quarta-casa\\unreal\\fbx\\SM_FourthHouse_WorkbenchProps_LOD0.fbx'
+export finished in 0.0065 sec.
+
+FBX export starting... 'C:\\Users\\guiga\\Projects\\Pryors\\output\\bairro\\quarta-casa\\unreal\\fbx\\SM_FourthHouse_ToolChestProps_LOD0.fbx'
+export finished in 0.0055 sec.
+
+FBX export starting... 'C:\\Users\\guiga\\Projects\\Pryors\\output\\bairro\\quarta-casa\\unreal\\fbx\\SM_FourthHouse_BanditParts_LOD0.fbx'
+export finished in 0.0050 sec.
+
+FBX export starting... 'C:\\Users\\guiga\\Projects\\Pryors\\output\\bairro\\quarta-casa\\unreal\\fbx\\SM_FourthHouse_BrickOffice_LOD0.fbx'
+export finished in 0.0020 sec.
+23:54:22 | INFO: Data are loaded, start creating Blender stuff
+23:54:22 | INFO: Blender create Mesh node SM_BanditBilliards_Body_LOD0
+23:54:22 | INFO: glTF import finished in 0.00s
+23:54:22 | INFO: Data are loaded, start creating Blender stuff
+23:54:22 | INFO: Blender create Mesh node SM_BanditFoosball_Body_LOD0
+23:54:22 | INFO: glTF import finished in 0.00s
+23:54:22 | INFO: Data are loaded, start creating Blender stuff
+23:54:22 | INFO: Blender create Mesh node SM_BrickSofaLeather_Body_LOD0
+23:54:22 | INFO: glTF import finished in 0.00s
+23:54:22 | INFO: Data are loaded, start creating Blender stuff
+23:54:22 | INFO: Blender create Mesh node SM_LivingShelfThings_Body_LOD0
+23:54:22 | INFO: glTF import finished in 0.00s
+23:54:22 | INFO: Data are loaded, start creating Blender stuff
+23:54:22 | INFO: Blender create Mesh node SM_HomeToilet_Body_LOD0
+23:54:22 | INFO: glTF import finished in 0.00s
+23:54:22 | INFO: Data are loaded, start creating Blender stuff
+23:54:22 | INFO: Blender create Mesh node SM_HomeWashstand_Body_LOD0
+23:54:22 | INFO: glTF import finished in 0.00s
+
+FBX export starting... 'C:\\Users\\guiga\\Projects\\Pryors\\output\\bairro\\quarta-casa\\unreal\\fbx\\SM_FourthCellar_FourthWall_LOD0.fbx'
+export finished in 0.0030 sec.
+
+FBX export starting... 'C:\\Users\\guiga\\Projects\\Pryors\\output\\bairro\\quarta-casa\\unreal\\fbx\\SM_FourthCellar_FourthTile_LOD0.fbx'
+export finished in 0.0020 sec.
+
+FBX export starting... 'C:\\Users\\guiga\\Projects\\Pryors\\output\\bairro\\quarta-casa\\unreal\\fbx\\SM_FourthCellar_FourthConcrete_LOD0.fbx'
+export finished in 0.0030 sec.
+
+FBX export starting... 'C:\\Users\\guiga\\Projects\\Pryors\\output\\bairro\\quarta-casa\\unreal\\fbx\\SM_FourthCellar_FourthCeiling_LOD0.fbx'
+export finished in 0.0020 sec.
+
+FBX export starting... 'C:\\Users\\guiga\\Projects\\Pryors\\output\\bairro\\quarta-casa\\unreal\\fbx\\SM_FourthCellar_FourthParts_LOD0.fbx'
+export finished in 0.0030 sec.
+
+FBX export starting... 'C:\\Users\\guiga\\Projects\\Pryors\\output\\bairro\\quarta-casa\\unreal\\fbx\\SM_FourthCellar_BanditParts_LOD0.fbx'
+export finished in 0.0040 sec.
+
+FBX export starting... 'C:\\Users\\guiga\\Projects\\Pryors\\output\\bairro\\quarta-casa\\unreal\\fbx\\SM_FourthCellar_BrickOffice_LOD0.fbx'
+export finished in 0.0030 sec.
+
+FBX export starting... 'C:\\Users\\guiga\\Projects\\Pryors\\output\\bairro\\quarta-casa\\unreal\\fbx\\SM_FourthCellar_HomeLiving_LOD0.fbx'
+export finished in 0.0030 sec.
+
+FBX export starting... 'C:\\Users\\guiga\\Projects\\Pryors\\output\\bairro\\quarta-casa\\unreal\\fbx\\SM_FourthCellar_HomeBath_LOD0.fbx'
+export finished in 0.0050 sec.
+23:54:22 | INFO: Data are loaded, start creating Blender stuff
+23:54:22 | INFO: Blender create Mesh node SM_LivingLowTable_Body_LOD1
+23:54:22 | INFO: glTF import finished in 0.00s
+23:54:22 | INFO: Data are loaded, start creating Blender stuff
+23:54:22 | INFO: Blender create Mesh node SM_RanchOldTv_LOD1
+23:54:22 | INFO: glTF import finished in 0.00s
+23:54:22 | INFO: Data are loaded, start creating Blender stuff
+23:54:22 | INFO: Blender create Mesh node SM_OldDresser_Body_LOD1
+23:54:22 | INFO: glTF import finished in 0.00s
+23:54:22 | INFO: Data are loaded, start creating Blender stuff
+23:54:22 | INFO: Blender create Mesh node SM_OldBoxShut_Body_LOD1
+23:54:22 | INFO: glTF import finished in 0.00s
+23:54:22 | INFO: Data are loaded, start creating Blender stuff
+23:54:22 | INFO: Blender create Mesh node SM_BrickBoardsLeaning_Body_LOD1
+23:54:22 | INFO: glTF import finished in 0.00s
+23:54:22 | INFO: Data are loaded, start creating Blender stuff
+23:54:22 | INFO: Blender create Mesh node SM_LivingSideboard_Body_LOD1
+23:54:22 | INFO: glTF import finished in 0.00s
+23:54:22 | INFO: Data are loaded, start creating Blender stuff
+23:54:22 | INFO: Blender create Mesh node SM_OldBoxShut_Body_LOD1
+23:54:22 | INFO: glTF import finished in 0.00s
+23:54:22 | INFO: Data are loaded, start creating Blender stuff
+23:54:22 | INFO: Blender create Mesh node SM_KitchenLarder_Body_LOD1
+23:54:22 | INFO: glTF import finished in 0.00s
+23:54:22 | INFO: Data are loaded, start creating Blender stuff
+23:54:22 | INFO: Blender create Mesh node SM_KitchenTable_Body_LOD1
+23:54:22 | INFO: glTF import finished in 0.00s
+23:54:22 | INFO: Data are loaded, start creating Blender stuff
+23:54:22 | INFO: Blender create Mesh node SM_OldBed_Body_LOD1
+23:54:22 | INFO: glTF import finished in 0.00s
+23:54:22 | INFO: Data are loaded, start creating Blender stuff
+23:54:22 | INFO: Blender create Mesh node SM_HomeWardrobe_Body_LOD1
+23:54:22 | INFO: glTF import finished in 0.00s
+23:54:22 | INFO: Data are loaded, start creating Blender stuff
+23:54:22 | INFO: Blender create Mesh node SM_OldDresser_Body_LOD1
+23:54:22 | INFO: glTF import finished in 0.00s
+23:54:22 | INFO: Data are loaded, start creating Blender stuff
+23:54:22 | INFO: Blender create Mesh node SM_HomeShower_Body_LOD1
+23:54:22 | INFO: glTF import finished in 0.00s
+23:54:22 | INFO: Data are loaded, start creating Blender stuff
+23:54:22 | INFO: Blender create Mesh node SM_OldToilet_Body_LOD1
+23:54:22 | INFO: glTF import finished in 0.00s
+23:54:22 | INFO: Data are loaded, start creating Blender stuff
+23:54:22 | INFO: Blender create Mesh node SM_OldBasin_Body_LOD1
+23:54:22 | INFO: glTF import finished in 0.00s
+23:54:22 | INFO: Data are loaded, start creating Blender stuff
+23:54:22 | INFO: Blender create Mesh node SM_HomeBath_Body_LOD1
+23:54:22 | INFO: glTF import finished in 0.00s
+23:54:22 | INFO: Data are loaded, start creating Blender stuff
+23:54:22 | INFO: Blender create Mesh node SM_HomeToilet_Body_LOD1
+23:54:22 | INFO: glTF import finished in 0.00s
+23:54:22 | INFO: Data are loaded, start creating Blender stuff
+23:54:22 | INFO: Blender create Mesh node SM_HomeWashstand_Body_LOD1
+23:54:22 | INFO: glTF import finished in 0.00s
+23:54:22 | INFO: Data are loaded, start creating Blender stuff
+23:54:22 | INFO: Blender create Mesh node SM_BrickMattress_Body_LOD1
+23:54:22 | INFO: glTF import finished in 0.00s
+23:54:22 | INFO: Data are loaded, start creating Blender stuff
+23:54:22 | INFO: Blender create Mesh node SM_Workbench_Bench_LOD1
+23:54:22 | INFO: glTF import finished in 0.01s
+23:54:22 | INFO: Data are loaded, start creating Blender stuff
+23:54:22 | INFO: Blender create Mesh node SM_ToolChest_Chest_LOD1
+23:54:22 | INFO: glTF import finished in 0.01s
+23:54:22 | INFO: Data are loaded, start creating Blender stuff
+23:54:22 | INFO: Blender create Mesh node SM_BanditTyrePile_Body_LOD1
+23:54:22 | INFO: glTF import finished in 0.01s
+23:54:22 | INFO: Data are loaded, start creating Blender stuff
+23:54:22 | INFO: Blender create Mesh node SM_KitchenShelf_Body_LOD1
+23:54:22 | INFO: glTF import finished in 0.00s
+23:54:22 | INFO: Data are loaded, start creating Blender stuff
+23:54:22 | INFO: Blender create Mesh node SM_BanditCrate_Body_LOD1
+23:54:22 | INFO: glTF import finished in 0.00s
+23:54:22 | INFO: Data are loaded, start creating Blender stuff
+23:54:22 | INFO: Blender create Mesh node SM_BrickBossDesk_Body_LOD1
+23:54:22 | INFO: glTF import finished in 0.00s
+23:54:22 | INFO: Data are loaded, start creating Blender stuff
+23:54:22 | INFO: Blender create Mesh node SM_LivingCabinet_Body_LOD1
+23:54:22 | INFO: glTF import finished in 0.00s
+
+FBX export starting... 'C:\\Users\\guiga\\Projects\\Pryors\\output\\bairro\\quarta-casa\\unreal\\fbx\\SM_FourthHouse_FourthRender_LOD1.fbx'
+export finished in 0.0050 sec.
+
+FBX export starting... 'C:\\Users\\guiga\\Projects\\Pryors\\output\\bairro\\quarta-casa\\unreal\\fbx\\SM_FourthHouse_FourthSiding_LOD1.fbx'
+export finished in 0.0055 sec.
+
+FBX export starting... 'C:\\Users\\guiga\\Projects\\Pryors\\output\\bairro\\quarta-casa\\unreal\\fbx\\SM_FourthHouse_FourthRoof_LOD1.fbx'
+export finished in 0.0040 sec.
+
+FBX export starting... 'C:\\Users\\guiga\\Projects\\Pryors\\output\\bairro\\quarta-casa\\unreal\\fbx\\SM_FourthHouse_FourthPaving_LOD1.fbx'
+export finished in 0.0040 sec.
+
+FBX export starting... 'C:\\Users\\guiga\\Projects\\Pryors\\output\\bairro\\quarta-casa\\unreal\\fbx\\SM_FourthHouse_FourthWall_LOD1.fbx'
+export finished in 0.0040 sec.
+
+FBX export starting... 'C:\\Users\\guiga\\Projects\\Pryors\\output\\bairro\\quarta-casa\\unreal\\fbx\\SM_FourthHouse_FourthDrywall_LOD1.fbx'
+export finished in 0.0040 sec.
+
+FBX export starting... 'C:\\Users\\guiga\\Projects\\Pryors\\output\\bairro\\quarta-casa\\unreal\\fbx\\SM_FourthHouse_FourthBoards_LOD1.fbx'
+export finished in 0.0055 sec.
+
+FBX export starting... 'C:\\Users\\guiga\\Projects\\Pryors\\output\\bairro\\quarta-casa\\unreal\\fbx\\SM_FourthHouse_FourthTile_LOD1.fbx'
+export finished in 0.0050 sec.
+
+FBX export starting... 'C:\\Users\\guiga\\Projects\\Pryors\\output\\bairro\\quarta-casa\\unreal\\fbx\\SM_FourthHouse_FourthConcrete_LOD1.fbx'
+export finished in 0.0030 sec.
+
+FBX export starting... 'C:\\Users\\guiga\\Projects\\Pryors\\output\\bairro\\quarta-casa\\unreal\\fbx\\SM_FourthHouse_FourthCeiling_LOD1.fbx'
+export finished in 0.0035 sec.
+
+FBX export starting... 'C:\\Users\\guiga\\Projects\\Pryors\\output\\bairro\\quarta-casa\\unreal\\fbx\\SM_FourthHouse_FourthParts_LOD1.fbx'
+export finished in 0.0055 sec.
+
+FBX export starting... 'C:\\Users\\guiga\\Projects\\Pryors\\output\\bairro\\quarta-casa\\unreal\\fbx\\SM_FourthHouse_FourthGlass_LOD1.fbx'
+export finished in 0.0030 sec.
+
+FBX export starting... 'C:\\Users\\guiga\\Projects\\Pryors\\output\\bairro\\quarta-casa\\unreal\\fbx\\SM_FourthHouse_HomeLiving_LOD1.fbx'
+export finished in 0.0040 sec.
+
+FBX export starting... 'C:\\Users\\guiga\\Projects\\Pryors\\output\\bairro\\quarta-casa\\unreal\\fbx\\SM_FourthHouse_RanchProps_LOD1.fbx'
+export finished in 0.0050 sec.
+
+FBX export starting... 'C:\\Users\\guiga\\Projects\\Pryors\\output\\bairro\\quarta-casa\\unreal\\fbx\\SM_FourthHouse_OldRoom_LOD1.fbx'
+export finished in 0.0040 sec.
+
+FBX export starting... 'C:\\Users\\guiga\\Projects\\Pryors\\output\\bairro\\quarta-casa\\unreal\\fbx\\SM_FourthHouse_OldLitter_LOD1.fbx'
+export finished in 0.0030 sec.
+
+FBX export starting... 'C:\\Users\\guiga\\Projects\\Pryors\\output\\bairro\\quarta-casa\\unreal\\fbx\\SM_FourthHouse_BrickWorks_LOD1.fbx'
+export finished in 0.0030 sec.
+
+FBX export starting... 'C:\\Users\\guiga\\Projects\\Pryors\\output\\bairro\\quarta-casa\\unreal\\fbx\\SM_FourthHouse_HomeKitchen_LOD1.fbx'
+export finished in 0.0050 sec.
+
+FBX export starting... 'C:\\Users\\guiga\\Projects\\Pryors\\output\\bairro\\quarta-casa\\unreal\\fbx\\SM_FourthHouse_HomeBedroom_LOD1.fbx'
+export finished in 0.0045 sec.
+
+FBX export starting... 'C:\\Users\\guiga\\Projects\\Pryors\\output\\bairro\\quarta-casa\\unreal\\fbx\\SM_FourthHouse_HomeBath_LOD1.fbx'
+export finished in 0.0050 sec.
+
+FBX export starting... 'C:\\Users\\guiga\\Projects\\Pryors\\output\\bairro\\quarta-casa\\unreal\\fbx\\SM_FourthHouse_OldHouse_LOD1.fbx'
+export finished in 0.0045 sec.
+
+FBX export starting... 'C:\\Users\\guiga\\Projects\\Pryors\\output\\bairro\\quarta-casa\\unreal\\fbx\\SM_FourthHouse_WorkbenchProps_LOD1.fbx'
+export finished in 0.0170 sec.
+
+FBX export starting... 'C:\\Users\\guiga\\Projects\\Pryors\\output\\bairro\\quarta-casa\\unreal\\fbx\\SM_FourthHouse_ToolChestProps_LOD1.fbx'
+export finished in 0.0030 sec.
+
+FBX export starting... 'C:\\Users\\guiga\\Projects\\Pryors\\output\\bairro\\quarta-casa\\unreal\\fbx\\SM_FourthHouse_BanditParts_LOD1.fbx'
+export finished in 0.0050 sec.
+
+FBX export starting... 'C:\\Users\\guiga\\Projects\\Pryors\\output\\bairro\\quarta-casa\\unreal\\fbx\\SM_FourthHouse_BrickOffice_LOD1.fbx'
+export finished in 0.0020 sec.
+23:54:23 | INFO: Data are loaded, start creating Blender stuff
+23:54:23 | INFO: Blender create Mesh node SM_BanditBilliards_Body_LOD1
+23:54:23 | INFO: glTF import finished in 0.01s
+23:54:23 | INFO: Data are loaded, start creating Blender stuff
+23:54:23 | INFO: Blender create Mesh node SM_BanditFoosball_Body_LOD1
+23:54:23 | INFO: glTF import finished in 0.01s
+23:54:23 | INFO: Data are loaded, start creating Blender stuff
+23:54:23 | INFO: Blender create Mesh node SM_BrickSofaLeather_Body_LOD1
+23:54:23 | INFO: glTF import finished in 0.00s
+23:54:23 | INFO: Data are loaded, start creating Blender stuff
+23:54:23 | INFO: Blender create Mesh node SM_LivingShelfThings_Body_LOD1
+23:54:23 | INFO: glTF import finished in 0.00s
+23:54:23 | INFO: Data are loaded, start creating Blender stuff
+23:54:23 | INFO: Blender create Mesh node SM_HomeToilet_Body_LOD1
+23:54:23 | INFO: glTF import finished in 0.00s
+23:54:23 | INFO: Data are loaded, start creating Blender stuff
+23:54:23 | INFO: Blender create Mesh node SM_HomeWashstand_Body_LOD1
+23:54:23 | INFO: glTF import finished in 0.00s
+
+FBX export starting... 'C:\\Users\\guiga\\Projects\\Pryors\\output\\bairro\\quarta-casa\\unreal\\fbx\\SM_FourthCellar_FourthWall_LOD1.fbx'
+export finished in 0.0030 sec.
+
+FBX export starting... 'C:\\Users\\guiga\\Projects\\Pryors\\output\\bairro\\quarta-casa\\unreal\\fbx\\SM_FourthCellar_FourthTile_LOD1.fbx'
+export finished in 0.0030 sec.
+
+FBX export starting... 'C:\\Users\\guiga\\Projects\\Pryors\\output\\bairro\\quarta-casa\\unreal\\fbx\\SM_FourthCellar_FourthConcrete_LOD1.fbx'
+export finished in 0.0030 sec.
+
+FBX export starting... 'C:\\Users\\guiga\\Projects\\Pryors\\output\\bairro\\quarta-casa\\unreal\\fbx\\SM_FourthCellar_FourthCeiling_LOD1.fbx'
+export finished in 0.0030 sec.
+
+FBX export starting... 'C:\\Users\\guiga\\Projects\\Pryors\\output\\bairro\\quarta-casa\\unreal\\fbx\\SM_FourthCellar_FourthParts_LOD1.fbx'
+export finished in 0.0040 sec.
+
+FBX export starting... 'C:\\Users\\guiga\\Projects\\Pryors\\output\\bairro\\quarta-casa\\unreal\\fbx\\SM_FourthCellar_BanditParts_LOD1.fbx'
+export finished in 0.0045 sec.
+
+FBX export starting... 'C:\\Users\\guiga\\Projects\\Pryors\\output\\bairro\\quarta-casa\\unreal\\fbx\\SM_FourthCellar_BrickOffice_LOD1.fbx'
+export finished in 0.0020 sec.
+
+FBX export starting... 'C:\\Users\\guiga\\Projects\\Pryors\\output\\bairro\\quarta-casa\\unreal\\fbx\\SM_FourthCellar_HomeLiving_LOD1.fbx'
+export finished in 0.0030 sec.
+
+FBX export starting... 'C:\\Users\\guiga\\Projects\\Pryors\\output\\bairro\\quarta-casa\\unreal\\fbx\\SM_FourthCellar_HomeBath_LOD1.fbx'
+export finished in 0.0050 sec.
+23:54:23 | INFO: Data are loaded, start creating Blender stuff
+23:54:23 | INFO: Blender create Mesh node SM_LivingLowTable_Body_LOD2
+23:54:23 | INFO: glTF import finished in 0.00s
+23:54:23 | INFO: Data are loaded, start creating Blender stuff
+23:54:23 | INFO: Blender create Mesh node SM_RanchOldTv_LOD2
+23:54:23 | INFO: glTF import finished in 0.00s
+23:54:23 | INFO: Data are loaded, start creating Blender stuff
+23:54:23 | INFO: Blender create Mesh node SM_OldDresser_Body_LOD2
+23:54:23 | INFO: glTF import finished in 0.00s
+23:54:23 | INFO: Data are loaded, start creating Blender stuff
+23:54:23 | INFO: Blender create Mesh node SM_OldBoxShut_Body_LOD2
+23:54:23 | INFO: glTF import finished in 0.00s
+23:54:23 | INFO: Data are loaded, start creating Blender stuff
+23:54:23 | INFO: Blender create Mesh node SM_BrickBoardsLeaning_Body_LOD2
+23:54:23 | INFO: glTF import finished in 0.00s
+23:54:23 | INFO: Data are loaded, start creating Blender stuff
+23:54:23 | INFO: Blender create Mesh node SM_LivingSideboard_Body_LOD2
+23:54:23 | INFO: glTF import finished in 0.00s
+23:54:23 | INFO: Data are loaded, start creating Blender stuff
+23:54:23 | INFO: Blender create Mesh node SM_OldBoxShut_Body_LOD2
+23:54:23 | INFO: glTF import finished in 0.00s
+23:54:23 | INFO: Data are loaded, start creating Blender stuff
+23:54:23 | INFO: Blender create Mesh node SM_KitchenLarder_Body_LOD2
+23:54:23 | INFO: glTF import finished in 0.00s
+23:54:23 | INFO: Data are loaded, start creating Blender stuff
+23:54:23 | INFO: Blender create Mesh node SM_KitchenTable_Body_LOD2
+23:54:23 | INFO: glTF import finished in 0.00s
+23:54:23 | INFO: Data are loaded, start creating Blender stuff
+23:54:23 | INFO: Blender create Mesh node SM_OldBed_Body_LOD2
+23:54:23 | INFO: glTF import finished in 0.01s
+23:54:23 | INFO: Data are loaded, start creating Blender stuff
+23:54:23 | INFO: Blender create Mesh node SM_HomeWardrobe_Body_LOD2
+23:54:23 | INFO: glTF import finished in 0.00s
+23:54:23 | INFO: Data are loaded, start creating Blender stuff
+23:54:23 | INFO: Blender create Mesh node SM_OldDresser_Body_LOD2
+23:54:23 | INFO: glTF import finished in 0.00s
+23:54:23 | INFO: Data are loaded, start creating Blender stuff
+23:54:23 | INFO: Blender create Mesh node SM_HomeShower_Body_LOD2
+23:54:23 | INFO: glTF import finished in 0.00s
+23:54:23 | INFO: Data are loaded, start creating Blender stuff
+23:54:23 | INFO: Blender create Mesh node SM_OldToilet_Body_LOD2
+23:54:23 | INFO: glTF import finished in 0.00s
+23:54:23 | INFO: Data are loaded, start creating Blender stuff
+23:54:23 | INFO: Blender create Mesh node SM_OldBasin_Body_LOD2
+23:54:23 | INFO: glTF import finished in 0.00s
+23:54:23 | INFO: Data are loaded, start creating Blender stuff
+23:54:23 | INFO: Blender create Mesh node SM_HomeBath_Body_LOD2
+23:54:23 | INFO: glTF import finished in 0.00s
+23:54:23 | INFO: Data are loaded, start creating Blender stuff
+23:54:23 | INFO: Blender create Mesh node SM_HomeToilet_Body_LOD2
+23:54:23 | INFO: glTF import finished in 0.00s
+23:54:23 | INFO: Data are loaded, start creating Blender stuff
+23:54:23 | INFO: Blender create Mesh node SM_HomeWashstand_Body_LOD2
+23:54:23 | INFO: glTF import finished in 0.00s
+23:54:23 | INFO: Data are loaded, start creating Blender stuff
+23:54:23 | INFO: Blender create Mesh node SM_BrickMattress_Body_LOD2
+23:54:23 | INFO: glTF import finished in 0.00s
+23:54:23 | INFO: Data are loaded, start creating Blender stuff
+23:54:23 | INFO: Blender create Mesh node SM_Workbench_Bench_LOD2
+23:54:23 | INFO: glTF import finished in 0.00s
+23:54:23 | INFO: Data are loaded, start creating Blender stuff
+23:54:23 | INFO: Blender create Mesh node SM_ToolChest_Chest_LOD2
+23:54:23 | INFO: glTF import finished in 0.00s
+23:54:23 | INFO: Data are loaded, start creating Blender stuff
+23:54:23 | INFO: Blender create Mesh node SM_BanditTyrePile_Body_LOD2
+23:54:23 | INFO: glTF import finished in 0.00s
+23:54:23 | INFO: Data are loaded, start creating Blender stuff
+23:54:23 | INFO: Blender create Mesh node SM_KitchenShelf_Body_LOD2
+23:54:23 | INFO: glTF import finished in 0.00s
+23:54:23 | INFO: Data are loaded, start creating Blender stuff
+23:54:23 | INFO: Blender create Mesh node SM_BanditCrate_Body_LOD2
+23:54:23 | INFO: glTF import finished in 0.00s
+23:54:23 | INFO: Data are loaded, start creating Blender stuff
+23:54:23 | INFO: Blender create Mesh node SM_BrickBossDesk_Body_LOD2
+23:54:23 | INFO: glTF import finished in 0.00s
+23:54:23 | INFO: Data are loaded, start creating Blender stuff
+23:54:23 | INFO: Blender create Mesh node SM_LivingCabinet_Body_LOD2
+23:54:23 | INFO: glTF import finished in 0.00s
+
+FBX export starting... 'C:\\Users\\guiga\\Projects\\Pryors\\output\\bairro\\quarta-casa\\unreal\\fbx\\SM_FourthHouse_FourthRender_LOD2.fbx'
+export finished in 0.0020 sec.
+
+FBX export starting... 'C:\\Users\\guiga\\Projects\\Pryors\\output\\bairro\\quarta-casa\\unreal\\fbx\\SM_FourthHouse_FourthSiding_LOD2.fbx'
+export finished in 0.0030 sec.
+
+FBX export starting... 'C:\\Users\\guiga\\Projects\\Pryors\\output\\bairro\\quarta-casa\\unreal\\fbx\\SM_FourthHouse_FourthRoof_LOD2.fbx'
+export finished in 0.0020 sec.
+
+FBX export starting... 'C:\\Users\\guiga\\Projects\\Pryors\\output\\bairro\\quarta-casa\\unreal\\fbx\\SM_FourthHouse_FourthPaving_LOD2.fbx'
+export finished in 0.0020 sec.
+
+FBX export starting... 'C:\\Users\\guiga\\Projects\\Pryors\\output\\bairro\\quarta-casa\\unreal\\fbx\\SM_FourthHouse_FourthWall_LOD2.fbx'
+export finished in 0.0030 sec.
+
+FBX export starting... 'C:\\Users\\guiga\\Projects\\Pryors\\output\\bairro\\quarta-casa\\unreal\\fbx\\SM_FourthHouse_FourthDrywall_LOD2.fbx'
+export finished in 0.0020 sec.
+
+FBX export starting... 'C:\\Users\\guiga\\Projects\\Pryors\\output\\bairro\\quarta-casa\\unreal\\fbx\\SM_FourthHouse_FourthBoards_LOD2.fbx'
+export finished in 0.0020 sec.
+
+FBX export starting... 'C:\\Users\\guiga\\Projects\\Pryors\\output\\bairro\\quarta-casa\\unreal\\fbx\\SM_FourthHouse_FourthTile_LOD2.fbx'
+export finished in 0.0020 sec.
+
+FBX export starting... 'C:\\Users\\guiga\\Projects\\Pryors\\output\\bairro\\quarta-casa\\unreal\\fbx\\SM_FourthHouse_FourthConcrete_LOD2.fbx'
+export finished in 0.0020 sec.
+
+FBX export starting... 'C:\\Users\\guiga\\Projects\\Pryors\\output\\bairro\\quarta-casa\\unreal\\fbx\\SM_FourthHouse_FourthParts_LOD2.fbx'
+export finished in 0.0030 sec.
+
+FBX export starting... 'C:\\Users\\guiga\\Projects\\Pryors\\output\\bairro\\quarta-casa\\unreal\\fbx\\SM_FourthHouse_HomeLiving_LOD2.fbx'
+export finished in 0.0030 sec.
+
+FBX export starting... 'C:\\Users\\guiga\\Projects\\Pryors\\output\\bairro\\quarta-casa\\unreal\\fbx\\SM_FourthHouse_RanchProps_LOD2.fbx'
+export finished in 0.0030 sec.
+
+FBX export starting... 'C:\\Users\\guiga\\Projects\\Pryors\\output\\bairro\\quarta-casa\\unreal\\fbx\\SM_FourthHouse_OldRoom_LOD2.fbx'
+export finished in 0.0030 sec.
+
+FBX export starting... 'C:\\Users\\guiga\\Projects\\Pryors\\output\\bairro\\quarta-casa\\unreal\\fbx\\SM_FourthHouse_OldLitter_LOD2.fbx'
+export finished in 0.0020 sec.
+
+FBX export starting... 'C:\\Users\\guiga\\Projects\\Pryors\\output\\bairro\\quarta-casa\\unreal\\fbx\\SM_FourthHouse_BrickWorks_LOD2.fbx'
+export finished in 0.0030 sec.
+
+FBX export starting... 'C:\\Users\\guiga\\Projects\\Pryors\\output\\bairro\\quarta-casa\\unreal\\fbx\\SM_FourthHouse_HomeKitchen_LOD2.fbx'
+export finished in 0.0040 sec.
+
+FBX export starting... 'C:\\Users\\guiga\\Projects\\Pryors\\output\\bairro\\quarta-casa\\unreal\\fbx\\SM_FourthHouse_HomeBedroom_LOD2.fbx'
+export finished in 0.0033 sec.
+
+FBX export starting... 'C:\\Users\\guiga\\Projects\\Pryors\\output\\bairro\\quarta-casa\\unreal\\fbx\\SM_FourthHouse_HomeBath_LOD2.fbx'
+export finished in 0.0040 sec.
+
+FBX export starting... 'C:\\Users\\guiga\\Projects\\Pryors\\output\\bairro\\quarta-casa\\unreal\\fbx\\SM_FourthHouse_OldHouse_LOD2.fbx'
+export finished in 0.0030 sec.
+
+FBX export starting... 'C:\\Users\\guiga\\Projects\\Pryors\\output\\bairro\\quarta-casa\\unreal\\fbx\\SM_FourthHouse_WorkbenchProps_LOD2.fbx'
+export finished in 0.0070 sec.
+
+FBX export starting... 'C:\\Users\\guiga\\Projects\\Pryors\\output\\bairro\\quarta-casa\\unreal\\fbx\\SM_FourthHouse_ToolChestProps_LOD2.fbx'
+export finished in 0.0045 sec.
+
+FBX export starting... 'C:\\Users\\guiga\\Projects\\Pryors\\output\\bairro\\quarta-casa\\unreal\\fbx\\SM_FourthHouse_BanditParts_LOD2.fbx'
+export finished in 0.0055 sec.
+
+FBX export starting... 'C:\\Users\\guiga\\Projects\\Pryors\\output\\bairro\\quarta-casa\\unreal\\fbx\\SM_FourthHouse_BrickOffice_LOD2.fbx'
+export finished in 0.0035 sec.
+23:54:23 | INFO: Data are loaded, start creating Blender stuff
+23:54:23 | INFO: Blender create Mesh node SM_BanditBilliards_Body_LOD2
+23:54:23 | INFO: glTF import finished in 0.00s
+23:54:23 | INFO: Data are loaded, start creating Blender stuff
+23:54:23 | INFO: Blender create Mesh node SM_BanditFoosball_Body_LOD2
+23:54:23 | INFO: glTF import finished in 0.00s
+23:54:23 | INFO: Data are loaded, start creating Blender stuff
+23:54:23 | INFO: Blender create Mesh node SM_BrickSofaLeather_Body_LOD2
+23:54:23 | INFO: glTF import finished in 0.01s
+23:54:23 | INFO: Data are loaded, start creating Blender stuff
+23:54:23 | INFO: Blender create Mesh node SM_LivingShelfThings_Body_LOD2
+23:54:23 | INFO: glTF import finished in 0.00s
+23:54:23 | INFO: Data are loaded, start creating Blender stuff
+23:54:23 | INFO: Blender create Mesh node SM_HomeToilet_Body_LOD2
+23:54:23 | INFO: glTF import finished in 0.00s
+23:54:23 | INFO: Data are loaded, start creating Blender stuff
+23:54:23 | INFO: Blender create Mesh node SM_HomeWashstand_Body_LOD2
+23:54:23 | INFO: glTF import finished in 0.00s
+
+FBX export starting... 'C:\\Users\\guiga\\Projects\\Pryors\\output\\bairro\\quarta-casa\\unreal\\fbx\\SM_FourthCellar_FourthWall_LOD2.fbx'
+export finished in 0.0045 sec.
+
+FBX export starting... 'C:\\Users\\guiga\\Projects\\Pryors\\output\\bairro\\quarta-casa\\unreal\\fbx\\SM_FourthCellar_FourthTile_LOD2.fbx'
+export finished in 0.0025 sec.
+
+FBX export starting... 'C:\\Users\\guiga\\Projects\\Pryors\\output\\bairro\\quarta-casa\\unreal\\fbx\\SM_FourthCellar_FourthConcrete_LOD2.fbx'
+export finished in 0.0040 sec.
+
+FBX export starting... 'C:\\Users\\guiga\\Projects\\Pryors\\output\\bairro\\quarta-casa\\unreal\\fbx\\SM_FourthCellar_FourthParts_LOD2.fbx'
+export finished in 0.0035 sec.
+
+FBX export starting... 'C:\\Users\\guiga\\Projects\\Pryors\\output\\bairro\\quarta-casa\\unreal\\fbx\\SM_FourthCellar_BanditParts_LOD2.fbx'
+export finished in 0.0030 sec.
+
+FBX export starting... 'C:\\Users\\guiga\\Projects\\Pryors\\output\\bairro\\quarta-casa\\unreal\\fbx\\SM_FourthCellar_BrickOffice_LOD2.fbx'
+export finished in 0.0030 sec.
+
+FBX export starting... 'C:\\Users\\guiga\\Projects\\Pryors\\output\\bairro\\quarta-casa\\unreal\\fbx\\SM_FourthCellar_HomeLiving_LOD2.fbx'
+export finished in 0.0030 sec.
+
+FBX export starting... 'C:\\Users\\guiga\\Projects\\Pryors\\output\\bairro\\quarta-casa\\unreal\\fbx\\SM_FourthCellar_HomeBath_LOD2.fbx'
+export finished in 0.0040 sec.
+Info: Saved as "FourthHouse_Source.blend"
+Wrote C:\Users\guiga\Projects\Pryors\output\bairro\quarta-casa\unreal\plan\build.json with 46 item placements, 26 door openings and 82 collision boxes
+{"exported_meshes": 99, "lods": 3, "fbx_files": 99, "report": "C:\\Users\\guiga\\Projects\\Pryors\\output\\bairro\\quarta-casa\\unreal\\plan\\build.json"}
+Blender 4.5.15 LTS (hash 5afeabba6097 built 2026-10-22 01:35:27)
+
+Blender quit

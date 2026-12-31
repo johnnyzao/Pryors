@@ -1,0 +1,7 @@
+# Supper and wall fittings
+
+Approved textured kitchen studies. All files here belong to the Second kitchen. The table top is z = 78.5 cm, floor = 2.5 cm. The newspaper is on the free worktop to the left of the sink. Its old tabletop version is suppressed only on this active plot. Table settings and broken plate are separate so they can be placed at different heights. The pan sits on the front burner. The electricity meter is against the pier between the two doorways and stays static.
+
+The original study files are in finishes/. In Blender 4.5 use export.py for three FBX levels and paper.py for the alternate old litter group. Run sheet.py with Pillow before export.py if changing study maps. import_supper.py uses the project decoration importer and existing paper material. Run only through the Unreal test queue. Tiny decorations have no collision or input handlers. Meter, pan, plates, cutlery, napkins and three fragments share HomeSupper. Three glasses use a separate clear pane material.
+
+The player-approved shapes and finishes are recorded in the portable study files. The steel, rubber and enamel surfaces use the local kitchen studies derived from Dock07. Ceramic rings, grease and sauce marks, paper creases, the meter counter, aged casing and pot wear are specific to these assets. No external material sources. Cooking, meter mechanics and additional interactions were not requested.
