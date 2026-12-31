@@ -10,16 +10,74 @@ ROOT = Path(__file__).resolve().parents[1]
 TTL = 3600
 
 
-def stopped(pid):
+def stopped(pid, *, marker_ns=None):
     kernel = ctypes.WinDLL('kernel32', use_last_error=True)
     kernel.OpenProcess.restype = ctypes.c_void_p
-    handle = kernel.OpenProcess(0x100000, False, pid)
+    rights = 0x100000  # SYNCHRONIZE
+    if marker_ns is not None:
+        rights |= 0x1000  # PROCESS_QUERY_LIMITED_INFORMATION
+    handle = kernel.OpenProcess(rights, False, pid)
     if not handle:
         return ctypes.get_last_error() == 87
     try:
-        return kernel.WaitForSingleObject(ctypes.c_void_p(handle), 0) == 0
+        if kernel.WaitForSingleObject(ctypes.c_void_p(handle), 0) == 0:
+            return True
+        if marker_ns is not None:
+            # A failed build can leave a marker until Windows reuses its PID.
+            created, ended, system, user = (ctypes.c_ulonglong() for _ in range(4))
+            if kernel.GetProcessTimes(ctypes.c_void_p(handle), ctypes.byref(created), ctypes.byref(ended),
+                                      ctypes.byref(system), ctypes.byref(user)):
+                # FILETIME counts 100 ns units since 1601.
+                return (created.value - 116444736000000000) * 100 > marker_ns
+        return False
     finally:
         kernel.CloseHandle(ctypes.c_void_p(handle))
+
+
+BACKGROUND = ('Run python -B Tools/Bulk.py wait in the background with the same root and session. '
+              'Continue independent checks or draft changes under output/ without editing the build inputs.')
+
+
+def wait(root, key, timeout):
+    """Observe this session without claiming a build, holding a transaction or launching Unreal."""
+    if timeout < 0:
+        raise ValueError('Timeout must be non-negative.')
+    path = root / 'Intermediate' / 'BuildQueue' / 'bulk.sqlite'
+    if not path.is_file():
+        print('IDLE - no batch registered.')
+        return 0
+    deadline = time.monotonic() + timeout
+    db = sqlite3.connect(path.resolve().as_uri() + '?mode=ro', uri=True, timeout=10)
+    try:
+        previous = None
+        while True:
+            # One snapshot. Release the read lock before sleeping or printing.
+            owner, state = db.execute(
+                'SELECT (SELECT owner FROM build), (SELECT state FROM sessions WHERE id=?)',
+                (key,)).fetchone()
+            if owner and owner.startswith('ps:') and stopped(int(owner[3:])):
+                print('INTERRUPTED - check the batch and its files before recovery.')
+                return 3
+            if not owner and state != 'ready':
+                if state == 'test':
+                    print('TEST - the shared build succeeded. Run the required checks.')
+                    return 0
+                if state == 'fix':
+                    print('FIX - the shared build failed. Check the log before editing.')
+                    return 1
+                print('IDLE - no active build. Check your registration before editing.')
+                return 0
+            remaining = deadline - time.monotonic()
+            if remaining <= 0:
+                print('PENDING - check status. No build was requested or cancelled.')
+                return 3
+            notice = 'Shared build in progress.' if owner else 'Waiting for the batch coordinator.'
+            if notice != previous:
+                print(notice, flush=True)
+                previous = notice
+            time.sleep(min(5, remaining))
+    finally:
+        db.close()
 
 
 def update(root, key, action, task='', owner='', now=None):
@@ -44,7 +102,10 @@ def update(root, key, action, task='', owner='', now=None):
                        (key, task or rows.get(key, ('',))[0], state, now))
 
         if action == 'status':
+            db.commit()  # Never hold the writer lock while a client consumes the report.
             print('BULK' if len(editing + pending) > 1 else 'NORMAL', 'building' if active else '')
+            if active:
+                print(f'Shared build for {len(pending)} pending sessions. {BACKGROUND}')
             for k, (t, s, ts) in rows.items():
                 print(k, s, int((now-ts)/60), 'min', t,
                       '(expired, check its files)' if s == 'edit' and k not in editing else '')
@@ -75,7 +136,7 @@ def update(root, key, action, task='', owner='', now=None):
                 raise ValueError('Register the edit before closing the work.')
             save('ready')
             if active or set(editing) - {key}:
-                print('PENDING - check the status before testing.')
+                print('PENDING -', BACKGROUND)
             else:
                 print('COORDINATOR - run one build or Live Coding now.')
         elif action == 'leave':
@@ -86,7 +147,7 @@ def update(root, key, action, task='', owner='', now=None):
                 print('COORDINATOR - build the pending work.')
         else:
             if active and action == 'edit':
-                raise ValueError('Build in progress. Wait before editing the root.')
+                raise ValueError('Build in progress. ' + BACKGROUND)
             if action == 'validated' and current != 'test':
                 raise ValueError('A successful build is missing.')
             if action == 'preview' and current in ('edit', 'ready'):
@@ -102,15 +163,18 @@ def update(root, key, action, task='', owner='', now=None):
 
 if __name__ == '__main__':
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument('action', choices=['status', 'edit', 'ready', 'start', 'check', 'success', 'failure',
+    parser.add_argument('action', choices=['status', 'wait', 'edit', 'ready', 'start', 'check', 'success', 'failure',
                                            'validated', 'leave', 'preview', 'live'])
     parser.add_argument('task', nargs='?', default='')
     parser.add_argument('--session', default=os.getenv('CODEX_THREAD_ID') or os.getenv('PRYORS_SESSION'))
     parser.add_argument('--root', type=Path, default=ROOT)
     parser.add_argument('--pid', type=int)
+    parser.add_argument('--timeout', type=int, default=1800, help='Maximum seconds for wait')
     args = parser.parse_args()
     key = args.session or (f'ps:{args.pid}' if args.pid else '')
     try:
+        if args.action == 'wait':
+            raise SystemExit(wait(args.root, key, args.timeout))
         raise SystemExit(update(args.root, key, args.action, args.task,
                                 f'ps:{args.pid}' if args.pid else f'live:{key}'))
     except ValueError as exc:

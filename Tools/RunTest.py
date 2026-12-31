@@ -5,24 +5,46 @@
 -n is the most Unreal instances the test keeps open at once. When the limit is
 reached the test waits its turn, in order of arrival. Windows the user plays in
 do not count. The exit code is the test's own.
+
+Wait for the target editor build before joining the machine queue. Pass
+--editor-root for a wrapper targeting a copy, or --standalone for a wrapper
+that does not use a Pryors editor. Both still use the same test slots.
 """
+import argparse, ctypes, json, os, subprocess, sys, tempfile, time
 from contextlib import contextmanager
 import sqlite3
-import argparse, json, os, subprocess, sys, tempfile, time
 from pathlib import Path
 
 LIMIT = 4
-
-
 ROOT = Path(__file__).resolve().parents[1]
 
 
+class MemoryStatus(ctypes.Structure):
+    _fields_ = [('length', ctypes.c_uint32), ('load', ctypes.c_uint32)] + [
+        (name, ctypes.c_uint64) for name in ('total_phys', 'avail_phys', 'total_page_file',
+                                             'avail_page_file', 'total_virtual', 'avail_virtual',
+                                             'avail_extended_virtual')]
+
+
+def memory_tight():
+    """Keep parallel test launches from exhausting RAM or the Windows commit limit."""
+    status = MemoryStatus()
+    status.length = ctypes.sizeof(status)
+    if os.name != 'nt' or not ctypes.windll.kernel32.GlobalMemoryStatusEx(ctypes.byref(status)):
+        return False
+    # A single editor here commonly commits 4 GiB. Keep a first test admissible
+    # even if unrelated applications keep the machine under pressure.
+    return status.avail_phys < 2 * 2**30 or status.avail_page_file < 4 * 2**30
+
+
 def editor_root(run):
+    """Direct project and package arguments take precedence over the script default."""
     for arg in run:
-        value = Path(arg.split('=', 1)[-1])
-        if value.suffix.lower() == '.uproject':
-            return value.resolve().parent if value.name.lower() == 'pryors.uproject' else None
-        if value.name.lower() == 'pryors.exe':
+        if arg.lower().endswith('.uproject'):
+            project = Path(arg.split('=', 1)[-1])
+            return project.resolve().parent if project.name.lower() == 'pryors.uproject' else None
+    for arg in run:
+        if Path(arg.split('=', 1)[-1]).name.lower() == 'pryors.exe':
             return None
     # A test launched from the main checkout can use a copy's editor.
     # Resolve the entry script only, never a later output or fixture path.
@@ -62,7 +84,23 @@ def bulk_building(root):
 
 
 def editor_building(root):
-    return root is not None and bulk_building(root)
+    """Build.ps1 leaves the marker on failure. Never wait for a dead owner."""
+    if root is None:
+        return False
+    marker = root / 'Intermediate' / 'PryorsEditor.pending'
+    try:
+        with marker.open(encoding='utf-8-sig') as source:
+            owner = source.read().strip()
+            stamp = os.fstat(source.fileno()).st_mtime_ns
+    except FileNotFoundError:
+        return bulk_building(root)
+    except PermissionError:
+        return True  # Build.ps1 is writing the marker.
+    # The normal launcher still verifies the DLL and rejects a failed build.
+    if not owner.isdecimal() or not 0 < int(owner) < 2**32:
+        return False
+    from Bulk import stopped
+    return not stopped(int(owner), marker_ns=stamp)
 
 
 def tickets(folder):
@@ -116,6 +154,9 @@ def main():
     parser.add_argument('-n', type=int, default=1, help='Unreal instances open at once')
     parser.add_argument('--exclusive', action='store_true',
                         help='Reserve the full queue during an isolated performance measurement')
+    target = parser.add_mutually_exclusive_group()
+    target.add_argument('--editor-root', type=Path, help='Project folder used by the test')
+    target.add_argument('--standalone', action='store_true', help='Test runs independently of the editor build')
     parser.add_argument('--limit', type=int, default=LIMIT, help=argparse.SUPPRESS)
     parser.add_argument('--folder', type=Path, default=Path(tempfile.gettempdir()) / 'Pryors-TestQueue', help=argparse.SUPPRESS)
     parser.add_argument('--no-scan', action='store_true', help=argparse.SUPPRESS)
@@ -127,7 +168,9 @@ def main():
     if os.environ.get('PRYORS_IN_QUEUE'):
         return subprocess.call(command(run))  # Already inside a turn.
 
-    root = None if args.no_scan else editor_root(run)
+    root = args.editor_root
+    if root is None and not args.standalone and not args.no_scan:
+        root = editor_root(run)
     # Keep the original arrival time across editor builds without holding a slot.
     args.arrival_ns = time.time_ns()
     while True:
@@ -177,9 +220,13 @@ def queued(args, run, root):
             live = tickets(args.folder)
             ahead = [t for name, t in live if name < mine.name and not t['running']]
             busy = sum(t['n'] for _, t in live if t['running'])
+            low_memory = False
             if not ahead and busy + n <= args.limit:
                 stray = 0 if args.no_scan else outside({t['pid'] for _, t in live})
-                if busy + stray + n <= args.limit:
+                busy += stray
+                if busy + n <= args.limit:
+                    low_memory = busy > 0 and not args.no_scan and memory_tight()
+                if busy + n <= args.limit and not low_memory:
                     # An older request may have returned during the process scan.
                     with admission(args.folder):
                         if editor_building(root):
@@ -193,6 +240,8 @@ def queued(args, run, root):
                     code = subprocess.call(command(run), env={**os.environ, 'PRYORS_IN_QUEUE': '1'})
                     break
             state = f'Queue: {busy} of {args.limit} test Unreals open, {len(ahead)} ahead. Waiting for {n}.'
+            if low_memory:
+                state += ' Low memory. Waiting for headroom or a solo run.'
             if state != told:
                 print(state, flush=True)
                 told = state

@@ -8,14 +8,14 @@ env = {k: v for k, v in os.environ.items() if k != 'PRYORS_IN_QUEUE'}
 runs = []
 
 
-def ask(name, n, seconds, code=0, peer=None):
+def ask(name, n, seconds, code=0, exclusive=False, peer=None):
     rendezvous = ("deadline=time.monotonic()+45\n"
                   f"while not (p.parent/'{peer}.txt').exists() and time.monotonic()<deadline: time.sleep(.05)\n"
                   if peer else "")
     body = (f"import time,sys;from pathlib import Path;p=Path(r'{work}')/'{name}.txt';"
             f"p.write_text(str(time.time()))\n{rendezvous}"
             f"time.sleep({seconds});p.write_text(p.read_text()+' '+str(time.time()));sys.exit({code})")
-    run = subprocess.Popen([sys.executable, root / 'Tools/RunTest.py', '-n', str(n), '--no-scan', '--folder', work / 'queue',
+    run = subprocess.Popen([sys.executable, root / 'Tools/RunTest.py', '-n', str(n), *(['--exclusive'] if exclusive else []), '--no-scan', '--folder', work / 'queue',
                             '--', sys.executable, '-c', body], env=env, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
     runs.append(run)
     # Process launch order need not match ticket order on a busy build machine.
@@ -40,6 +40,10 @@ def queue():
     assert max(a[0], b[0]) < min(a[1], b[1]), 'two tests within the limit should overlap'
     assert c[0] >= max(a[1], b[1]), 'the limit was exceeded'
     assert d[0] >= c[1], f'the queue must keep the order of arrival: {c=} {d=}'
+    solo = ask('solo', 1, 2, exclusive=True)
+    later = ask('later', 1, 0)
+    assert solo.wait(30) == later.wait(30) == 0
+    assert span('later')[0] >= span('solo')[1], 'A second test joined the performance run'
     killed = ask('e', 4, 5)
     time.sleep(0.5)
     killed.kill()
