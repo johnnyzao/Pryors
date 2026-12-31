@@ -21,6 +21,21 @@ for group,label in [('Third_SteelProps','ThirdFridge'),('ThirdWear_OldMarks','Th
     v.co.y+=3.19
     if label=='ThirdNote':v.co.z-=.32
    print('SHIFT',label,lod,len(fridge))
+   if label=='ThirdPatina':
+    # Layer only intersecting paint chips. Keep the note and larger stains intact.
+    layers=[]
+    chips=[f for f in fridge if all(abs(v.co.x+19.538)<.00001 for v in f.verts)]
+    while chips:
+     group=set(chips.pop(0).verts)
+     for f in chips[:]:
+      if group.intersection(f.verts):
+       group.update(f.verts)
+       chips.remove(f)
+     bounds=[(min(v.co[k] for v in group),max(v.co[k] for v in group)) for k in (1,2)]
+     used={level for other,level in layers if all(a<d and c<b for (a,b),(c,d) in zip(bounds,other))}
+     level=next(i for i in range(len(used)+1) if i not in used)
+     layers.append((bounds,level))
+     for v in group:v.co.x+=.001*level
   if label in ('ThirdFridge','BrickSplit'):
    if label=='ThirdFridge':
     front=[f for f in fridge if -1954.5<center(f).x<-1947 and 12<center(f).z<183]
@@ -30,6 +45,9 @@ for group,label in [('Third_SteelProps','ThirdFridge'),('ThirdWear_OldMarks','Th
     handle=[f for f in front if center(f).y<1800.45 and 77<center(f).z<139]
    slab=[f for f in front if max(v.co.z for v in f.verts)-min(v.co.z for v in f.verts)>1.55 and max(max(v.co[i] for v in f.verts)-min(v.co[i] for v in f.verts) for i in [0,1])>.5]
    if slab:
+    # The simplified doors have different bounds. Share the same seam at every LOD.
+    low=min(v.co.z for v in verts(slab))
+    span=max(v.co.z for v in verts(slab))-low
     strip=bmesh.ops.duplicate(bm,geom=slab)["geom"]
     uv=bm.loops.layers.uv.active
     if handle and uv:
@@ -38,9 +56,9 @@ for group,label in [('Third_SteelProps','ThirdFridge'),('ThirdWear_OldMarks','Th
       if isinstance(g,bmesh.types.BMFace):
        for l in g.loops:l[uv].uv=shade+(l[uv].uv-shade)*.0001
     for v in strip:
-     if isinstance(v,bmesh.types.BMVert):v.co.z=1.302+(v.co.z-.139)*(.03/1.672)
-    for v in clone(slab):v.co.z=1.332+(v.co.z-.139)*(.479/1.672)
-    for v in verts(slab):v.co.z=.139+(v.co.z-.139)*(1.163/1.672)
+     if isinstance(v,bmesh.types.BMVert):v.co.z=1.302+(v.co.z-low)*(.03/span)
+    for v in clone(slab):v.co.z=1.332+(v.co.z-low)*(.479/span)
+    for v in verts(slab):v.co.z=.139+(v.co.z-low)*(1.163/span)
    if handle:
     for v in clone(handle):v.co.z=1.38+(v.co.z-.78)*.54
     for v in verts(handle):v.co.z=.695+(v.co.z-.78)*.92

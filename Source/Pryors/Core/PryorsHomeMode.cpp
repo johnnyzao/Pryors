@@ -305,12 +305,8 @@ void APryorsHomeMode::BeginPlay()
         return;
     }
 #endif
-    if (!PryorsNeighbourhood::Vacant(PryorsNeighbourhood::ResidentIndex()))
-    {
-        PryorsHomeKitchen::Begin(GetWorld());
-        PryorsHomeSecrets::Begin(GetWorld());
-        bFurnishingsReady=true;
-    }
+    PryorsNeighbourhood::FurnishStreet(*GetWorld());
+    bFurnishingsReady=true;
 #if !UE_BUILD_SHIPPING
     extern void RunPryorsHomeKitProbe(APryorsHomeMode&);
     RunPryorsHomeKitProbe(*this);

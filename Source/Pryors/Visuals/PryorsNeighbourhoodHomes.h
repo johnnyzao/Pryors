@@ -430,11 +430,11 @@ namespace PryorsNeighbourhoodPlan
         {"Trough",-30,10.59,0,0,160,true,true}, {"HayBale",-37.7,.05,0,1.257,160,true,true},
         {"HayBale",-37.7,.05,.45,7.257,160,true,true}, {"HayBale",-37.7,.72,0,-4.345,160,true,true},
         {"FenceShort",13.85,11.79,0,0,200,true,true},
-        {"HayBale",7.1,17.85,0,-4.868,160,true,true}, {"HayBale",7.1,17.85,.45,1.132,160,true,true},
+        {"HayBale",7.1,17.81,0,-4.868,160,true,true}, {"HayBale",7.1,17.81,.45,1.132,160,true,true},
         {"HayBale",7.1,18.52,0,3.375,160,true,true}, {"HayBale",7.1,19.19,0,-2.406,160,true,true},
         {"HayBale",7.1,19.19,.45,3.594,160,true,true}, {"Planter",13.5,5.79,0,-90,160,true,true},
         {"HayBale",13.55,-2.15,0,-2.657,160,true,true}, {"HayBale",13.55,-2.15,.45,3.343,160,true,true},
-        {"HayBale",13.55,-1.48,0,4.956,160,true,true}, {"HayBale",-9.1,10.65,0,-.297,160,true,true},
+        {"HayBale",13.55,-1.44,0,4.956,160,true,true}, {"HayBale",-9.1,10.65,0,-.297,160,true,true},
         {"HayBale",-9.1,10.65,.45,5.703,160,true,true}, {"HayBale",-9.1,11.32,0,3.365,160,true,true},
         {"Cart",22.2,2.09,0,90,160,true,true}, {"Firewood",-34.5,-10.91,0,-90,120,true,true},
         {"FenceLong",-35.8,-.41,0,-90,200,true,true}, {"WaterTank",-38.1,-22.21,0,-90,0,true,true}};

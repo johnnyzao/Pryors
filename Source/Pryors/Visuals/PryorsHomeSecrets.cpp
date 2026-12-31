@@ -64,6 +64,7 @@ namespace PryorsHomeSecrets
         TArray<FHiddenPart> Replaced;
     };
     static FRoom Room;
+    static TMap<int32,FRoom> Neighbours;
 
     static UStaticMeshComponent* Part(AActor& Owner,const TCHAR* Name,const FTransform& Where,bool Solid=false)
     {
@@ -84,23 +85,23 @@ namespace PryorsHomeSecrets
 
     #include "PryorsHomeSecretsRooms.inl"
 
-    static void Fold()
+    static void Fold(FRoom& State)
     {
-        const double Share=Room.Paper.Ease();
+        const double Share=State.Paper.Ease();
         const auto Sheet=[&](UStaticMeshComponent* Page,double Length)
         {
             Page->SetVisibility(Length>.001);
-            Page->SetWorldTransform(FTransform(FQuat::Identity,FVector(2.72,0,76.5),FVector(1,1,FMath::Max(.001,Length)))*Room.Board->GetComponentTransform());
+            Page->SetWorldTransform(FTransform(FQuat::Identity,FVector(2.72,0,76.5),FVector(1,1,FMath::Max(.001,Length)))*State.Board->GetComponentTransform());
         };
-        Sheet(Room.Cover.Get(),1-Share);
-        Sheet(Room.Pleat.Get(),Share);
+        Sheet(State.Cover.Get(),1-Share);
+        Sheet(State.Pleat.Get(),Share);
     }
 
-    static void Unscrew()
+    static void Unscrew(FRoom& State)
     {
-        const double Twist=Room.Cap.Ease(0,.64),Lift=Room.Cap.Ease(.48,1);
-        Room.Lid->SetWorldTransform(FTransform(FRotator(0,-195*Twist,0),FVector(0,0,16+.4*Twist+6.3*Lift))*Room.Jar->GetComponentTransform());
-        Room.Lid->SetCollisionEnabled(Room.Cap.Phase==0 ? ECollisionEnabled::QueryAndPhysics : ECollisionEnabled::NoCollision);
+        const double Twist=State.Cap.Ease(0,.64),Lift=State.Cap.Ease(.48,1);
+        State.Lid->SetWorldTransform(FTransform(FRotator(0,-195*Twist,0),FVector(0,0,16+.4*Twist+6.3*Lift))*State.Jar->GetComponentTransform());
+        State.Lid->SetCollisionEnabled(State.Cap.Phase==0 ? ECollisionEnabled::QueryAndPhysics : ECollisionEnabled::NoCollision);
     }
 
     // Keep the resident safe as the sole collision and station. Only its visible shell changes.
@@ -119,82 +120,100 @@ namespace PryorsHomeSecrets
         Room.Bolts->SetWorldTransform(FTransform(FVector(0,-2.4*(Room.Lock.Ease(.28,.42)-Room.Lock.Ease(.86,1)),0)-Hinge)*Leaf);
     }
 
-    void End()
+    static void ResetPlot(FRoom& State)
     {
-        for (const auto& Old : Room.Replaced)
+        for (const auto& Old : State.Replaced)
             if (Old.Original.IsValid())
             {
                 if (auto* Batch=Cast<UInstancedStaticMeshComponent>(Old.Original.Get()))
                     Batch->UpdateInstanceTransform(Old.Instance,Old.Pose,true,true,true);
                 else Old.Original->SetVisibility(true);
             }
-        if (Room.Safe.IsValid() && Room.Lock.Phase>0) Room.Safe->SetVisibility(true);
-        if (Room.Actor.IsValid()) Room.Actor->Destroy();
-        Room=FRoom{};
+        if (State.Safe.IsValid() && State.Lock.Phase>0) State.Safe->SetVisibility(true);
+        if (State.Actor.IsValid()) State.Actor->Destroy();
+        State=FRoom{};
     }
 
-    void Begin(UWorld* World)
+    void RemovePlot(int32 Plot)
     {
-        End();
-        if (!World || World->GetNetMode()!=NM_Standalone || PryorsNeighbourhood::Vacant(PryorsNeighbourhood::ResidentIndex())) return;
-        Room.Choice=PryorsNeighbourhood::ResidenceChoice();
-        if (!FMath::IsWithin(Room.Choice,0,int32(UE_ARRAY_COUNT(Homes)))) return;
-        const auto& Site=Homes[Room.Choice];
+        if (auto* State=Neighbours.Find(Plot)) ResetPlot(*State);
+        Neighbours.Remove(Plot);
+    }
+
+    void End()
+    {
+        for (auto& Pair : Neighbours) ResetPlot(Pair.Value);
+        Neighbours.Reset();
+        ResetPlot(Room);
+    }
+
+    void InstallPlot(UWorld* World,int32 Plot,int32 Choice,const FTransform& Frame,bool Resident)
+    {
+        if (!World || World->GetNetMode()!=NM_Standalone) return;
+        auto& State=Resident ? Room : Neighbours.FindOrAdd(Plot);
+        ResetPlot(State);
+        State.Choice=Choice;
+        if (!FMath::IsWithin(Choice,0,int32(UE_ARRAY_COUNT(Homes)))) return;
+        const auto& Site=Homes[State.Choice];
         AActor* Owner=World->SpawnActor<AActor>();
         if (!Owner) return;
-        Room.Actor=Owner;
+        State.Actor=Owner;
         auto* Root=NewObject<USceneComponent>(Owner);
         Owner->SetRootComponent(Root);
+        Owner->Tags.Add(TEXT("HomeFurnishings"));
+        Root->SetWorldTransform(Frame);
         Root->RegisterComponent();
-        DressRooms(*Owner,Room.Choice);
+        DressRooms(State,*Owner,State.Choice);
         const FTransform BoardAt(FRotator(0,Site.Yaw,0),Site.Board),JarAt(FRotator(0,Site.Facing,0),Site.Jar);
-        Room.Board=Part(*Owner,TEXT("HomeSecrets/SM_HomeMissionBoard_Board"),BoardAt,true);
-        Room.Cover=Part(*Owner,TEXT("HomeSecrets/SM_HomeMissionBoard_Cover"),BoardAt);
-        Room.Pleat=Part(*Owner,TEXT("HomeSecrets/SM_HomeMissionBoard_Pleat"),BoardAt);
-        Room.Jar=Part(*Owner,TEXT("HomeSecrets/SM_HomePantryJar_Jar"),JarAt,true);
-        Room.Lid=Part(*Owner,TEXT("HomeSecrets/SM_HomePantryJar_Lid"),JarAt,true);
-        if (!Room.Board.IsValid() || !Room.Cover.IsValid() || !Room.Pleat.IsValid() || !Room.Jar.IsValid() || !Room.Lid.IsValid())
+        State.Board=Part(*Owner,TEXT("HomeSecrets/SM_HomeMissionBoard_Board"),BoardAt,true);
+        State.Cover=Part(*Owner,TEXT("HomeSecrets/SM_HomeMissionBoard_Cover"),BoardAt);
+        State.Pleat=Part(*Owner,TEXT("HomeSecrets/SM_HomeMissionBoard_Pleat"),BoardAt);
+        State.Jar=Part(*Owner,TEXT("HomeSecrets/SM_HomePantryJar_Jar"),JarAt,true);
+        State.Lid=Part(*Owner,TEXT("HomeSecrets/SM_HomePantryJar_Lid"),JarAt,true);
+        if (!State.Board.IsValid() || !State.Cover.IsValid() || !State.Pleat.IsValid() || !State.Jar.IsValid() || !State.Lid.IsValid())
         {
             UE_LOG(LogTemp,Error,TEXT("HOME_SECRETS missing residence mesh"));
-            End();
+            ResetPlot(State);
             return;
         }
-        Fold();
-        Unscrew();
+        Fold(State);
+        Unscrew(State);
+        // Only the resident safe connects to the private account.
+        if (!Resident) return;
         const FVector At=PryorsNeighbourhood::Safe()-FVector(10,0,30);
-        for (TActorIterator<AActor> It(World);It && !Room.Safe.IsValid();++It)
+        for (TActorIterator<AActor> It(World);It && !State.Safe.IsValid();++It)
         {
             if (!It->ActorHasTag(TEXT("Neighbourhood"))) continue;
             TInlineComponentArray<UStaticMeshComponent*> Pieces(*It);
             for (auto* P : Pieces)
                 if (P->GetComponentLocation().Equals(At,1.) && P->GetStaticMesh() && P->GetStaticMesh()->GetFName()==TEXT("SM_SmallSafe"))
                 {
-                    Room.Safe=P;
+                    State.Safe=P;
                     break;
                 }
         }
-        if (Room.Safe.IsValid())
+        if (State.Safe.IsValid())
         {
             const auto Add=[&](const TCHAR* Name)
             {
-                auto* Mesh=Part(*Owner,Name,Room.Safe->GetComponentTransform());
+                auto* Mesh=Part(*Owner,Name,State.Safe->GetComponentTransform());
                 if (Mesh) Mesh->SetVisibility(false);
                 return Mesh;
             };
-            Room.Body=Add(TEXT("SM_SmallSafe_Body"));
-            Room.Door=Add(TEXT("SM_SmallSafe_Door"));
-            Room.Dial=Add(TEXT("SM_SmallSafe_Dial"));
-            Room.Lever=Add(TEXT("SM_SmallSafe_Lever"));
-            Room.Bolts=Add(TEXT("SM_SmallSafe_Bolts"));
+            State.Body=Add(TEXT("SM_SmallSafe_Body"));
+            State.Door=Add(TEXT("SM_SmallSafe_Door"));
+            State.Dial=Add(TEXT("SM_SmallSafe_Dial"));
+            State.Lever=Add(TEXT("SM_SmallSafe_Lever"));
+            State.Bolts=Add(TEXT("SM_SmallSafe_Bolts"));
         }
-        UE_LOG(LogTemp,Display,TEXT("HOME_SECRETS house=%d safe=%d"),Room.Choice,Room.Safe.IsValid());
+        UE_LOG(LogTemp,Display,TEXT("HOME_SECRETS house=%d safe=%d"),State.Choice,State.Safe.IsValid());
     }
 
     void Tick(float DeltaSeconds)
     {
         if (!Room.Actor.IsValid()) return;
-        if (Room.Paper.Step(DeltaSeconds,.46f)) Fold();
-        if (Room.Cap.Step(DeltaSeconds,.55f)) Unscrew();
+        if (Room.Paper.Step(DeltaSeconds,.46f)) Fold(Room);
+        if (Room.Cap.Step(DeltaSeconds,.55f)) Unscrew(Room);
         if (!Room.Safe.IsValid() || !Room.Body.IsValid() || !Room.Door.IsValid() || !Room.Dial.IsValid() || !Room.Lever.IsValid() || !Room.Bolts.IsValid()) return;
         auto* World=Room.Actor->GetWorld();
         auto* Mode=World->GetAuthGameMode<APryorsHomeMode>();

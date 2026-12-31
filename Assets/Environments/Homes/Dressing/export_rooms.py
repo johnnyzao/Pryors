@@ -58,13 +58,22 @@ for groupname,os in parts.items():
  for p,k in zip(mesh.polygons,M):p.material_index=k
  raw=bpy.data.objects.new(groupname,mesh);S.collection.objects.link(raw)
  rule=dict(collision=[dict(centre_cm=list(t[:3]),size_cm=list(t[3:])) for t in boxes.get(groupname,[])])
+ if groupname=='Mat':rule.update(asset_name='SM_HomeSet_EntryMat',lod_screen=[1.,.72,.19])
  spec['meshes']['_'+groupname]=rule
  for lod,limit in enumerate((4600,1850,640)):
   if groupname in ['Roll','Brush','Mat','Shirt','Floor','Drawer']:limit=(650,310,140)[lod]
   ratio=min(1.,limit/max(1,sum(len(f)-2 for f in F)),[1,.53,.27][lod])
+  if groupname=='Mat':
+   # Decimation collapses narrow ribs into the mat. Keep complete pieces at each distance.
+   ratio=1.
   mod=raw.modifiers.new('Reduce','DECIMATE');mod.ratio=ratio;mod.use_collapse_triangulate=True
   dg.update();m=bpy.data.meshes.new_from_object(raw.evaluated_get(dg));raw.modifiers.remove(mod)
   bm=bmesh.new();bm.from_mesh(m);bmesh.ops.triangulate(bm,faces=list(bm.faces))
+  if groupname=='Mat' and lod:
+   # The two side bands outlast the 7 mm ribs. At long range only the base remains.
+   drop=[v for v in bm.verts if .0201<v.co.z<.0202 or .0236<v.co.z<.0237]
+   if lod==2:drop.extend(v for v in bm.verts if .02075<v.co.z<.02085 or v.co.z>.0245)
+   bmesh.ops.delete(bm,geom=drop,context='VERTS')
   bmesh.ops.delete(bm,geom=[f for f in bm.faces if f.calc_area()<1.e-9],context='FACES')
   bm.to_mesh(m);bm.free();m.update()
   uv=m.uv_layers.new()

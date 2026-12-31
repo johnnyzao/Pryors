@@ -2,6 +2,8 @@
 #include "PryorsSceneryDetail.h"
 #include "PryorsNeighbourhoodLand.h"
 #include "PryorsHomeRooms.h"
+#include "PryorsHomeKitchen.h"
+#include "PryorsHomeSecrets.h"
 #include "PryorsNeighbourhoodSpots.h"
 
 #include "Components/BoxComponent.h"
@@ -1469,7 +1471,18 @@ namespace PryorsNeighbourhoodPlan::Built
         if (bMeshes)
         {
             HouseMeshes(Site,*H.Data);
-            if (!bOwn && H.Data==&FirstData) HousePut(Site,FirstData,"DoorInner",-6.625,-5.85,.025,90,Shade,50);
+            if ((!bOwn || bRaided) && H.Data==&FirstData)
+            {
+                // Same bathroom leaf as the resident's, held open for a raid.
+                const auto& Partition=FirstWalls[std::size(FirstWalls)-1];
+                const auto& Opening=Partition.Holes[0];
+                const FVector Pivot((Partition.X0+Partition.X1)*.5-.02,Opening.At-Opening.Wide*.5,0);
+                const FRotator Turn(0,bRaided ? 92. : 0.,0);
+                const FVector DoorPanelAt=Pivot+Turn.RotateVector(FVector(.02,0,.025));
+                HousePut(Site,FirstData,"DoorInner",DoorPanelAt.X,DoorPanelAt.Y,DoorPanelAt.Z,Turn.Yaw,Shade,50);
+                const FVector Centre=Pivot+Turn.RotateVector(FVector(.04,Opening.Wide*.5,0));
+                Site.Box(Look.Wood,Centre.X,Centre.Y,0,.08,Opening.Wide,Opening.High,Solid|Unseen,0,Turn.Quaternion());
+            }
         }
         else if (bShell) Shell(Site,Kind,Look);
         if (!bOwner) Site.Number(*FString::FromInt(Plot+1),-2.8,H.Deep/2+.17,1.75);
@@ -1580,7 +1593,7 @@ namespace PryorsNeighbourhoodPlan::Built
         if (!bOwn)
         {
             Site.Box(Ink,H.Grate.X,H.Grate.Y,0,1.2,1.2,.08,Paint,80);
-            return;
+            if (!H.Data) return;
         }
         for (const auto& Set : H.Set) for (const auto& F : Set)
             if ((!bMeshes || H.Data==&RanchData || F.Model==SmallSafe) && !PryorsHomeRooms::Covers(RoomKind,F))
@@ -2182,6 +2195,28 @@ namespace PryorsNeighbourhoodPlan::Built
         RaidGate=Actor;
     }
     FNearGrass NearGrass;
+    bool IsResidentPlot(int32 Plot) { return Plot==(Living==Owner ? Plots : Own); }
+
+    int32 PlotKind(int32 Plot)
+    {
+        if (IsResidentPlot(Plot)) return Living;
+        return Plot==Plots ? int32(Owner) : int32(Drawn[Plot]);
+    }
+
+    // Use the actual house on this plot, including the fourth and brick variants.
+    void FurnishPlot(UWorld& World,int32 Plot)
+    {
+        if (PryorsNeighbourhood::Vacant(Plot)) return;
+        const bool Resident=IsResidentPlot(Plot);
+        const int32 Kind=PlotKind(Plot);
+        const auto* Data=Home[Kind].Data;
+        if (!Data) return;
+        const int32 Choice=Data==&FourthData ? FourthChoice : Data==&BrickData ? BrickChoice : Kind;
+        const FTransform Frame=PryorsNeighbourhood::PlotFrame(Plot);
+        PryorsHomeKitchen::InstallPlot(&World,Plot,Choice,Frame,Resident);
+        PryorsHomeSecrets::InstallPlot(&World,Plot,Choice,Frame,Resident);
+    }
+
     bool OnTrial(int32 Plot)
     {
         for (const auto& Each : PryorsRaidRules::Trials) if (PryorsNeighbourhood::TrialIndex(Each.Plot)==Plot) return true;
@@ -2196,7 +2231,7 @@ namespace PryorsNeighbourhoodPlan::Built
         if (!Actor) return;
         Actor->Tags.Add(FName(*PlotTag(Plot)));
         FSite Site{*Actor};
-        House(Site,Drawn[Plot],Plot,bRaided,bRaided);
+        House(Site,PlotKind(Plot),Plot,bRaided,bRaided);
         PryorsSceneryDetail::Register(*Actor);
         UE_LOG(LogTemp,Display,TEXT("PRYORS_NEIGHBOURHOOD trial=%d raided=%d pieces=%d"),Plot,bRaided,Site.Pieces);
     }
@@ -2309,6 +2344,12 @@ void UPryorsMeadowComponent::GetMeshId(FString& OutMeshId)
     OutMeshId=TEXT("PryorsMeadow_")+LexToString(Hash.Finalize());
 }
 
+void PryorsNeighbourhood::FurnishStreet(UWorld& World)
+{
+    using namespace PryorsNeighbourhoodPlan;
+    for (int32 Plot=0;Plot<=Plots;++Plot) Built::FurnishPlot(World,Plot);
+}
+
 void PryorsNeighbourhood::Build(UWorld& World)
 {
     const int32 Choice=ResidenceChoice();
@@ -2335,9 +2376,9 @@ void PryorsNeighbourhood::Build(UWorld& World)
     const bool bOwner=Living==Owner;
     for (int32 I=0;I<Plots;++I)
     {
-        const bool bOwn=!bOwner && I==Own;
+        const bool bOwn=IsResidentPlot(I);
         if (!bOwn && OnTrial(I)) TrialPlot(World,I,false);
-        else House(Site,bOwn ? Living : int32(Drawn[I]),I,bOwn);
+        else House(Site,PlotKind(I),I,bOwn);
     }
     House(Site,Owner,Plots,bOwner);
     PryorsSceneryDetail::Register(*Actor);
@@ -2527,8 +2568,9 @@ void PryorsNeighbourhood::ShowDevices(UWorld& World)
 FTransform PryorsNeighbourhood::PlotFrame(int32 Plot)
 {
     using namespace PryorsNeighbourhoodPlan;
-    const FSpot S=Seen(Built::MyPlot(),PlotAt(Plot));
-    return FTransform(FQuat(FVector::ZAxisVector,S.A),FVector(S.X,S.Y,PlotHigh[Plot]-Built::MyHigh())*100);
+    const FSpot S=Seen(Built::MyPlot(),Plot==Plots ? OwnerAt() : PlotAt(Plot));
+    const double High=Plot==Plots ? EndHigh() : PlotHigh[Plot];
+    return FTransform(FQuat(FVector::ZAxisVector,S.A),FVector(S.X,S.Y,High-Built::MyHigh())*100);
 }
 
 FTransform PryorsNeighbourhood::GateDevice(int32 Kind)
@@ -2543,8 +2585,11 @@ void PryorsNeighbourhood::ShowRaid(UWorld& World,int32 Plot,bool bRaided)
     const bool bNight=IsNight(World);
     Clear(World,TEXT("RaidWork"));
     Clear(World,TEXT("RaidCar"));
+    PryorsHomeSecrets::RemovePlot(Plot);
+    PryorsHomeKitchen::RemovePlot(Plot);
     PracticePlot=bRaided ? Plot : INDEX_NONE;
     TrialPlot(World,Plot,bRaided);
+    FurnishPlot(World,Plot);
     if (bRaided) RaisedGate(World,Plot); else Clear(World,TEXT("RaidGate"));
     if (!bNight) return;
     for (TActorIterator<AActor> It(&World);It;++It) if (It->ActorHasTag(FName(*PlotTag(Plot)))) Dress(**It,true);
@@ -2580,7 +2625,8 @@ void PryorsNeighbourhood::ShowRaidWork(UWorld& World,const PryorsRaidRules::FRai
     {
         Site.Box(Sand,Rack.X,Rack.Y-.07,Rack.Z+.04,.06,.012,.06,Paint,30);
         Site.Box(Sand,Rack.X,Rack.Y-.07,Rack.Z-.05,.018,.012,.09,Paint,30);
-        Site.Box(Sand,Rack.X+.02,Rack.Y-.07,Rack.Z-.05,.03,.012,.014,Paint,30);
+        // The tooth begins at the shaft edge, keeping both faces flush without overlap.
+        Site.Box(Sand,Rack.X+.022,Rack.Y-.07,Rack.Z-.05,.026,.012,.014,Paint,30);
     }
     // Without power the rooms go dark too.
     for (TActorIterator<AActor> It(&World);It;++It)

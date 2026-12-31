@@ -59,6 +59,9 @@ for group,label in [('Interior_SecondProps', 'SecondBay'), ('Joinery_RanchParts'
    handle=[f for f in front if center(f).y<1029.99 and 77<center(f).z<139 and center(f).x<-1360]
    slab=[f for f in front if max(v.co.z for v in f.verts)-min(v.co.z for v in f.verts)>1.55 and max(v.co.x for v in f.verts)-min(v.co.x for v in f.verts)>.5]
    if slab:
+    # The simplified doors have different bounds. Share the same seam at every LOD.
+    low=min(v.co.z for v in verts(slab))
+    span=max(v.co.z for v in verts(slab))-low
     strip=bmesh.ops.duplicate(bm,geom=slab)["geom"]
     uv=bm.loops.layers.uv.active
     if handle and uv:
@@ -67,9 +70,9 @@ for group,label in [('Interior_SecondProps', 'SecondBay'), ('Joinery_RanchParts'
       if isinstance(g,bmesh.types.BMFace):
        for l in g.loops:l[uv].uv=shade+(l[uv].uv-shade)*.0001
     for v in strip:
-     if isinstance(v,bmesh.types.BMVert):v.co.z=1.302+(v.co.z-.139)*(.03/1.672)
-    for v in clone(slab):v.co.z=1.332+(v.co.z-.139)*(.479/1.672)
-    for v in verts(slab):v.co.z=.139+(v.co.z-.139)*(1.163/1.672)
+     if isinstance(v,bmesh.types.BMVert):v.co.z=1.302+(v.co.z-low)*(.03/span)
+    for v in clone(slab):v.co.z=1.332+(v.co.z-low)*(.479/span)
+    for v in verts(slab):v.co.z=.139+(v.co.z-low)*(1.163/span)
    if handle:
     for v in clone(handle):v.co.z=1.38+(v.co.z-.78)*.54
     for v in verts(handle):v.co.z=.695+(v.co.z-.78)*.92

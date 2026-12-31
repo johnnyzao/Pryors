@@ -10,7 +10,7 @@ from pryors_editor import ROOT, launch_game
 import sys
 
 failed = []
-for home in (list(map(int, sys.argv[1:])) or [0]):
+for home in (list(map(int, sys.argv[1:])) or range(6)):
     out = Path(tempfile.mkdtemp(prefix="home-furnishings-", dir=ROOT / "output"))
     print(out, flush=True)
     save = out / "user/Saved/SaveGames/Base-v1.txt"
@@ -35,7 +35,11 @@ for home in (list(map(int, sys.argv[1:])) or [0]):
     report = log.read_text(encoding="utf-8", errors="replace")
     rows = re.findall(r"FURNISHINGS .*", report)
     print("\n".join(rows), flush=True)
-    if (job.returncode or len(rows) != 9 or not rows[-1].endswith("covered=0 errors=0") or
+    checks = re.findall(r"RAID_INTERIOR .*", report)
+    print("\n".join(checks), flush=True)
+    if (len(checks) != 3 or any(not row.endswith("errors=0") for row in checks) or
+            re.search(r"HOME_KITCHEN incomplete|KITCHEN_DRESSING loaded=0|DRESSING missing|HOME_SECRETS missing", report) or
+            job.returncode or len(rows) != 9 or not rows[-1].endswith("covered=0 errors=0") or
             re.search(r"Ensure condition failed|Fatal error", report)):
         failed.append(home)
 if failed:

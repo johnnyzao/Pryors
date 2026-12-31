@@ -26,6 +26,7 @@ namespace PryorsNeighbourhood
     int32 ResidentIndex();
     int32 TrialIndex(int32 Index);
     void Build(UWorld& World);
+    void FurnishStreet(UWorld& World);
     // Draws the security devices of the profile on the own plot, instead of the ones there before.
     void ShowDevices(UWorld& World);
     // The leaves of the outer doors of the own house, one bit for each open one. Share goes from shut to open.

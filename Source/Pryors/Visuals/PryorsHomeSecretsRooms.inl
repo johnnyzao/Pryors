@@ -13,7 +13,7 @@ static const FRoomSet RoomSets[]={
     {{-300,-460,2.7},{-480,-512,174},{-1980,-1661,0},{-150,-1656,77},-90,0,-90}
 };
 // The kitchen has already fitted the active plot. Preserve those cuts and the original collision veils.
-static bool ClearResidentPart(AActor& Owner,FName Name,FVector Pivot,const TCHAR* Copy=nullptr)
+static bool ClearPlotPart(FRoom& State,AActor& Owner,FName Name,FVector Pivot,const TCHAR* Copy=nullptr)
 {
     for (TActorIterator<AActor> It(Owner.GetWorld());It;++It)
     {
@@ -27,8 +27,9 @@ static bool ClearResidentPart(AActor& Owner,FName Name,FVector Pivot,const TCHAR
             {
                 FTransform At=P->GetComponentTransform();
                 if (Batch && !Batch->GetInstanceTransform(J,At,true)) continue;
-                if (!At.GetLocation().Equals(Pivot,.3) || At.GetScale3D().IsNearlyZero()) continue;
-                if (Copy && !Part(Owner,Copy,At)) return false;
+                const FTransform Local=At.GetRelativeTransform(Owner.GetActorTransform());
+                if (!Local.GetLocation().Equals(Pivot,.3) || At.GetScale3D().IsNearlyZero()) continue;
+                if (Copy && !Part(Owner,Copy,Local)) return false;
                 if (Batch)
                 {
                     FTransform Hidden=At;
@@ -36,7 +37,7 @@ static bool ClearResidentPart(AActor& Owner,FName Name,FVector Pivot,const TCHAR
                     if (!Batch->UpdateInstanceTransform(J,Hidden,true,true,true)) return false;
                 }
                 else P->SetVisibility(false);
-                Room.Replaced.Add(FHiddenPart{P,J,At});
+                State.Replaced.Add(FHiddenPart{P,J,At});
                 return true;
             }
         }
@@ -56,7 +57,7 @@ static const FWashPlace WashPlaces[]={
     {4,{-878,-726,-245.5},{-832,-991,-241.5},{-1052,-881,-171}},
     {5,{-1384,-1862,80},{-1236,-1862,88},{-1280,-1657,161}}
 };
-static void DressRooms(AActor& Owner,int32 I)
+static void DressRooms(FRoom& State,AActor& Owner,int32 I)
 {
     const FRoomSet& S=RoomSets[I];
     auto Place=[&](const TCHAR* Asset,FVector At,double Yaw,FVector Size=FVector::OneVector,bool Solid=false)
@@ -70,7 +71,7 @@ static void DressRooms(AActor& Owner,int32 I)
     };
     const FVector Rail(S.Coat.X,S.Coat.Y,I==3 || I==5 ? 0 : 2.5);
     const double Width=I==0 || I==1 || I==4 || I==5 ? .68 : .95;
-    Install(TEXT("Mat"),S.Entrance,0);
+    Install(TEXT("EntryMat"),S.Entrance,0);
     Install(TEXT("Hooks"),Rail,S.WallYaw,FVector(1,Width,1));
     if (I!=1) Install(TEXT("Shoes"),Rail,180+S.WallYaw,FVector(1,Width,1),true);
     for (const auto& W : WashPlaces) if (W.Home==I)
@@ -91,17 +92,23 @@ static void DressRooms(AActor& Owner,int32 I)
     Install(TEXT("Shirt"),S.Head+Forward*145+FVector(0,0,I==3 || I==5 ? 61 : 71),S.BedYaw-180);
     static const FVector Clothing[]={{-362,-795,2.5},{-629,-887,2.5},{-991,-908,2.5},{-2850,-853,2.5},{-2400,-1440,2.5},{-1717,-1625,.2}};
     Install(TEXT("Floor"),Clothing[I],I==0 || I==4 ? 90 : 0,FVector(.79,.66,.85));
+    if (I==0)
+    {
+        // Narrow wall between the shoe rack and bed. Keep the entrance axis free.
+        Place(TEXT("/Homes/SM_LivingLowTable"),{-160,-562,2.5},0,FVector(.82,.88,1),true);
+        Place(TEXT("/Homes/Dressing/SM_HomeDressing_Tube"),{-160,-562,44.5},-90,FVector(.62),true);
+    }
     if (I==1)
     {
         Place(TEXT("/Homes/Dressing/SM_HomeDressing_Tube"),{-1670,-210,47.5},-90,FVector(.82));
-        if (ClearResidentPart(Owner,TEXT("SM_SecondInterior_HouseFurniture"),{0,0,2.5}))
+        if (ClearPlotPart(State,Owner,TEXT("SM_SecondInterior_HouseFurniture"),{0,0,2.5}))
         {
             Install(TEXT("Wardrobe"),{-600,-620,2.5},0,FVector::OneVector,true);
             Install(TEXT("Shoes"),{-927,-565,2.5},0,FVector(1,.86,1),true);
         }
-        const bool Boxes=ClearResidentPart(Owner,TEXT("SM_SecondBay"),{0,0,2.5},TEXT("/Homes/Dressing/SM_ClearSecondBay"));
-        const bool Carton=ClearResidentPart(Owner,TEXT("SM_SecondFurnish_OldRoom"),{0,0,2.5},TEXT("/Homes/Dressing/SM_ClearSecondFurnish_OldRoom"));
-        ClearResidentPart(Owner,TEXT("SM_SecondPaper"),{0,0,2.5},TEXT("/Homes/Dressing/SM_ClearPassage"));
+        const bool Boxes=ClearPlotPart(State,Owner,TEXT("SM_SecondBay"),{0,0,2.5},TEXT("/Homes/Dressing/SM_ClearSecondBay"));
+        const bool Carton=ClearPlotPart(State,Owner,TEXT("SM_SecondFurnish_OldRoom"),{0,0,2.5},TEXT("/Homes/Dressing/SM_ClearSecondFurnish_OldRoom"));
+        ClearPlotPart(State,Owner,TEXT("SM_SecondPaper"),{0,0,2.5},TEXT("/Homes/Dressing/SM_ClearPassage"));
         if (Boxes && Carton) Install(TEXT("Laundry"),{-600,-220,2.5},0,FVector::OneVector,true);
         Install(TEXT("Supplies"),{-421,-597,2.5},0,FVector::OneVector,true);
         Install(TEXT("Freezer"),{-840,-600,2.5},0,FVector::OneVector,true);
@@ -112,39 +119,51 @@ static void DressRooms(AActor& Owner,int32 I)
     {
         Place(TEXT("/Homes/SM_LivingLowTable"),{-1650,-989,2.5},45,FVector::OneVector,true);
         Place(TEXT("/Homes/Dressing/SM_HomeDressing_Tube"),{-1650,-989,44.5},-45,FVector(.82));
-        if (ClearResidentPart(Owner,TEXT("SM_ThirdWear_HouseFurniture"),{0,152,2.5}))
+        if (ClearPlotPart(State,Owner,TEXT("SM_ThirdWear_HouseFurniture"),{0,152,2.5}))
             Install(TEXT("Wardrobe"),{-1255,-1228,2.5},180,FVector(.91,1,1),true);
     }
     if (I==3)
     {
-        if (ClearResidentPart(Owner,TEXT("SM_Wardrobe"),{-2475,-1176,0}))
+        if (ClearPlotPart(State,Owner,TEXT("SM_Wardrobe"),{-2475,-1176,0}))
             Install(TEXT("Wardrobe"),{-2475,-1207,0},180,FVector(1.22,1,1),true);
-        if (ClearResidentPart(Owner,TEXT("SM_Bench"),{-2247.5,-1631,0}))
+        if (ClearPlotPart(State,Owner,TEXT("SM_Bench"),{-2247.5,-1631,0}))
             Place(TEXT("/Homes/Dressing/SM_HomeWashroom"),{-2247.5,-1666,0},0);
-        Place(TEXT("/Homes/Dressing/SM_HomeDressing_Mirror"),{-2355,-1280,115},90,FVector(1,.5,1));
-        Place(TEXT("/Homes/Dressing/SM_HomeDressing_Shards"),{-2355,-1208,.1},5);
         Place(TEXT("/Homes/Dressing/SM_HomePatina_Enamel"),{-2477,-1578,52.18},0,FVector(.87,.86,.012));
         Place(TEXT("/Homes/Dressing/SM_HomeDressing_Throw"),{-2790,-1613.5,0},0,FVector(.9,.53,.85));
     }
-    if (I==4 && ClearResidentPart(Owner,TEXT("SM_FourthHouse_HomeBedroom"),{0,2128,2.5}))
+    if (I==4 && ClearPlotPart(State,Owner,TEXT("SM_FourthHouse_HomeBedroom"),{0,2128,2.5}))
     {
         for (double Y : {-1338.,-1178.}) Install(TEXT("Wardrobe"),{-2003,Y,2.5},-90,FVector(1.03,.96,.96),true);
     }
     if (I==5)
     {
-        if (ClearResidentPart(Owner,TEXT("SM_BrickSplit"),{0,0,0},TEXT("/Homes/Dressing/SM_ClearBrickSplit")))
+        if (ClearPlotPart(State,Owner,TEXT("SM_BrickSplit"),{0,0,0},TEXT("/Homes/Dressing/SM_ClearBrickSplit")))
             Install(TEXT("Wardrobe"),{-1460,-1401,0},-90,FVector(.91,1,1),true);
-        Place(TEXT("/Homes/Dressing/SM_HomeDressing_Mirror"),{-1260,-1871,125},90);
-        Place(TEXT("/Homes/Dressing/SM_HomeDressing_Shards"),{-1260,-1800,.2},-5);
         Place(TEXT("/Homes/Dressing/SM_HomePatina_Enamel"),{-1125,-1621,0},180);
     }
-    if (I==0 || I==1)
+    // Pick solid wall sections beside the basins. The third house has a window
+    // above the sink, so the mirror hangs on the return instead.
+    struct FMirror { int32 Home; FVector Back,Glass; double Yaw,Width; };
+    static const FMirror Mirrors[]={
+        {0,{-817.5,-330,122.5},{-817.5,-401,2.5},-90,1},
+        {1,{-1177.5,-840,122.5},{-1177.5,-911,2.5},-90,1},
+        {2,{-1020,-163,115},{-961,-155,2.5},0,.86},
+        {2,{-460,-546,-212},{-537,-545,-327.5},180,.8},
+        {3,{-2355,-1280,115},{-2355,-1208,.1},90,.5},
+        {4,{-1660,-1457,114},{-1732,-1460,2.5},180,.83},
+        {4,{-1980,-1152,117},{-1901,-1150,2.5},0,.88},
+        {4,{-820,-971,-213},{-897,-971,-327.5},180,.8},
+        {5,{-1260,-1871,125},{-1260,-1800,.2},90,1}
+    };
+    for (const auto& M : Mirrors) if (M.Home==I)
     {
-        const FVector Back=I==0 ? FVector(-817.5,-330,122.5) : FVector(-1177.5,-840,122.5);
-        Place(TEXT("/Homes/Dressing/SM_HomeDressing_Mirror"),Back,-90);
-        Place(TEXT("/Homes/Dressing/SM_HomeDressing_Shards"),Back+FVector(0,-71,-120),-6);
+        Place(TEXT("/Homes/Dressing/SM_HomeDressing_Mirror"),M.Back,M.Yaw,FVector(1,M.Width,1));
+        Place(TEXT("/Homes/Dressing/SM_HomeDressing_Shards"),M.Glass,M.Yaw+90);
     }
-    UE_LOG(LogTemp,Display,TEXT("DRESSING installed house=%d swaps=%d"),I,Room.Replaced.Num());
+    // The shallow tubs share a 14 cm flat bottom above the 2.5 cm floor.
+    if (I==2) Place(TEXT("/Homes/Dressing/SM_HomePatina_Enamel"),{-982.5,-333,16.56},0,FVector(.63,.68,.009));
+    if (I==4) Place(TEXT("/Homes/Dressing/SM_HomePatina_Enamel"),{-1892,-1321.6,16.56},90,FVector(.63,.68,.009));
+    UE_LOG(LogTemp,Display,TEXT("DRESSING installed house=%d swaps=%d"),I,State.Replaced.Num());
 }
 #if WITH_EDITOR
 struct FDressingView { const TCHAR* Name; FVector Eye,Target; };

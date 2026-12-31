@@ -3,7 +3,8 @@ import re
 from pathlib import Path
 src=Path('Source/Pryors/Visuals')
 def placements(name):
-    lines=(src/f'PryorsHome{name}.cpp').read_text().splitlines()
+    array = "FLayout Layouts[]" if name == "Kitchen" else "FPlacement Homes[]"
+    lines=(src/f'PryorsHome{name}.cpp').read_text().split(array)[1].split('};')[0].splitlines()
     matches=[re.match(r'\s*\{\{[^}]+\},[-.0-9]+,\{([-.\d]+),([-.\d]+),([-.\d]+)\},([-.\d]+)',line) for line in lines]
     return [tuple(map(float,m.groups())) for m in matches if m]
 def check():

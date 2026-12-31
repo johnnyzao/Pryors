@@ -114,11 +114,11 @@ def piece(HERE):
                   mesh_type_to_import=u.FBXImportType.FBXIT_STATIC_MESH, import_materials=False, import_textures=False, import_animations=False)
         put(opt.static_mesh_import_data, combine_meshes=True, auto_generate_collision=False, generate_lightmap_u_vs=False,
             build_nanite=False, normal_import_method=u.FBXNormalImportMethod.FBXNIM_IMPORT_NORMALS)
-        mesh = load(DEST, HERE / f'fbx/{name}_L0.fbx', name, opt)
+        mesh = load(DEST, HERE / f'fbx/{name}_L0.fbx', rule.get('asset_name', name), opt)
         for i in (1, 2): assert sm.import_lod(mesh, i, str(HERE / f'fbx/{name}_L{i}.fbx')) == i
         assert len(mesh.get_editor_property('static_materials')) == 1
         mesh.set_material(0, pane(DEST, rule['glass']) if 'glass' in rule else glow(DEST, S['family'], rule['glow']) if 'glow' in rule else material(DEST, rule['family'], HERE / S.get('sheet', '.')) if 'family' in rule else shared)
-        assert sm.set_lod_screen_sizes(mesh, S.get('lod_screen', [1., .3, .12])) and sm.get_lod_count(mesh) == 3
+        assert sm.set_lod_screen_sizes(mesh, rule.get('lod_screen', S.get('lod_screen', [1., .3, .12]))) and sm.get_lod_count(mesh) == 3
         boxes = [put(u.KBoxElem(), center=u.Vector(*b['centre_cm']), x=b['size_cm'][0], y=b['size_cm'][1], z=b['size_cm'][2], rotation=u.Rotator(0, 0, b.get('yaw', 0)))
                  for b in rule['collision']]
         body = mesh.get_editor_property('body_setup')

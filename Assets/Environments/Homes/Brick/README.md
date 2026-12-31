@@ -19,7 +19,7 @@ From the Pryors root, run:
 python Assets/Environments/Homes/Brick/generate_fhome.py
 ```
 
-The generated C++ initializer is `output/house-rescue-brick/BrickHome.inc`. It contains the walls and openings, rooms, roof, concrete routes, workshop, garage equipment, security data, interactive set and 470 static collision boxes. Exterior boundary transitions split the shared garage wall so internal door openings retain `Out=0`. The gate start uses `Deep/2+10 m`.
+The generated C++ initializer is `output/house-rescue-brick/BrickHome.inc`. It contains the walls and openings, rooms, roof, concrete routes, workshop, garage equipment, security data, interactive set and 328 static collision boxes. The plan already uses metres. Exclude door and garage frame envelopes so they cannot seal the opening. The wall segments provide jamb and window collision. Exterior boundary transitions split the shared garage wall so internal door openings retain `Out=0`. The gate start uses `Deep/2+10 m`.
 
 The `BrickWalls` table in `Source/Pryors/Visuals/PryorsNeighbourhoodBrick.inl` was corrected by hand after generation. Keep that table and copy everything else from the generated file.
 

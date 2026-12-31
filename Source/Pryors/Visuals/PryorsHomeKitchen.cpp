@@ -58,12 +58,13 @@ namespace PryorsHomeKitchen
         int32 Choice=0;
     };
     static FKitchen Kitchen;
-    static UStaticMeshComponent* Part(const TCHAR* Name,const FTransform& Pose,bool Solid=true)
+    static TMap<int32,FKitchen> Neighbours;
+    static UStaticMeshComponent* Part(FKitchen& State,const TCHAR* Name,const FTransform& Pose,bool Solid=true)
     {
         auto* Mesh=LoadObject<UStaticMesh>(nullptr,*(FString(TEXT("/Game/Pryors/Environments/Homes/Kitchen/SM_"))+Name));
         if (!Mesh) return nullptr;
-        auto* Piece=NewObject<UStaticMeshComponent>(Kitchen.Owner.Get());
-        Piece->SetupAttachment(Kitchen.Owner->GetRootComponent());
+        auto* Piece=NewObject<UStaticMeshComponent>(State.Owner.Get());
+        Piece->SetupAttachment(State.Owner->GetRootComponent());
         Piece->SetMobility(EComponentMobility::Movable);
         Piece->SetStaticMesh(Mesh);
         Piece->SetRelativeTransform(Pose);
@@ -75,10 +76,11 @@ namespace PryorsHomeKitchen
     }
 
     // Only the active instance loses its baked hob. Other plots keep the original group.
-    static bool FitBay(UWorld& World,const FLayout& Plan)
+    static bool FitBay(FKitchen& State,UWorld& World,const FLayout& Plan)
     {
-        int32 Needed=Kitchen.Choice==1 ? 9 : Kitchen.Choice==2 ? 6 : Plan.Group ? 1 : 0;
+        int32 Needed=State.Choice==1 ? 9 : State.Choice==2 ? 6 : Plan.Group ? 1 : 0;
         int32 WallParts=0;
+        const FTransform Frame=State.Owner->GetActorTransform();
         for (TActorIterator<AActor> It(&World);It;++It)
         {
             if (!It->ActorHasTag(TEXT("Neighbourhood"))) continue;
@@ -88,7 +90,7 @@ namespace PryorsHomeKitchen
                 if (!Group->GetStaticMesh()) continue;
                 const FName Key=Group->GetStaticMesh()->GetFName();
                 const TCHAR* Replacement=Plan.Group && Key==FName(Plan.Group) ? Plan.Bay : nullptr;
-                if (Kitchen.Choice==1)
+                if (State.Choice==1)
                 {
                     if (Key==TEXT("SM_SecondInterior_OldLitter")) Replacement=TEXT("SecondPaper");
                     if (Key==TEXT("SM_SecondJoinery_RanchParts")) Replacement=TEXT("SecondTrim");
@@ -98,7 +100,7 @@ namespace PryorsHomeKitchen
                     if (Key==TEXT("SM_SecondHouse_SecondSiding")) Replacement=TEXT("SecondOutside");
                     if (Key==TEXT("SM_SecondInterior_SteelProps")) Replacement=TEXT("SecondFridge");
                 }
-                if (Kitchen.Choice==2)
+                if (State.Choice==2)
                 {
                     if (Key==TEXT("SM_Third_SteelProps")) Replacement=TEXT("ThirdFridge");
                     if (Key==TEXT("SM_ThirdWear_OldMarks")) Replacement=TEXT("ThirdPatina");
@@ -110,21 +112,21 @@ namespace PryorsHomeKitchen
                 {
                     FTransform At;
                     if (!Group->GetInstanceTransform(I,At,true)) continue;
-                    const FVector P=At.GetLocation();
-                    FTransform Next=At;
+                    FTransform Next=At.GetRelativeTransform(Frame);
+                    const FVector P=Next.GetLocation();
                     if (Room && P.Equals(Plan.GroupOrigin,.15))
                     {
-                        if (!Part(Replacement,At,false)) return false;
+                        if (!Part(State,Replacement,Next,false)) return false;
                         --Needed;
                         Next.SetScale3D(FVector::ZeroVector);
                     }
-                    else if (!Room && Kitchen.Choice==1 && P.Equals(FVector(-1580,-1069,48.5),.15))
+                    else if (!Room && State.Choice==1 && P.Equals(FVector(-1580,-1069,48.5),.15))
                     {
                         Next.SetLocation(FVector(-1730,-1069,46.25));
                         Next.SetScale3D(FVector(3.32,.62,.925));
                         // Separate return on the far side of the range. Leave the oven sweep free.
-                        auto* ReturnBox=NewObject<UBoxComponent>(Kitchen.Owner.Get());
-                        ReturnBox->SetupAttachment(Kitchen.Owner->GetRootComponent());
+                        auto* ReturnBox=NewObject<UBoxComponent>(State.Owner.Get());
+                        ReturnBox->SetupAttachment(State.Owner->GetRootComponent());
                         ReturnBox->SetRelativeLocation(FVector(-1461.5,-1069,46.25));
                         ReturnBox->SetBoxExtent(FVector(42.5,31,46.25));
                         ReturnBox->SetCollisionProfileName(TEXT("BlockAllDynamic"));
@@ -133,7 +135,7 @@ namespace PryorsHomeKitchen
                         ReturnBox->RegisterComponent();
                         --Needed;
                     }
-                    else if (!Room && Kitchen.Choice==1 && FMath::IsNearlyEqual(P.Y,-1110.,.15) &&
+                    else if (!Room && State.Choice==1 && FMath::IsNearlyEqual(P.Y,-1110.,.15) &&
                         FMath::IsNearlyEqual(P.X,-1580.,.15) && FMath::IsNearlyEqual(At.GetScale3D().X,1.8,.001))
                     {
                         // Sill, pane and lintel share the same opening, including the thin glass blocker.
@@ -141,60 +143,60 @@ namespace PryorsHomeKitchen
                         Next.SetScale3D(FVector(.88,At.GetScale3D().Y,At.GetScale3D().Z));
                         ++WallParts;
                     }
-                    else if (!Room && Kitchen.Choice==1 && P.Equals(FVector(-1365,-1110,150),.15))
+                    else if (!Room && State.Choice==1 && P.Equals(FVector(-1365,-1110,150),.15))
                     {
                         Next.SetLocation(FVector(-1411,-1110,150));
                         Next.SetScale3D(FVector(3.42,.2,3));
                         ++WallParts;
                     }
-                    else if (!Room && Kitchen.Choice==3 && P.Equals(FVector(-1480,-1633.5,92.75),.1))
+                    else if (!Room && State.Choice==3 && P.Equals(FVector(-1480,-1633.5,92.75),.1))
                         Next.SetScale3D(FVector::ZeroVector);
-                    else if (!Room && Kitchen.Choice==0 && P.Equals(FVector(-524,-362.9,58.6),.15))
+                    else if (!Room && State.Choice==0 && P.Equals(FVector(-524,-362.9,58.6),.15))
                     {
                         Next.SetLocation(FVector(-557.5,-362.9,46.25));
                         Next.SetScale3D(FVector(1.95,.658,.925));
                     }
-                    else if (!Room && Kitchen.Choice==2 && P.Equals(FVector(-1985,-183,87.5),.1))
+                    else if (!Room && State.Choice==2 && P.Equals(FVector(-1985,-183,87.5),.1))
                     {
                         Next.SetLocation(FVector(-1985,-502,95));
                         Next.SetScale3D(FVector(.70,.70,1.85));
                         --Needed;
                     }
-                    else if (!Room && Kitchen.Choice==2 && P.Equals(FVector(-1937.5,-100.5,45),.1))
+                    else if (!Room && State.Choice==2 && P.Equals(FVector(-1937.5,-100.5,45),.1))
                     {
                         Next.SetScale3D(FVector::ZeroVector);
                         --Needed;
                     }
-                    else if (!Room && Kitchen.Choice==4 && P.Equals(FVector(-1368,-488,44),.1))
+                    else if (!Room && State.Choice==4 && P.Equals(FVector(-1368,-488,44),.1))
                         Next.SetScale3D(FVector::ZeroVector);
                     else continue;
-                    if (!Group->UpdateInstanceTransform(I,Next,true,true,true)) return false;
-                    Kitchen.Changes.Add(FChange{Group,I,At});
+                    if (!Group->UpdateInstanceTransform(I,Next*Frame,true,true,true)) return false;
+                    State.Changes.Add(FChange{Group,I,At});
                 }
             }
         }
-        if (Kitchen.Choice==1)
+        if (State.Choice==1)
             UE_LOG(LogTemp,Display,TEXT("KITCHEN_WINDOW pieces=%d remaining=%d"),WallParts,Needed);
         return Needed==0;
     }
 
-    void End()
+    static void ResetPlot(FKitchen& State)
     {
-        for (const FChange& Change : Kitchen.Changes)
+        for (const FChange& Change : State.Changes)
             if (Change.Batch.IsValid()) Change.Batch->UpdateInstanceTransform(Change.Index,Change.Before,true,true,true);
-        if (Kitchen.Owner.IsValid()) Kitchen.Owner->Destroy();
-        Kitchen=FKitchen{};
+        if (State.Owner.IsValid()) State.Owner->Destroy();
+        State=FKitchen{};
     }
 
-    static void Pose(int32 Index)
+    static void Pose(FKitchen& State,int32 Index)
     {
-        auto& Unit=Kitchen.Units[Index];
+        auto& Unit=State.Units[Index];
         const double T=FMath::SmoothStep(0.,1.,double(Unit.Phase));
         const auto& Body=Unit.Body->GetComponentTransform();
         if (Index==2)
         {
-            Kitchen.Light->SetIntensity(float(420*T));
-            Kitchen.Light->SetVisibility(T>0);
+            State.Light->SetIntensity(float(420*T));
+            State.Light->SetVisibility(T>0);
             return;
         }
         const FRotator Rotation=Index==0 ? FRotator(-88*T,0,0) : FRotator(0,-96*T,0);
@@ -205,48 +207,77 @@ namespace PryorsHomeKitchen
         Unit.Door->SetCollisionResponseToChannel(ECC_Camera,T==0 ? ECR_Block : ECR_Ignore);
     }
 
-    void Begin(UWorld* World)
+    void RemovePlot(int32 Plot)
     {
-        End();
+        if (auto* State=Neighbours.Find(Plot)) ResetPlot(*State);
+        Neighbours.Remove(Plot);
+    }
+
+    void End()
+    {
+        for (auto& Pair : Neighbours) ResetPlot(Pair.Value);
+        Neighbours.Reset();
+        ResetPlot(Kitchen);
+    }
+
+    void InstallPlot(UWorld* World,int32 Plot,int32 Choice,const FTransform& Frame,bool Resident)
+    {
         if (!World || World->GetNetMode()!=NM_Standalone) return;
-        Kitchen.Choice=PryorsNeighbourhood::ResidenceChoice();
-        if (!PryorsNeighbourhoodPlan::Home[PryorsNeighbourhood::Chosen()].Data ||
-            !FMath::IsWithin(Kitchen.Choice,0,int32(UE_ARRAY_COUNT(Layouts)))) return;
-        const auto& Plan=Layouts[Kitchen.Choice];
+        auto& State=Resident ? Kitchen : Neighbours.FindOrAdd(Plot);
+        ResetPlot(State);
+        State.Choice=Choice;
+        if (!FMath::IsWithin(Choice,0,int32(UE_ARRAY_COUNT(Layouts)))) return;
+        const auto& Plan=Layouts[State.Choice];
         auto* Actor=World->SpawnActor<AActor>();
         if (!Actor) return;
-        Kitchen.Owner=Actor;
+        State.Owner=Actor;
         auto* Root=NewObject<USceneComponent>(Actor);
         Actor->SetRootComponent(Root);
+        Actor->Tags.Add(TEXT("HomeFurnishings"));
+        Root->SetWorldTransform(Frame);
         Root->RegisterComponent();
         const FTransform Stove(FRotator(0,Plan.Facing,0),Plan.Stove);
         const FTransform Counter(FRotator(0,Plan.CounterFacing,0),Plan.Counter);
         const FTransform Hood(FRotator(0,Plan.Facing,0),Plan.Stove+FVector(0,0,171.5));
-        auto& Units=Kitchen.Units;
-        Units[0].Body=Part(TEXT("HomeCooker_Body"),Stove);
-        Units[0].Door=Part(TEXT("HomeCooker_Door"),Stove);
-        Units[1].Body=Part(TEXT("HomeMicrowave_Body"),Counter);
-        Units[1].Door=Part(TEXT("HomeMicrowave_Door"),Counter);
-        Units[2].Body=Part(TEXT("HomeExtractor"),Hood);
+        auto& Units=State.Units;
+        Units[0].Body=Part(State,TEXT("HomeCooker_Body"),Stove);
+        Units[0].Door=Part(State,TEXT("HomeCooker_Door"),Stove);
+        Units[1].Body=Part(State,TEXT("HomeMicrowave_Body"),Counter);
+        Units[1].Door=Part(State,TEXT("HomeMicrowave_Door"),Counter);
+        Units[2].Body=Part(State,TEXT("HomeExtractor"),Hood);
         if (!Units[0].Body.IsValid() || !Units[0].Door.IsValid() || !Units[1].Body.IsValid() ||
-            !Units[1].Door.IsValid() || !Units[2].Body.IsValid() || !FitBay(*World,Plan))
+            !Units[1].Door.IsValid() || !Units[2].Body.IsValid() || !FitBay(State,*World,Plan))
         {
-            UE_LOG(LogTemp,Warning,TEXT("HOME_KITCHEN incomplete layout=%d"),Kitchen.Choice);
-            End();
+            UE_LOG(LogTemp,Warning,TEXT("HOME_KITCHEN incomplete layout=%d"),State.Choice);
+            ResetPlot(State);
             return;
         }
-        if (Kitchen.Choice==1)
+        // Centimetres from the same plot origin as the cooker. The starter has
+        // no dining table and the brick kitchen already has pizza and bottles.
+        struct FSupper { FVector Meter; double Yaw; FVector Table; double Scale; };
+        static const FSupper Meals[]={
+            {{-650.95,-393,149},90,{},0},
+            {{-1320,-584.05,153},0,{-1630,-837.5,78.5},1},
+            {{-1548,-72.05,150},0,{-1735,-458,78.5},1},
+            {{-1020,-1235.05,154},0,{-1015,-1401,76},.9},
+            {{-1020,-827.95,152},180,{-1145,-637,78.5},1},
+            {{224.05,-1420,151},90,{},0}
+        };
+        static_assert(UE_ARRAY_COUNT(Meals)==UE_ARRAY_COUNT(Layouts));
+        const auto& Meal=Meals[Choice];
+        const FTransform Meter(FRotator(0,Meal.Yaw,0),Meal.Meter);
+        const FTransform Pot=FTransform(FVector(43,14,90))*Stove;
+        bool bDressed=Part(State,TEXT("HomeSupper_Meter"),Meter,false)!=nullptr;
+        bDressed&=Part(State,TEXT("HomeSupper_Pan"),Pot,false)!=nullptr;
+        if (Meal.Scale>0)
         {
-            // The newspaper now lies beside the microwave. Small dressing never steals a focus ray.
-            const FTransform Table(FVector(-1630,-837.5,78.5));
-            const FTransform Floor(FVector(-1630,-837.5,2.52));
-            const FTransform Meter(FVector(-1320,-584.05,153));
-            const FTransform Pot=FTransform(FVector(43,14,90))*Stove;
-            const bool Dressed=Part(TEXT("HomeSupper_Meter"),Meter,false) &&
-                Part(TEXT("HomeSupper_Table"),Table,false) && Part(TEXT("HomeSupper_Glasses"),Table,false) &&
-                Part(TEXT("HomeSupper_Shards"),Floor,false) && Part(TEXT("HomeSupper_Pan"),Pot,false);
-            UE_LOG(LogTemp,Display,TEXT("KITCHEN_DRESSING loaded=%d"),Dressed);
+            const FTransform Table(FQuat::Identity,Meal.Table,FVector(Meal.Scale));
+            const FTransform Floor(FVector(Meal.Table.X,Meal.Table.Y,Plan.Stove.Z+.02));
+            bDressed&=Part(State,TEXT("HomeSupper_Table"),Table,false)!=nullptr;
+            bDressed&=Part(State,TEXT("HomeSupper_Glasses"),Table,false)!=nullptr;
+            bDressed&=Part(State,TEXT("HomeSupper_Shards"),Floor,false)!=nullptr;
         }
+        UE_LOG(LogTemp,Display,TEXT("KITCHEN_DRESSING loaded=%d plot=%d"),int32(bDressed),Plot);
         auto* Light=NewObject<UPointLightComponent>(Actor);
         Light->SetupAttachment(Root);
         Light->SetRelativeLocation(Hood.TransformPosition(FVector(40,0,-6)));
@@ -255,9 +286,9 @@ namespace PryorsHomeKitchen
         Light->SetCastShadows(false);
         Light->SetVisibility(false);
         Light->RegisterComponent();
-        Kitchen.Light=Light;
-        for (int32 I=0;I<3;++I) Pose(I);
-        UE_LOG(LogTemp,Display,TEXT("HOME_KITCHEN layout=%d changes=%d"),Kitchen.Choice,Kitchen.Changes.Num());
+        State.Light=Light;
+        for (int32 I=0;I<3;++I) Pose(State,I);
+        UE_LOG(LogTemp,Display,TEXT("HOME_KITCHEN layout=%d changes=%d"),State.Choice,State.Changes.Num());
     }
 
     bool Use()
@@ -299,7 +330,7 @@ namespace PryorsHomeKitchen
         {
             auto& Unit=Kitchen.Units[I];
             const float Next=FMath::FInterpConstantTo(Unit.Phase,Unit.On ? 1.f : 0.f,DeltaSeconds,1.f/Seconds[I]);
-            if (Next!=Unit.Phase) { Unit.Phase=Next; Pose(I); }
+            if (Next!=Unit.Phase) { Unit.Phase=Next; Pose(Kitchen,I); }
         }
 #if WITH_EDITOR
         Probe(DeltaSeconds);

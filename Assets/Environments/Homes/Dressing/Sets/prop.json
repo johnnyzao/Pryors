@@ -181,6 +181,8 @@
       ]
     },
     "_Mat": {
+      "asset_name": "SM_HomeSet_EntryMat",
+      "lod_screen": [1.0, 0.72, 0.19],
       "collision": []
     },
     "_Roll": {
