@@ -1,9 +1,9 @@
-"""What only the MX7 has: light alloy, black steel and blue trigger, the relief drawn by hand (cm) and what is kept from the HD."""
+"""What only the MX7 has: light alloy, black steel and trigger, the relief drawn by hand (cm) and what is kept from the HD."""
 import numpy as np,cv2
 MATS=dict(        # linear colour, roughness, metal | under the worn edge. Colours read on the approved HD
     alloy     =((.360,.368,.385),.42,1.,(.62,.62,.63),.30,1.,.55),
     steelblack=((.026,.027,.030),.43,0.,(.30,.30,.31),.33,1.,.60),
-    trigger   =((.052,.080,.150),.40,0.,(.30,.33,.38),.36,1.,.45))
+    trigger   =((.030,.030,.032),.40,0.,(.30,.30,.31),.36,1.,.45))
 SKIN=dict(part=('coverL','coverR'),metal=True,left=(-6.6,8.62,6.2),right=(-.4,8.62,6.2),bands=[(15.2,2.0,'rust'),(17.4,.7,'cream')])
 def engrave(lines,w,h,k=160):
     from PIL import Image,ImageDraw,ImageFont

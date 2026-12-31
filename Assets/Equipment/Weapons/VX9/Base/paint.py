@@ -1,6 +1,6 @@
-"""What only the VX9 has: grey upper half, black lower half, blue trigger, the scales of the grip, pins, words, chips and scratches (cm)."""
+"""What only the VX9 has: grey upper half, black lower half, black trigger, the scales of the grip, pins, words, chips and scratches (cm)."""
 import numpy as np,cv2
-MATS=dict(        # read on the approved sheets of the game: bare gunmetal above, satin black below, blue metal trigger
+MATS=dict(        # read on the approved sheets of the game: bare gunmetal above, satin black below, black steel trigger
     alu     =((.040,.040,.045),.45,0.,(.44,.44,.45),.34,1.,.75),
     steel   =((.056,.057,.063),.33,1.,(.42,.42,.43),.26,1.,.80),
     polymer =((.029,.0288,.033),.53,0.,(.075,.075,.080),.44,0.,.55),
@@ -8,7 +8,7 @@ MATS=dict(        # read on the approved sheets of the game: bare gunmetal above
     gunmetal=((.215,.226,.260),.38,1.,(.52,.52,.54),.25,1.,.60))
 SKIN=dict(part=('upperL','upperR'),left=(4.0,13.27,7.5),right=(11.5,13.27,7.5),bands=[(27.0,1.6,'rust'),(29.2,.6,'cream')])
 GREY=('upperL','upperR','bumpL','bumpR','stripL','stripR','stripendL','stripendR','railA','railB','rail','guard_L','guard_R','hgL','hgR','earL','earR','ear','mouthL','mouthR','mouth','stripend','clampL','clampR','clamp','floor','brow','guardback','sill','sillL','sillR','linerL','linerR','liner')
-BLUE=('trigger',)
+TRIGGER=('trigger',)
 PANEL=[(.5,2.5),(2.2,2.05),(2.75,1.3),(2.6,0),(1.95,-2),(1.15,-4.2),(0,-4.8),(-1.8,-4.05),(-2.15,-3.4),(-1.7,-1.5),(-.9,.2),(0,2.0)]
 SEAM=[(.34,12.9),(.42,12.2),(.62,11.55),(.98,10.85),(1.45,10.2),(2.0,9.72),(2.7,9.32)]
 def engrave(lines,w,h,k=160):
@@ -33,10 +33,10 @@ def scales(u,v,w=.40,h=.27):
     return H,np.where(got,E,0)
 def paint(c):
     P,N,ss,noise,px,S_=c['P'],c['N'],c['ss'],c['noise'],c['px'],c['S'];x,y,z=[P[...,i] for i in range(3)];rng=np.random.default_rng(9)
-    pn=[n.split('/')[0] for n in c['name']];part=lambda *a:np.isin(c['id'],[i for i,n in enumerate(pn) if n in a]);print('parts without colour group:',sorted(set(pn)-set(GREY)-set(BLUE)))
+    pn=[n.split('/')[0] for n in c['name']];part=lambda *a:np.isin(c['id'],[i for i,n in enumerate(pn) if n in a]);print('parts without colour group:',sorted(set(pn)-set(GREY)-set(TRIGGER)))
     H=np.zeros(x.shape,'f4');keep=np.zeros(x.shape,'f4');ao=np.ones(x.shape,'f4');ny=np.abs(N[...,1]);m=c['id']>=0
     # colours
-    t=np.ones((S_,S_,3),'f4');q=part(*GREY,*BLUE)&(c['mat']==c['mats'].index('alu'))|part(*BLUE);c['mat'][q]=c['mats'].index('gunmetal');t[part(*BLUE)]=(.24,.47,.80);c['gloss']=np.where(part('railA','railB','rail'),.10,0).astype('f4');t[part('liner','linerL','linerR','roof')]*=.45;c['tint']=t
+    t=np.ones((S_,S_,3),'f4');q=part(*GREY,*TRIGGER)&(c['mat']==c['mats'].index('alu'))|part(*TRIGGER);c['mat'][q]=c['mats'].index('gunmetal');t[part(*TRIGGER)]=(.26,.25,.23);c['gloss']=np.where(part('railA','railB','rail'),.10,0).astype('f4');t[part('liner','linerL','linerR','roof')]*=.45;c['tint']=t
     c['grain']=np.where(q,.22,1.).astype('f4')
     c['fine']=np.where(q,.62,1.).astype('f4')
     # the generated picture: only its fine part, and little of it, since the shapes were redrawn
@@ -80,5 +80,5 @@ def paint(c):
     soft=part('grip','pad');mark=np.where(soft,0,(.95*chip+.55*sc)*np.where(part(*GREY),.6,1));w=np.where(m,w,0)
     c['paint']=np.where(m,np.exp(np.log(.05)+w*d+mark),0).astype('f4');c['hd']=np.ones(x.shape,'f4')
     # borders that sink into another piece are not real edges
-    c['wear']=np.where(part('yoke','yk')&(x>.05)|part('neck','bumpL','bumpR','sillL','sillR','sill'),0,1).astype('f4')*np.where(part(*BLUE),.35,np.where(part(*GREY),.85,1.1))
+    c['wear']=np.where(part('yoke','yk')&(x>.05)|part('neck','bumpL','bumpR','sillL','sillR','sill'),0,1).astype('f4')*np.where(part(*TRIGGER),.35,np.where(part(*GREY),.85,1.1))
     return H,keep,ao

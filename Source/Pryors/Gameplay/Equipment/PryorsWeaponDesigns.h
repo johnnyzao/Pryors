@@ -32,19 +32,19 @@ namespace WeaponDesigns
         {TEXT("R880"),TEXT("R-880"),TEXT("Walnut and steel"),TEXT("foam"),.92f,.19f,24,{0,0,0},{12,-3,2.5},
             TEXT("/Game/Pryors/Equipment/Weapons/R880/SM_R880")},
         // AWX: the pivot is the palm on the grip, as in the MK4-A.
-        {TEXT("AWX"),TEXT("AWX"),TEXT("Olive green"),TEXT("cyan"),1.28f,.27f,39,{0,0,0},{12,-3.3,5},
+        {TEXT("AWX"),TEXT("AWX"),TEXT("Olive green"),TEXT("light"),1.28f,.27f,39,{0,0,0},{12,-3.3,5},
             TEXT("/Game/Pryors/Equipment/Weapons/AWX/SM_AWX")},
         // KA-47: the pivot is on the grip axis; one centimetre forward keeps the hand off the magazine.
         {TEXT("KA47"),TEXT("KA-47"),TEXT("Wood and steel"),TEXT("ochre"),1.16f,.21f,21,{1,0,0},{7,-3,7.9},
             TEXT("/Game/Pryors/Equipment/Weapons/KA47/SM_KA47")},
         // MX7: the pivot is the palm on the grip, as in the MK4-A.
-        {TEXT("MX7"),TEXT("MX7"),TEXT("Light alloy and black"),TEXT("mint"),.72f,.13f,19,{0,0,0},{-1,-2.95,7},
+        {TEXT("MX7"),TEXT("MX7"),TEXT("Light alloy and black"),TEXT("light"),.72f,.13f,19,{0,0,0},{-1,-2.95,7},
             TEXT("/Game/Pryors/Equipment/Weapons/MX7/SM_MX7")},
         // GR-12: the pivot is the palm on the grip, as in the MK4-A.
         {TEXT("GR12"),TEXT("GR-12"),TEXT("Light alloy and black"),TEXT("light"),1.37f,.25f,18,{0,0,0},{6,-3.1,7.5},
             TEXT("/Game/Pryors/Equipment/Weapons/GR12/SM_GR12")},
         // VX-9: the pivot is on the grip axis, just under the trigger guard.
-        {TEXT("VX9"),TEXT("VX-9"),TEXT("Gunmetal and black"),TEXT("cyan"),.78f,.14f,20,{0,0,0},{12,-3.2,6},
+        {TEXT("VX9"),TEXT("VX-9"),TEXT("Gunmetal and black"),TEXT("light"),.78f,.14f,20,{0,0,0},{12,-3.2,6},
             TEXT("/Game/Pryors/Equipment/Weapons/VX9/SM_VX9")},
         // Desert Hawk: the heavy pistol. The pivot is the palm on the grip, as in the PX9-S.
         {TEXT("DesertHawk"),TEXT("Desert Hawk"),TEXT("Brushed steel and rubber"),TEXT("coral"),1.2f,.24f,18,{0,0,0},{7,-2.9,5},
@@ -52,7 +52,7 @@ namespace WeaponDesigns
         // TestZone trials follow all persisted designs.
         {TEXT("R38"),TEXT("R-38"),TEXT("Walnut and steel"),TEXT("coral"),1.2f,.24f,18,{0,0,0},{0,0,0},
             TEXT("/Game/Pryors/Equipment/Weapons/R38/SM_R38")},
-        {TEXT("T45"),TEXT("T-45"),TEXT("Walnut and steel"),TEXT("mint"),.78f,.14f,20,{0,0,0},{0,0,0},
+        {TEXT("T45"),TEXT("T-45"),TEXT("Walnut and steel"),TEXT("light"),.78f,.14f,20,{0,0,0},{0,0,0},
             TEXT("/Game/Pryors/Equipment/Weapons/T45/SM_T45")},
         {TEXT("LB6"),TEXT("LB-6"),TEXT("Olive green"),TEXT("light"),1.f,.17f,22,{0,0,0},{0,0,0},
             TEXT("/Game/Pryors/Equipment/Weapons/LB6/SM_LB6")},

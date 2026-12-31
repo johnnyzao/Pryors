@@ -1,11 +1,11 @@
-"""What only the GR-12 has: the light alloy of the receiver, the blue trigger, the relief drawn by hand (cm) and what is kept from the HD."""
+"""What only the GR-12 has: the light alloy of the receiver, the black trigger, the relief drawn by hand (cm) and what is kept from the HD."""
 import numpy as np,cv2
 MATS=dict(        # linear colour, roughness, metal | under the worn edge. Colours read on the HD
     alu   =((.0245,.0245,.0285),.46,0.,(.46,.46,.47),.36,1.,.75),
     polymer=((.0145,.0148,.0172),.60,0.,(.062,.062,.066),.50,0.,.65),
     rubber=((.0115,.0115,.0125),.84,0.,(.028,.028,.029),.78,0.,.35),
     silver=((.290,.305,.335),.37,.58,(.50,.51,.53),.24,1.,.70),
-    blue  =((.040,.048,.180),.42,0.,(.20,.22,.30),.36,.6,.45))
+    blue  =((.030,.030,.032),.42,0.,(.30,.30,.31),.36,.6,.45))
 SKIN=dict(part=('sideL','sideR'),metal=True,left=(2.0,12.18,5.4),right=(7.4,12.18,5.4),bands=[(43.,2.6,'rust'),(46.6,1.,'cream')])
 T=np.radians(8.6);DA=np.array((np.cos(T),0,np.sin(T)),'f4');DU=np.array((-np.sin(T),0,np.cos(T)),'f4')
 PANEL=[(.35,1.05),(2.95,.15),(2.35,-1.6),(.35,-6.95),(-3.25,-6.0),(-2.3,-3.6)]
