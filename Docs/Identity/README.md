@@ -200,7 +200,7 @@ Never set small text or numbers in Grenze Gotisch, and never a whole word of it 
 
 - **Ponte Luís I**, approved 28 December 2026. Both decks carry ordinary road traffic. Use matte grey asphalt with light tyre wear, restrained white markings, stone paving and granite kerbs. Keep the arch, lattice and parapets in matte dark grey painted iron with wear at the joints. Granite piers show runoff along the joints.
 
-- **Vegetation.** The player selected [Pipas V2](../../Assets/Environments/Pipas/TreesV2/README.md) for matching trees and shrubs across the worlds. Preserve planting positions and distinctive estate species.
+- **Vegetation.** The player selected [Pipas V2](../../Assets/Environments/Pipas/TreesV2/README.md) for matching trees and shrubs across the worlds. Preserve planting positions and distinctive estate species. Keep the bark continuous through the forks and the roots joined to the base at every detail level.
 
 - **Free for all, approved on 28 December 2026.** The independent [daylight block](Reference/FFA-Map.png) has a central square, a market, a pharmacy, an electronics shop, short pedestrian routes and a road around the outside. The safe yard uses the [vendor truck](Reference/FFA-Truck.png) for kits and a separate vehicle counter. Keep the TestZone independent. The player can repeat the last kit after death or return to the vendor.
 

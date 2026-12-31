@@ -1,7 +1,7 @@
 {
  "SM_LotOrange": [
   {
-   "tris": 347,
+   "tris": 373,
    "inside_out": 0,
    "flat": 0,
    "box": [
@@ -19,7 +19,7 @@
    "leaf_area": 40.5
   },
   {
-   "tris": 125,
+   "tris": 123,
    "inside_out": 0,
    "flat": 0,
    "box": [
@@ -37,7 +37,7 @@
    "leaf_area": 24.9
   },
   {
-   "tris": 32,
+   "tris": 33,
    "inside_out": 0,
    "flat": 0,
    "box": [
@@ -57,7 +57,7 @@
  ],
  "SM_LotOlive": [
   {
-   "tris": 401,
+   "tris": 417,
    "inside_out": 0,
    "flat": 0,
    "box": [
@@ -75,7 +75,7 @@
    "leaf_area": 65.2
   },
   {
-   "tris": 129,
+   "tris": 127,
    "inside_out": 0,
    "flat": 0,
    "box": [
@@ -93,7 +93,7 @@
    "leaf_area": 32.7
   },
   {
-   "tris": 44,
+   "tris": 45,
    "inside_out": 0,
    "flat": 0,
    "box": [
@@ -113,7 +113,7 @@
  ],
  "SM_LotCypress": [
   {
-   "tris": 353,
+   "tris": 357,
    "inside_out": 0,
    "flat": 0,
    "box": [
@@ -131,7 +131,7 @@
    "leaf_area": 28.2
   },
   {
-   "tris": 74,
+   "tris": 76,
    "inside_out": 0,
    "flat": 0,
    "box": [
@@ -149,7 +149,7 @@
    "leaf_area": 18.4
   },
   {
-   "tris": 21,
+   "tris": 22,
    "inside_out": 0,
    "flat": 0,
    "box": [

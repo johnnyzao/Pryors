@@ -75,13 +75,19 @@ class Piece:
             p.material_index, p.use_smooth = k, True
         me.normals_split_custom_set([(-n.x, -n.y, n.z) for n in self.n])
         o = bpy.data.objects.new(name, me)
+        if name.startswith(("SM_Tree_", "SM_Cypress_")):
+            import sys
+            sys.dont_write_bytecode = True
+            sys.path.insert(0, str(D.parents[1] / "Pipas/TreesV2"))
+            from wood import grow
+            grow(o, name.split("_")[1].lower(), int(name[-1]), "Plants")
         S.collection.objects.link(o)
         bpy.ops.object.select_all(action='DESELECT')
         o.select_set(True)
         bpy.context.view_layer.objects.active = o
         bpy.ops.export_scene.fbx(filepath=str(D/f'fbx/{name}.fbx'), use_selection=True, object_types={'MESH'}, mesh_smooth_type='OFF',
                                  use_tspace=False, add_leaf_bones=False, bake_anim=False, apply_unit_scale=True, apply_scale_options='FBX_SCALE_NONE')
-        return sum(len(f)-2 for f in self.f)
+        return sum(len(f.vertices)-2 for f in me.polygons)
 
 
 def ico(level):

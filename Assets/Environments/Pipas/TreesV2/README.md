@@ -1,6 +1,6 @@
 # Pipas vegetation V2
 
-Pilot only. The original Street sets and the Pipas Trees V1 folder remain separate. The five trees and two shrubs use the existing Street LandPlants and LotPlants atlases. The birch uses a local bark tint. The Blender source script shapes the trunks, adds root flares, anchors secondary branches to the wood and removes opaque leaf cores at close range. The last levels retain distant crowns. See report.json for bounds and triangle counts, import_trees.py for slots, screen sizes and trunk boxes. Neither shrub blocks movement.
+Selected across worlds for matching species. The original Street sets and the Pipas Trees V1 folder remain separate. The five trees and two shrubs use the existing Street LandPlants and LotPlants atlases. The birch uses a local bark tint. The Blender builds share wood.py with V1 and Street. Roots flare from the base rings and the forks share edges with the stem. Bark follows the length of the wood. Distant crowns retain a simplified closed stem. Run Tests/tree_trunks.py in background Blender to check all tree levels. See report.json for bounds and triangle counts, import_trees.py for slots, screen sizes and trunk boxes. Neither shrub blocks movement.
 
 Rebuild from the project root using Blender 4.5 in background mode with build.py. Use Tools/RunTest.py to run UnrealEditor-Cmd with -AllowCommandletRendering and -ExecutePythonScript pointing at import_trees.py. Check PIPAS_TREES_IMPORT PASS and the seven per-mesh records.
 

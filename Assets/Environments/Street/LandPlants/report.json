@@ -1,7 +1,7 @@
 {
  "SM_LandPine": [
   {
-   "tris": 558,
+   "tris": 504,
    "inside_out": 0,
    "flat": 0,
    "box": [
@@ -19,7 +19,7 @@
    "leaf_area": 107.0
   },
   {
-   "tris": 244,
+   "tris": 228,
    "inside_out": 0,
    "flat": 0,
    "box": [
@@ -37,7 +37,7 @@
    "leaf_area": 74.5
   },
   {
-   "tris": 52,
+   "tris": 53,
    "inside_out": 0,
    "flat": 0,
    "box": [
@@ -55,7 +55,7 @@
    "leaf_area": 0
   },
   {
-   "tris": 14,
+   "tris": 15,
    "inside_out": 0,
    "flat": 0,
    "box": [
@@ -75,7 +75,7 @@
  ],
  "SM_LandCork": [
   {
-   "tris": 626,
+   "tris": 570,
    "inside_out": 0,
    "flat": 0,
    "box": [
@@ -93,7 +93,7 @@
    "leaf_area": 94.7
   },
   {
-   "tris": 310,
+   "tris": 276,
    "inside_out": 0,
    "flat": 0,
    "box": [
@@ -111,7 +111,7 @@
    "leaf_area": 70.1
   },
   {
-   "tris": 52,
+   "tris": 53,
    "inside_out": 0,
    "flat": 0,
    "box": [
@@ -129,7 +129,7 @@
    "leaf_area": 0
   },
   {
-   "tris": 22,
+   "tris": 23,
    "inside_out": 0,
    "flat": 0,
    "box": [
@@ -149,7 +149,7 @@
  ],
  "SM_LandRound": [
   {
-   "tris": 644,
+   "tris": 594,
    "inside_out": 0,
    "flat": 0,
    "box": [
@@ -167,7 +167,7 @@
    "leaf_area": 52.1
   },
   {
-   "tris": 310,
+   "tris": 276,
    "inside_out": 0,
    "flat": 0,
    "box": [
@@ -185,7 +185,7 @@
    "leaf_area": 39.4
   },
   {
-   "tris": 52,
+   "tris": 53,
    "inside_out": 0,
    "flat": 0,
    "box": [
@@ -203,7 +203,7 @@
    "leaf_area": 0
   },
   {
-   "tris": 22,
+   "tris": 23,
    "inside_out": 0,
    "flat": 0,
    "box": [

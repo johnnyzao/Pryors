@@ -2,11 +2,16 @@
 from pathlib import Path
 import bmesh
 import bpy
+import sys
 import json
 import math
 import random
 from mathutils import Vector
 from mathutils.bvhtree import BVHTree
+
+sys.dont_write_bytecode = True
+sys.path.insert(0, str(Path(__file__).resolve().parent))
+from wood import grow
 
 ROOT = Path(__file__).resolve().parents[4]
 STREET = ROOT / "Assets/Environments/Street"
@@ -66,7 +71,7 @@ def deform(mesh, kind):
         v.co.x += bend*t*t
         v.co.y += (bend*.22)*math.sin(t*math.pi*.8)*t
 
-def bark_uv(mesh, solid_index):
+def bark_uv(mesh, solid_index, tree=False):
     uv = mesh.data.uv_layers.active.data
     candidates=[]
     for p in mesh.data.polygons:
@@ -74,6 +79,10 @@ def bark_uv(mesh, solid_index):
         vs=[uv[i].uv.copy() for i in p.loop_indices]
         if vs: candidates.append(vs)
     if not candidates: return (0.02, .10, .02, .16)
+    if tree:
+        wood = [v for face in candidates for v in face if v.y < .5]
+        if wood:
+            return min(v.x for v in wood), max(v.x for v in wood), min(v.y for v in wood), max(v.y for v in wood)
     # The source bark is in the lower atlas band. Use a narrow strip already present there.
     vs=min(candidates, key=lambda a: sum(v.y for v in a)/len(a))
     u0=min(v.x for v in vs); u1=max(v.x for v in vs); v0=min(v.y for v in vs); v1=max(v.y for v in vs)
@@ -116,14 +125,14 @@ def foliage_centres(mesh, leaf_idx):
     return out
 
 def add_structure(mesh, kind, leaf_idx, solid_idx, lod, seed):
-    # Keep the source trunk and cards; add fine continuous twigs that physically meet card clusters.
+    # Shrubs retain their original card supports.
     centres=foliage_centres(mesh,leaf_idx)
     if not centres: return 0
     xs=[v.co.x for v in mesh.data.vertices]; ys=[v.co.y for v in mesh.data.vertices]; zs=[v.co.z for v in mesh.data.vertices]
     zmin,zmax=min(zs),max(zs); cx=(min(xs)+max(xs))*.5; cy=(min(ys)+max(ys))*.5
     rng=random.Random(seed+lod*313)
-    # Select spatially distributed foliage endpoints; pine gets ascending whorls, birch droops subtly.
-    clusters=max(7, round((26 if lod==0 else 9 if lod==1 else 0) * (0.62 if kind in ("rosemary","shrub") else 1.0)))
+    # Select spatially distributed foliage endpoints.
+    clusters=max(7, round((26 if lod==0 else 9 if lod==1 else 0) * 0.62))
     if lod>=2: clusters=0
     if not clusters: return 0
     chosen=[]
@@ -141,46 +150,25 @@ def add_structure(mesh, kind, leaf_idx, solid_idx, lod, seed):
     added=0
     for i,end in enumerate(chosen):
         # Root each branch on the trunk-facing side of its target. Curvature avoids rigid spokes.
-        rootz=max(zmin+30, min(end.z, zmin+(zmax-zmin)*(.50 if kind in ("oak","olive") else .58)))
-        if kind=="pine": rootz=max(zmin+40,end.z-95)
+        rootz=max(zmin+30, min(end.z, zmin+(zmax-zmin)*.58))
         guess=Vector((cx+(end.x-cx)*.10, cy+(end.y-cy)*.10, rootz))
         if bark_bvh:
             hit=bark_bvh.find_nearest(guess)
             root=hit[0].copy() if hit and hit[0] is not None else guess
         else: root=guess
-        mid=root.lerp(end,.48); mid.z += (14 if kind=="birch" else 8) * (1 if end.z>=root.z else -1)
+        mid=root.lerp(end,.48); mid.z += 8 * (1 if end.z>=root.z else -1)
         points=[root,mid,end]
-        # One primary bough plus two fine forks reach the same foliage cluster.
+        # One support per cluster.
         scale=1.0 if lod==0 else .78
-        start=7.5 if kind not in ("rosemary","shrub") else 4.2
+        start=4.2
         add_tube(bm,points,[start*scale,start*.56*scale,1.15*scale],solid_idx,atlas,5)
         added += 5*2*2
-        if kind not in ("rosemary","shrub"):
-            fork_start=root.lerp(end,.70)
-            side=Vector((-(end.y-root.y),end.x-root.x,0)).normalized() if (end-root).length else Vector((1,0,0))
-            fork_signs=(-1,1,-1) if kind=="olive" else (-1,1)
-            for fork_i,sign in enumerate(fork_signs):
-                if fork_i==2: sign=1
-                fork_end=end+side*(sign*rng.uniform(8,15))+Vector((0,0,rng.uniform(-7,8)))
-                fork_mid=fork_start.lerp(fork_end,.48)
-                add_tube(bm,[fork_start,fork_mid,fork_end],[2.8*scale,1.8*scale,.75*scale],solid_idx,atlas,4)
-                added += 4*2*2
-    # Root flares on the five tree species, short and restrained. They stay inside the source bounds.
-    if lod==0 and kind not in ("rosemary","shrub"):
-        basez=zmin+32
-        for angle in (0.28, 1.84, 3.18, 4.83):
-            direction=Vector((math.cos(angle),math.sin(angle),0))
-            p0=Vector((cx,cy,basez)); p1=p0+direction*19+Vector((0,0,8)); p2=p0+direction*39+Vector((0,0,-basez+2))
-            if bark_bvh:
-                hit=bark_bvh.find_nearest(p0)
-                if hit and hit[0] is not None: p0=hit[0].copy()
-            add_tube(bm,[p0,p1,p2],[13,8,1.2],solid_idx,atlas,5); added+=20
     bm.to_mesh(mesh.data); bm.free(); mesh.data.update()
     return added
 
 def duplicate_cards(mesh, leaf_index, kind, lod, seed, target_max):
     before=tri_count(mesh.data)
-    target=(2100 if kind not in ("rosemary","shrub") else 500) if lod==0 else (760 if kind not in ("rosemary","shrub") else 230)
+    target=500 if lod==0 else 230
     target=min(target,target_max)
     if before>=target: return 0
     bm=bmesh.new(); bm.from_mesh(mesh.data); bm.faces.ensure_lookup_table()
@@ -239,8 +227,12 @@ for n,(stem,lods,kind,leafmat,solidmat,cutoff) in SETS.items():
         slots=[leafmat,solidmat]
         deform(obj,kind)
         removed=clean_cores(obj,si,cutoff) if cutoff is not None and lod<=1 else 0
-        branches=add_structure(obj,kind,li,si,lod,801+list(SETS).index(n)*73)
-        layered=duplicate_cards(obj,li,kind,lod,191+list(SETS).index(n)*89,3000)
+        if cutoff is not None:
+            branches = grow(obj, kind, lod, "TreesV2")
+            layered = 0
+        else:
+            branches=add_structure(obj,kind,li,si,lod,801+list(SETS).index(n)*73)
+            layered=duplicate_cards(obj,li,kind,lod,191+list(SETS).index(n)*89,3000)
         # New geometry and wind curvature stay within the source bounds and retain the original scale.
         for v in obj.data.vertices:
             for axis in range(3): v.co[axis]=max(source_bounds[axis][0],min(source_bounds[axis][1],v.co[axis]))
@@ -254,7 +246,7 @@ for n,(stem,lods,kind,leafmat,solidmat,cutoff) in SETS.items():
         tris=tri_count(obj.data)
         bounds=[[min(v.co[i] for v in obj.data.vertices),max(v.co[i] for v in obj.data.vertices)] for i in range(3)]
         report[n].append({"lod":lod,"tris":tris,"bounds_cm":bounds,"source_bounds_cm":source_bounds,
-                          "bark_uv":list(bark_uv(obj,si)),"removed_core_tris":removed,
+                          "bark_uv":list(bark_uv(obj,si,cutoff is not None)),"removed_core_tris":removed,
                           "branch_tris":branches,"layered_card_tris":layered,"materials":slots})
         obj.name=f"{n}_L{lod}"
         bpy.ops.object.select_all(action="DESELECT"); obj.select_set(True); bpy.context.view_layer.objects.active=obj

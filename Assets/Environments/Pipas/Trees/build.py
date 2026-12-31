@@ -2,6 +2,10 @@
 from pathlib import Path
 import bmesh
 import bpy
+import sys
+sys.dont_write_bytecode = True
+sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "TreesV2"))
+from wood import grow
 import json
 import random
 from mathutils import Matrix
@@ -104,6 +108,8 @@ for index, (target, (source_stem, lod_count, kind, leaf_material, solid_material
         if kind == "birch":
             mesh.data.materials[solid_index] = bpy.data.materials.get("M_BirchBark") or mesh.data.materials[solid_index].copy()
             mesh.data.materials[solid_index].name = "M_BirchBark"
+        if threshold is not None:
+            grow(mesh, kind, lod, "Trees")
         mesh.name = f"{target}_L{lod}"
         bounds = [[min(v.co[i] for v in mesh.data.vertices), max(v.co[i] for v in mesh.data.vertices)] for i in range(3)]
         tris = sum(len(poly.vertices) - 2 for poly in mesh.data.polygons)

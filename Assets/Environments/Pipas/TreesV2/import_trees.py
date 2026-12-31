@@ -92,7 +92,7 @@ REPORT = json.loads((SRC / "report.json").read_text())
 MAT = {}
 for key in ("M_FoliageLand", "M_FoliageLandSolid", "M_Foliage", "M_FoliageSolid"):
     MAT[key] = LIB.load_asset(f"{SHARED}/{key}")
-MAT["M_BirchBark"] = birch_bark(REPORT["SM_Birch"][0]["bark_uv"])
+MAT["M_BirchBark"] = LIB.load_asset(f"{DEST}/M_BirchBark") or birch_bark(REPORT["SM_Birch"][0]["bark_uv"])
 assert all(MAT.values()), "Approved shared foliage materials must be present."
 
 SPECIES = [

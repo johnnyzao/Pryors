@@ -136,4 +136,12 @@ for lod in range(4):
     values = mesh.uv_layers.active.data
     trunk = [values[loop.index].uv.y for loop in mesh.loops if mesh.vertices[loop.vertex_index].co.z < 120]
     assert trunk and all(.25 < v < .375 for v in trunk)
+    import sys
+    sys.dont_write_bytecode = True
+    sys.path.insert(0, str(HERE.parents[1] / "Pipas/TreesV2"))
+    from wood import grow
+    grow(obj, "cork", lod, "LandPlants")
+    bpy.ops.export_scene.fbx(filepath=str(target), use_selection=True, object_types={"MESH"},
+                             apply_unit_scale=True, mesh_smooth_type="FACE", add_leaf_bones=False,
+                             bake_anim=False, path_mode="STRIP")
     print('BARK_OK', name, count, len(mesh.loop_triangles), min(trunk), max(trunk))

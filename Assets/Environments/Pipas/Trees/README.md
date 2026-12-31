@@ -4,14 +4,14 @@ Six lightweight Pipas pilot meshes adapted in Blender from the existing approved
 
 | Unreal mesh | Adapted base | Approximate size | LOD0 / full LOD triangles | Collision |
 |---|---|---:|---|---|
-| SM_Oak | SM_LandRound | 4.81 × 3.79 × 4.84 m | 636 / 636-310-52-22 | 40 × 40 × 170 cm |
-| SM_Birch | SM_LandCork | 4.91 × 3.96 × 6.24 m | 614 / 614-310-52-22 | 72 × 72 × 190 cm |
-| SM_Cork | SM_LandCork | 5.99 × 4.84 × 5.47 m | 614 / 614-310-52-22 | 72 × 72 × 190 cm |
-| SM_Pine | SM_LandPine | 6.88 × 6.10 × 8.01 m | 572 / 572-244-52-14 | 52 × 48 × 380 cm |
-| SM_Olive | SM_LotOlive | 4.11 × 3.68 × 4.91 m | 428 / 428-129-44 | 44 × 44 × 185 cm |
+| SM_Oak | SM_LandRound | 4.81 × 3.79 × 4.84 m | 586 / 586-276-53-23 | 40 × 40 × 170 cm |
+| SM_Birch | SM_LandCork | 4.91 × 3.96 × 6.24 m | 558 / 558-276-53-23 | 72 × 72 × 190 cm |
+| SM_Cork | SM_LandCork | 5.99 × 4.84 × 5.47 m | 558 / 558-276-53-23 | 72 × 72 × 190 cm |
+| SM_Pine | SM_LandPine | 6.88 × 6.10 × 8.01 m | 518 / 518-228-53-15 | 52 × 48 × 380 cm |
+| SM_Olive | SM_LotOlive | 4.11 × 3.68 × 4.91 m | 444 / 444-127-45 | 44 × 44 × 185 cm |
 | SM_Rosemary | SM_LandHeath | 2.15 × 1.59 × 0.44 m | 298 / 298-96-18 | None |
 
-For every LOD0 tree, the build filters the solid material's foliage-core UV patch while preserving the bark UV patch. It then duplicates 35% of the masked leaf cards, scales and rotates them slightly, and offsets them by a few centimetres to add leaf depth. Rosemary receives the card layer without core filtering. LOD1 and farther use the source family LODs.
+For every LOD0 tree, the build filters the solid material's foliage-core UV patch while preserving the bark UV patch. It then duplicates 35% of the masked leaf cards, scales and rotates them slightly, and offsets them by a few centimetres to add leaf depth. Rosemary receives the card layer without core filtering. LOD1 and farther use the source crowns. All tree levels use the shared wood builder.
 
 The birch narrows its outer crown, lengthens its trunk and drops the outer canopy vertices by up to 52 cm. It uses a dedicated pale neutral shader for the bark UV region. The same shader switches back to the original atlas colour for the higher UV region used by the source's distant solid foliage, so the crown stays green at distance. Its normal and ORM channels use the shared solid atlas.
 
