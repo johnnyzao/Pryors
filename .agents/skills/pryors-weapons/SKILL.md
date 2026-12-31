@@ -36,6 +36,25 @@ The game runs in SM5, where Nanite does not work. A weapon imported in HD is dra
 
 A pistol or shotgun keeps the same six zone names: use `handguard` for the slide or fore-end and leave out what the weapon does not have.
 
+## Size: the KA-47 is the measure
+
+Rule of the player since 31 December 2026, for every new or rebuilt weapon. Thick and long weapons go into the arms, the shoulder and the trunk. Decide the size before modelling, beside the thin KA-47 in the game.
+
+| KA-47 | cm |
+|---|---|
+| Length | 88.0 |
+| Behind the grip pivot | 27.1 |
+| Ahead of the grip pivot | 60.9 |
+| Width, handle included | 6.0 |
+| Height, with the magazine | 25.2 |
+
+- **A measure, not a target.** Size follows the kind of weapon. A sniper rifle is clearly longer than the KA-47 and stays the longest of all, a machine gun is longer than the rifles, submachine guns and pistols are smaller. Never make them all the same size.
+- **Behind the grip** is what enters the body, so keep it near the KA-47. A weapon with the magazine behind the grip may need a little more. Say why and by how much.
+- **Width and height** stay near the KA-47 for a long gun. A drum, a pouch or a bolt handle may be wider, the body may not. The grip must still fill the hand.
+- Too long: shorten the plain stretches of stock, receiver, handguard and barrel. Never squeeze the magazine, grip, sights, round parts or letters.
+- Show the weapon and the KA-47 at the same scale, aligned by the grip, and give these five numbers with the pictures. Then measure how deep the body goes into the weapon in the game.
+- An approved weapon keeps its size until the player asks for a change.
+
 ## Path
 
 1. **Read** the `HANDOFF.md` of the weapon and find the version that is in the game. The folders keep refused generations.
