@@ -61,3 +61,25 @@ The seven packages under [the weapon folder](../../../../Content/Pryors/Equipmen
 M_T45 uses T_T45_BaseColor in sRGB, T_T45_Normal with the green channel flipped once on import, and linear T_T45_RM with occlusion in R, roughness in G and metallic in B. Each map is 2048 × 2048. Both material ranges are 0 to 1. The source diagnostics stay outside Content.
 
 This is a new base with no prior asset to replace or measure a fit delta against. For recovery, restore this set together with its frozen source. Before first gameplay use, verify hand contacts, reload, accessories, live distance changes and frame time. Equipment and inventory registration, sound, game balance and rarities remain separate.
+
+## Levels you can see (30 December 2026)
+
+The player approved the drawing of the three levels, the drum of the Masterwork and the three icons. The approved mesh, UV and sheets are only read, never changed. Sources in `Levels/`.
+
+| Level | Shows | LOD0 to LOD3 triangles |
+| --- | --- | --- |
+| Standard `_L0` | thin barrel with crown, plain walnut stock, approved drum of fifty | 15 082 / 7 296 / 3 456 / 670 |
+| Enhanced `_L1` | approved wide muzzle with four slanted slots on each side, laced leather on the stock | 16 099 / 7 548 / 3 512 / 768 |
+| Masterwork `_L2` | thick silencer, drum of sixty-five, steel guides at the seat, the same leather | 18 090 / 8 728 / 3 572 / 942 |
+
+- The drum of sixty-five is the model of the VX-9 at 1.25, in blued steel with a winding key. The player wants one drum for the whole game. The details may differ.
+- The fore grip stays on all three and the gun ends at X = 51.36 on every level. Enhanced has no sight, because it gives no quicker aim.
+- Each level is one mesh with its own `_Fixed`. Only the Masterwork has its own `_Piece`. The others reload with the approved drum.
+- Slot 0 keeps the approved sheet, slot 1 is `M_T45_Parts`. The new drum has only new parts, so `Levels/import.py` keeps an empty slot 0 on `_L2_Piece`: the game copies the finish by slot number.
+- `PryorsWeaponLevels.h` chooses the mesh, only in the TestZone.
+- Make: `python Levels/paint.py`, `blender -b --factory-startup -P Levels/build.py`, then `Levels/import.py` in an isolated project.
+- Measured outside the game: the drum clears the guides in the whole reload by 3.5 mm at the closest. On 400 poses of carry, jump, aim and gestures it touches the body only in jumps, 1.1 cm at most.
+- Icons `T_Hotbar_T45_L0` to `_L2` are in the project, imported and read again in a fresh process.
+- Photographed in an isolated Unreal project, the three levels match the approved drawing.
+- PRYORS finish on the new parts, approved 30 December 2026: `Skins/Pryors/parts.py` draws `T_T45_Parts_Skin` on the second UV, `Skin`, and `MI_T45_Pryors_Parts` goes on slot 1. The leather and its cord take the drawing of the wood under them, so the name stays whole. The two thinner muzzles, the collar and end cap of the silencer, the middle band, the button and the winding key stay in metal. The sheets of the gun did not change. Photographed in an isolated Unreal project, it matches the approved picture.
+- Not seen or heard in the game: hands on the new drum, reload, carry, shots by level, putting on and taking off the finish, network and frame time.
