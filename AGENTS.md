@@ -132,7 +132,9 @@ The current player conversation leads its request. In BitBuddies this is the lea
 
 ## Automatic Bulk mode
 
-Before editing the game, integrating, compiling or updating live, read and follow [Bulk](Docs/Rules/Bulk.md). Register `python Tools/Bulk.py edit "task"` before writing and renew every 30 minutes, with --root in the copy. Check status and ready. Only the coordinator compiles. Validate in Unreal before closing. Queries, documentation and isolated tests are exempt from registration.
+Start every new code task in Source, Config or Tests in its own workspace with `python -B Tools/Integration.py open "task"`, following [Integration](Docs/Rules/Integration.md). Do not write it in the root. Work already open keeps its route.
+
+For everything else, before editing the game, integrating, compiling or updating live, read and follow [Bulk](Docs/Rules/Bulk.md). Register `python Tools/Bulk.py edit "task"` before writing and renew every 30 minutes, with --root in the copy. Check status and ready. Only the coordinator compiles. Validate in Unreal before closing. Queries, documentation and isolated tests are exempt from registration.
 
 ## Test folder
 

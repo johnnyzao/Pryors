@@ -185,6 +185,10 @@ def main():
     # Keep the original arrival time across editor builds without holding a slot.
     args.arrival_ns = time.time_ns()
     while True:
+        if not args.no_scan and maintenance_paused():
+            print('Integration maintenance. Waiting outside the test queue.', flush=True)
+            while maintenance_paused():
+                time.sleep(3)
         if editor_building(root):
             print(f'Waiting for PryorsEditor in {root} before reserving test slots.', flush=True)
             while editor_building(root):
@@ -208,6 +212,16 @@ def admission(folder):
             msvcrt.locking(gate.fileno(), msvcrt.LK_UNLCK, 1)
 
 
+def maintenance_paused():
+    if os.environ.get('PRYORS_SESSION', '').startswith('Integration '):
+        return False
+    try:
+        flag = ROOT / 'output/integration/maintenance.json'
+        return int(json.loads(flag.read_text(encoding='utf-8-sig'))['until']) > time.time_ns() // 100 + 621355968000000000
+    except (OSError, ValueError, KeyError):
+        return False
+
+
 def queued(args, run, root):
     # A test above the limit still runs, alone.
     code = None
@@ -225,6 +239,10 @@ def queued(args, run, root):
         write(False)
         told = None
         while True:
+            if not args.no_scan and maintenance_paused():
+                # Leave the admission queue while the pilot needs the machine.
+                # Returning to the outer loop retains the original arrival time.
+                break
             # A build may start during an earlier test or the process scan.
             # Close our waiting ticket before sleeping on the editor.
             if editor_building(root):

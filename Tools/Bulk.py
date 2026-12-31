@@ -125,6 +125,11 @@ def update(root, key, action, task='', owner='', now=None):
                 save('ready')
             db.execute('DELETE FROM build')
             db.execute('INSERT INTO build VALUES (?)', (owner,))
+        elif action == 'rejected':
+            # The cache can reject a request before the build acquires an owner.
+            # Wake the ready batch only when it is still eligible for that build.
+            if not active and not editing:
+                db.execute("UPDATE sessions SET state='fix', stamp=? WHERE state='ready'", (now,))
         elif action in ('success', 'failure'):
             if not active or active[0] != owner:
                 raise ValueError('The owner of the build changed.')
@@ -163,7 +168,7 @@ def update(root, key, action, task='', owner='', now=None):
 
 if __name__ == '__main__':
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument('action', choices=['status', 'wait', 'edit', 'ready', 'start', 'check', 'success', 'failure',
+    parser.add_argument('action', choices=['status', 'wait', 'edit', 'ready', 'start', 'check', 'success', 'failure', 'rejected',
                                            'validated', 'leave', 'preview', 'live'])
     parser.add_argument('task', nargs='?', default='')
     parser.add_argument('--session', default=os.getenv('CODEX_THREAD_ID') or os.getenv('PRYORS_SESSION'))

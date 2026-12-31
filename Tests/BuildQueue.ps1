@@ -180,7 +180,11 @@ public static class Fake {
     Start-Sleep -Milliseconds 1100
     $origin=Start-Build f; Wait-Run $origin
     Confirm ($origin.ExitCode -eq 6) 'The first copy should fail.'
+    & python -B $bulk edit --root "$fixture/g" --session observer
+    & python -B $bulk ready --root "$fixture/g" --session observer
     $same=Start-Build g; Wait-Run $same
+    $notice=& python -B $bulk wait --root "$fixture/g" --session observer --timeout 0
+    Confirm ($LASTEXITCODE -eq 1 -and $notice -match '^FIX') 'Cache refusal left a ready session waiting.'
     Confirm ($same.ExitCode -eq 6 -and (Get-Starts g) -eq 0) "The same broken file compiled again: $(Get-Content -Raw $same.Out)"
     Confirm ((Get-Content -Raw $same.Out) -match 'C4459') 'The refusal should show the error.'
     # A header it reads may be the correction, so the file is compiled again.

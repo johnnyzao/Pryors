@@ -21,6 +21,18 @@ $ErrorActionPreference='Stop'
 $requested=[DateTime]::UtcNow.Ticks
 if (!$Project) { $Project=Join-Path (Split-Path -Parent $PSScriptRoot) 'Pryors.uproject' }
 $Project=(Get-Item -LiteralPath $Project).FullName
+$reservation=Join-Path (Split-Path -Parent $Project) 'RESERVED.json'
+$waitingSince=[DateTime]::UtcNow
+while (Test-Path -LiteralPath $reservation) {
+    $holder=(Get-Content -Raw -LiteralPath $reservation | ConvertFrom-Json).for
+    if ($holder -notlike 'Integration *' -or $holder -eq $env:PRYORS_SESSION) { break }
+    if ($holder -notlike 'Integration temporary *' -or ([DateTime]::UtcNow-$waitingSince).TotalMinutes -gt 40) {
+        throw 'Copy reserved by integration. Check Tools/Integration.py status before requesting a build.'
+    }
+    if (!$waitingForCopy) { Write-Host 'Waiting for the preserved inputs of this copy to be restored.'; $waitingForCopy=$true }
+    Start-Sleep -Seconds 3
+    $requested=[DateTime]::UtcNow.Ticks
+}
 if (!$EngineRoot) {
     $EngineRoot=(Get-ItemProperty 'HKLM:/SOFTWARE/EpicGames/Unreal Engine/5.9' -ErrorAction SilentlyContinue).InstalledDirectory
 }
@@ -110,9 +122,11 @@ function Test-CodeError {
         (Select-String -LiteralPath $log -Pattern '\.(cpp|h|inl)\(\d+(,\d+)?\): (fatal )?error (?!C(1001|1002|1060|1063|1069|1076|1083|1090|1102|1201|3859):)C\d+' -Quiet)
 }
 function Test-KnownError {
-    if ($Force) { return $false }
+    if ($Force -or !$standard) { return $false }
     & python $errors check --project $Project --store $failures | Out-Host
-    $LASTEXITCODE -eq 3
+    if ($LASTEXITCODE -ne 3) { return $false }
+    & python -B $bulk rejected --root $bulkRoot --pid $PID | Out-Host
+    return $true
 }
 $state=Join-Path (Split-Path -Parent $Project) 'Intermediate/BuildQueue'
 $retired=Join-Path $state 'held'
@@ -139,6 +153,7 @@ function Get-PryorsSourceState([string]$root) {
     } finally { $sha.Dispose() }
 }
 $verify=$Target -eq 'PryorsEditor' -and $Configuration -eq 'Development'
+$standard=$verify -and !$ExtraArgs.Count
 $gate=$null
 $registered=$false
 try {
@@ -188,7 +203,6 @@ try {
         $ticket=$null
         # The same files may have failed elsewhere while this one waited.
         if (Test-KnownError) { $code=6; exit $code }
-        $standard=($Target -eq 'PryorsEditor' -and $Configuration -eq 'Development' -and !$ExtraArgs.Count)
         $operation=if ($standard) { 'start' } else { 'check' }
         & python $bulk $operation --root $bulkRoot --pid $PID
         if ($LASTEXITCODE) { throw 'Bulk: build deferred. Check Tools/Bulk.py status.' }
@@ -261,14 +275,14 @@ try {
             }
         }
         # A memory of errors is a help. If it fails, the result of the build still counts.
-        if ($code) {
+        if ($standard -and $code) {
             if (Test-Path -LiteralPath $log -PathType Leaf) {
                 & python $errors record --project $Project --store $failures --log $log --started $started | Out-Host
             } else {
                 Write-Warning "UnrealBuildTool exited $code without writing $log. Retaining known errors."
             }
         }
-        else { & python $errors clear --project $Project --store $failures | Out-Host }
+        elseif ($standard) { & python $errors clear --project $Project --store $failures | Out-Host }
         [PSCustomObject]@{Started=$started;Code=$code} | ConvertTo-Json | Set-Content -LiteralPath $last -Encoding utf8
     }
 } catch {

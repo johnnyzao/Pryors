@@ -11,6 +11,8 @@ import argparse, hashlib, json, re, sys, time
 from pathlib import Path
 
 KEEP_HOURS = 24
+# Earlier records may have come from a single-file pass without the shared PCH.
+BUILD_CONTEXT = 'PryorsEditor-Win64-Development-full-v1'
 INCLUDE = re.compile(rb'^[ \t]*#[ \t]*include[ \t]*["<]([^">]+)[">]', re.M)
 FAILED = re.compile(r'Compile \[x64\] (\S+\.cpp): Exited with error code 2 ')
 ERROR = re.compile(r'^\s*(.+?\.(?:cpp|h|inl))\(\d+(?:,\d+)?\): (?:fatal )?error (C\d+): ')
@@ -61,6 +63,8 @@ def records(store):
 
 def matching(sources, store):
     for path, data in records(store):
+        if data.get('context') != BUILD_CONTEXT:
+            continue
         file = sources.root / data['file']
         if file.is_file() and sources.digest(file) == data['digest']:
             yield path, data
@@ -68,6 +72,8 @@ def matching(sources, store):
 
 def record(sources, store, log, started):
     text = log.read_text(encoding='utf-8', errors='replace')
+    if re.search(r'(?i)(?:-SingleFile=|[/\\]SingleFile[/\\])', text):
+        return
     # .NET ticks to Unix time.
     begun = started / 1e7 - 62135596800
     lines, current = {}, None
@@ -85,6 +91,7 @@ def record(sources, store, log, started):
             digest = sources.digest(file)
             store.mkdir(parents=True, exist_ok=True)
             (store / f'{digest}.json').write_text(json.dumps({
+                'context': BUILD_CONTEXT,
                 'file': file.relative_to(sources.root).as_posix(), 'digest': digest, 'when': time.time(),
                 'copy': str(sources.root.parent), 'errors': [line[:400] for _, line in errors[:4]]}, ensure_ascii=False), encoding='utf-8')
             print(f'Remembered: {file.name}')
