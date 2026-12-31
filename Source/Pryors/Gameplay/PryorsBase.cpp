@@ -4,6 +4,7 @@
 #include "PryorsHomeMode.h"
 #include "PryorsMapTravel.h"
 #include "PryorsAlpha.h"
+#include "PryorsArena.h"
 #include "PryorsMenu.h"
 #include "PryorsSfx.h"
 #include "PryorsCity.h"
@@ -510,7 +511,8 @@ void APryorsGallery::BaseAction(FKey Key)
 
 void APryorsPlayerController::RoomInput(FKey Key)
 {
-    if (!IsLocalController() || GetNetMode()!=NM_Standalone || !GetWorld()->GetMapName().EndsWith(TEXT("TestZone")) ||
+    const bool bFFA=PryorsArena::Active(GetWorld());
+    if (!IsLocalController() || GetNetMode()!=NM_Standalone || (!bFFA && !GetWorld()->GetMapName().EndsWith(TEXT("TestZone"))) ||
         !GetWorld()->URL.HasOption(TEXT("Kit"))) return;
     auto* Link=GetGameInstance()->GetSubsystem<UPryorsConnection>();
     enum { Create, Endpoint, Join, Back, Count };
@@ -591,7 +593,7 @@ void APryorsPlayerController::RoomInput(FKey Key)
         PryorsAlpha::SaveAddress(RoomAddress);
     }
     RoomInput(EKeys::Escape);
-    Link->bAlpha=true;
+    Link->bAlpha=!bFFA;
     Link->Notice.Reset();
     PryorsSfx::MenuCue(this,true);
     FString Loadout;
@@ -601,3 +603,11 @@ void APryorsPlayerController::RoomInput(FKey Key)
     else
         ClientTravel(RoomAddress+Loadout+TEXT("?Alpha?PryorsName=")+GetGameInstance()->GetSubsystem<UPryorsGuild>()->TravelName(),TRAVEL_Absolute);
 }
+    if (bFFA)
+    {
+        if (RoomRow==Create)
+            UGameplayStatics::OpenLevel(this,TEXT("/Game/Pryors/Maps/FFA"),true,TEXT("listen?Profile=1?Kit"));
+        else
+            ClientTravel(RoomAddress+TEXT("?FFARoom?PryorsName=")+GetGameInstance()->GetSubsystem<UPryorsGuild>()->TravelName(),TRAVEL_Absolute);
+        return;
+    }

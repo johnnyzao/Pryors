@@ -869,7 +869,7 @@ bool APryorsPlayerController::InputKey(const FInputKeyEventArgs& Args)
             Room->bArenaLeaving=true;
             if (Yes)
             {
-                if (!GetWorld()->ServerTravel(TEXT("/Game/Pryors/Maps/FFA?listen?Profile=1?Kit")))
+                if (!GetWorld()->ServerTravel(GetNetMode()==NM_Standalone ? TEXT("/Game/Pryors/Maps/FFA?Profile=1?Kit") : TEXT("/Game/Pryors/Maps/FFA?listen?Profile=1?Kit")))
                     Room->bArenaLeaving=false;
             }
             else
@@ -1156,7 +1156,7 @@ bool APryorsPlayerController::InputKey(const FInputKeyEventArgs& Args)
             return true;
         }
         if (Runner && PryorsKeys::Is(EPryorsAction::TestZoneRoom,Key) && Args.Event==IE_Pressed && GetNetMode()==NM_Standalone &&
-            GetWorld()->GetMapName().EndsWith(TEXT("TestZone")) && GetWorld()->URL.HasOption(TEXT("Kit")))
+            (PryorsArena::Active(GetWorld()) || GetWorld()->GetMapName().EndsWith(TEXT("TestZone"))) && GetWorld()->URL.HasOption(TEXT("Kit")))
         {
             RoomInput(Key);
             return true;

@@ -42,6 +42,42 @@ void PryorsArena::TestPryorsArena(APryorsGameMode& Game)
         if (!Ok) Phase=-1;
         return Ok;
     };
+    if (World->GetNetMode()==NM_Standalone && FParse::Param(FCommandLine::Get(),TEXT("FFARoomProbe")))
+    {
+        static int32 Step=0;
+        const auto Press=[PC](FKey Key){ PC->InputKey(FInputKeyEventArgs::CreateSimulated(Key,IE_Pressed,1.f)); };
+        if (Step==0)
+        {
+            Press(EKeys::F4);
+            if (!Check(PC->bRoomOpen,TEXT("room_open"))) return;
+            Press(EKeys::Escape);
+            if (!Check(!PC->bRoomOpen,TEXT("room_close"))) return;
+            Press(EKeys::F4);
+            int32 Port=0;
+            if (FParse::Value(FCommandLine::Get(),TEXT("FFAGuestPort="),Port))
+            {
+                Press(EKeys::Down);
+                PC->RoomAddress=TEXT("999.1");
+                Press(EKeys::Enter);
+                Press(EKeys::Enter);
+                if (!Check(!PC->RoomStatus.IsEmpty() && PC->RoomRow==1,TEXT("room_invalid"))) return;
+                PC->RoomAddress=FString::Printf(TEXT("127.0.0.1:%d"),Port);
+                Press(EKeys::Enter);
+            }
+            FString Folder;
+            if (FParse::Value(FCommandLine::Get(),TEXT("FFAShots="),Folder))
+                FScreenshotRequest::RequestScreenshot(Folder/TEXT("room.png"),true,false);
+            Next=World->GetTimeSeconds()+1.;
+            ++Step;
+        }
+        else if (Step==1)
+        {
+            ++Step;
+            Press(EKeys::Enter);
+            Check(!PC->bRoomOpen,TEXT("room_connect"));
+        }
+        return;
+    }
     Next=World->GetTimeSeconds()+.35;
     using namespace PryorsArena;
     using namespace PryorsFieldGrid;

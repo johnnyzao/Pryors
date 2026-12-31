@@ -13,6 +13,7 @@ target.add_argument('--project', type=Path, default=root / 'Pryors.uproject')
 target.add_argument('--executable', type=Path, help='Packaged Pryors/Binaries/Win64/Pryors.exe')
 parser.add_argument('--engine', type=Path, default=Path('E:/EpicGames/UE_5.9'))
 parser.add_argument('--port', type=int, default=18761)
+parser.add_argument('--room', action='store_true', help='Create and join using the F4 panel')
 parser.add_argument('--solo', action='store_true')
 parser.add_argument('--scores', action='store_true', help='Capture the safe and the guest scoreboard')
 args = parser.parse_args()
@@ -60,12 +61,21 @@ def wait(log, token):
 
 
 try:
-    host = start('host', '/Game/Pryors/Maps/FFA?listen?Profile=1?Kit?PryorsName=HostFFA',
+    solo_map = '/Game/Pryors/Maps/FFA?Profile=1?Kit'
+    host = start('host', solo_map if args.room else '/Game/Pryors/Maps/FFA?listen?Profile=1?Kit?PryorsName=HostFFA',
+                 *(['-FFARoomProbe'] if args.room else []),
                  f'-port={args.port}', '-FFAProbe', '-FFAExitProbe', *([] if args.solo else ['-FFAWithPeer']))
+    if args.room:
+        wait(host, 'PRYORS_FFA_TEST room_connect PASS')
+        wait(host, f'IpNetDriver listening on port {args.port}')
     if not args.solo:
         wait(host, 'PRYORS_ALPHA kit player=')
-        guest = start('guest', f'127.0.0.1:{args.port}?PryorsName=GuestFFA',
+        guest = start('guest', solo_map if args.room else f'127.0.0.1:{args.port}?PryorsName=GuestFFA',
+                      *(['-FFAProbe', '-FFARoomProbe', f'-FFAGuestPort={args.port}'] if args.room else []),
                       *(['-FFAScores'] if args.scores else []))
+        if args.room:
+            wait(guest, 'PRYORS_FFA_TEST room_invalid PASS')
+            wait(guest, 'PRYORS_FFA_TEST room_connect PASS')
         wait(guest, 'Welcomed by server')
     result = wait(host, 'PRYORS_FFA_TEST rematch PASS')
     for log in ([host] if args.solo else [host, guest]):

@@ -77,7 +77,7 @@ namespace
             {TEXT("Garage"),TEXT("Return to garage"),EKeys::T},
             {TEXT("Flight"),TEXT("Admin noclip"),EKeys::N},
             {TEXT("Admin"),TEXT("Admin menu"),EKeys::K},
-            {TEXT("TestZoneRoom"),TEXT("TestZone · room"),EKeys::F4},
+            {TEXT("TestZoneRoom"),TEXT("TestZone / FFA · room"),EKeys::F4},
             {TEXT("Leave"),TEXT("Leave to base"),EKeys::BackSpace},
             {TEXT("Horn"),TEXT("Vehicle horn"),EKeys::L},
             {TEXT("Sight"),TEXT("Switch aim view"),EKeys::Z},

@@ -247,7 +247,10 @@
 {TEXT("Return to garage"),TEXT("Voltar à garagem")},
 {TEXT("Admin noclip"),TEXT("Noclip de administrador")},
 {TEXT("Admin menu"),TEXT("Menu de administrador")},
-{TEXT("TestZone · room"),TEXT("TestZone · sala")},
+{TEXT("TestZone / FFA · room"),TEXT("TestZone / FFA · sala")},
+{TEXT("FFA     /     ROOM"),TEXT("FFA     /     SALA")},
+{TEXT("No FFA room at this address."),TEXT("Não há sala de FFA neste endereço.")},
+{TEXT("Creating a room starts a new match for up to 12 players."),TEXT("Criar sala inicia uma nova partida para até 12 jogadores.")},
 {TEXT("Proximity voice (hold)"),TEXT("Voz de proximidade (manter)")},
 {TEXT("Microphone unavailable"),TEXT("Microfone indisponível")},
 

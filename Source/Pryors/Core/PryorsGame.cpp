@@ -637,7 +637,10 @@ FString APryorsGameMode::InitNewPlayer(APlayerController* PC,const FUniqueNetIdR
     PryorsGuildTicket::FSquad TicketSquad;
     if (!PS || !GS || UGameplayStatics::GetIntOption(Options,TEXT("SpectatorOnly"),0))
         return TEXT("This match only accepts players.");
-    if (UGameplayStatics::HasOption(Options,TEXT("Alpha")) && !GS->bAlpha) return PryorsAlpha::WrongRoom;
+    if (UGameplayStatics::HasOption(Options,TEXT("FFARoom")) && !PryorsArena::Active(GetWorld()))
+        return TEXT("No FFA room at this address.");
+    if (UGameplayStatics::HasOption(Options,TEXT("Alpha")) && (!GS->bAlpha || PryorsArena::Active(GetWorld())))
+        return PryorsAlpha::WrongRoom;
     if (PryorsArena::Active(GetWorld()))
     {
         if (GetNumPlayers()>=12) return TEXT("Arena full");
