@@ -9,7 +9,10 @@ m.set_editor_property('blend_mode',u.BlendMode.BLEND_MASKED)
 m.set_editor_property('shading_model',u.MaterialShadingModel.MSM_UNLIT)
 lib=u.MaterialEditingLibrary
 sample=lib.create_material_expression(m,u.MaterialExpressionTextureSampleParameter2D,-600,0)
-sample.set_editor_property('texture',assets.load_asset(path+'/MT_Booking'))
+# The projector supplies the media texture at runtime. Keep a valid SM5 default when cooking.
+default_texture=u.load_asset('/Engine/EngineResources/WhiteSquareTexture')
+assert default_texture
+sample.set_editor_property('texture',default_texture)
 sample.set_editor_property('parameter_name','Film')
 sample.set_editor_property('sampler_type',u.MaterialSamplerType.SAMPLERTYPE_COLOR)
 gain=lib.create_material_expression(m,u.MaterialExpressionVectorParameter,-600,250)
