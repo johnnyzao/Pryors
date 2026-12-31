@@ -1,4 +1,4 @@
-# PRYORS · Bahia
+# PRYORS Ã‚Â· Bahia
 
 <a id="dois-mapas-de-cidade"></a>
 ## Two city maps
@@ -27,13 +27,13 @@ The [planned journey](#planned-journey) awaits integration. For the current game
 
 **13 December 2026.** The first menu option, **Jogar Bahia**, opened the loot city in the old Bay, since removed. Direct entry uses the profile and car of the session. To change them or join a server, choose **My Base**.
 
-### Porto river layout · revision 05
+### Porto river layout Ã‚Â· revision 05
 
-The city is Porto. Ribeira is on the north bank, Gaia on the south bank. Both decks of Ponte Luís I remain open to ordinary traffic. The six other bridges have outward departure lines 25 m before their ends. The driver carries the saleable trunk contents and each occupant carries personal loot. Departure does not pay credits. Reopen the backpack on a later visit and sell at a quay or counter.
+The city is Porto. Ribeira is on the north bank, Gaia on the south bank. Both decks of Ponte LuÃƒÂ­s I remain open to ordinary traffic. The six other bridges have outward departure lines 25 m before their ends. The driver carries the saleable trunk contents and each occupant carries personal loot. Departure does not pay credits. Reopen the backpack on a later visit and sell at a quay or counter.
 
 The source of the river level is [River](../Assets/Maps/PortoGaia/River/README.md). Its sixteen arrival groups comprise six outer bridges and five inland streets on each bank. Each has three alternative positions. The permanent package key remains PortoGaia. Rebuild the ground labels with Tools/porto_surfaces.py, slots with Tools/porto_gates.py and city tables with Tools/data_porto_gaia.py. Build the map with Tools/build_porto_gaia.py. Generate the chart with Tools/porto_chart.py then Tools/build_minimap.py PortoGaia and import with Tools/import_hud.py -PortoCharts.
 
-### Historical entries · revision 04 (superseded for Porto)
+### Historical entries Ã‚Â· revision 04 (superseded for Porto)
 
 The place names and distances in this section are those of the old Bay. Each current map has its own eight entries and ten crates in `PryorsTwinData.h`. The protection rules still apply.
 
@@ -43,7 +43,7 @@ The crates have independent coordinates. Entry centres are at least 132 m apart.
 
 The following values are for testing. An entry is left out of the draw if another active player is less than 80 m away, if the server has a direct line of sight to another player within 180 m, or if the position is less than 75 m from one of the ten crates. Shots block entries less than 100 m from the trajectory for 12 seconds, with a further 6.5 m margin for the lateral position. When there is no safe place for a new connection, the city refuses entry with a notice. When returning after an elimination, it checks again every second.
 
-In Development, use `-BayEntry=N` with N equal to 1, 2, 3, 4, 5, 8, 9 or 10 to repeat an entry. With `-BayReview=<absolute folder in output>`, the [test](../Source/Pryors/Tests/PryorsBayTest.cpp) checks floor, capsule and room for the three cars, and saves the entry and the aerial view. Gallery 04 uses the same wide view as the chart. For the chart use `-BayChart` at 1920 × 1472, and follow step 5 of [Two city maps](#two-city-maps).
+In Development, use `-BayEntry=N` with N equal to 1, 2, 3, 4, 5, 8, 9 or 10 to repeat an entry. With `-BayReview=<absolute folder in output>`, the [test](../Source/Pryors/Tests/PryorsBayTest.cpp) checks floor, capsule and room for the three cars, and saves the entry and the aerial view. Gallery 04 uses the same wide view as the chart. For the chart use `-BayChart` at 1920 Ãƒâ€” 1472, and follow step 5 of [Two city maps](#two-city-maps).
 
 **Game direction approved by the player on 12 December 2026.** The base belongs to the player and sits outside the city servers. The player decides when to enter and chooses **Thief**, **Police** or **Civilian**. Each profile has its own objectives. Every entry and extraction preserves the session of the other players.
 
@@ -52,7 +52,7 @@ In Development, use `-BayEntry=N` with N equal to 1, 2, 3, 4, 5, 8, 9 or 10 to r
 
 The garage starts with the **Tartan Mulligan**. Open **Garage** to choose any of the ten cars and two motorcycles. Use the mouse or the arrow keys and Enter. The base shows the active model and keeps the selection during the session, including on the return from the Bay. **Play solo** places the chosen car next to the character. Use **E** to get in, **WASD** to drive and **X** to open the rear doors of the Proxity Hauler. With **W** held, use **Space** with **A** or **D** to drift without losing pace. Release **Space** and the steering for the car to straighten up. Without **W**, **Space** locks the rear wheels and spins the car. Brake with **S**.
 
-Driving is [arcade](Identity/Vehicles.md#comportamento). The drift settles at 42°. If you hold **E** to get out during a hard slide, the car loses speed along the slide path. In a straight line it keeps rolling by inertia. Impacts on bodywork and glass leave marks at the point of contact and follow the movement of the part. Repairing removes the marks and the damage.
+Driving is [arcade](Identity/Vehicles.md#comportamento). The drift settles at 42Ã‚Â°. If you hold **E** to get out during a hard slide, the car loses speed along the slide path. In a straight line it keeps rolling by inertia. Impacts on bodywork and glass leave marks at the point of contact and follow the movement of the part. Repairing removes the marks and the damage.
 
 The base selector gives immediate access to the four garage models. When you choose **Join server**, the Bay reserves a spot for your car and the other players see the same model. The car appears next to the entry point. If there is no free spot, entry is refused with a message. All players and the server need the same build. Purchases are left for a later phase.
 
@@ -76,7 +76,7 @@ The [trade and equipment guide](Economy.md) covers the West Garage shop, prices,
 
 The server expires personal bags after 300 seconds. A visible bag within 30 metres shows the luggage icon and remaining server time. Aim at it within reach and press Interact (E by default) to open the inventory. Vehicle cargo keeps its separate lifetime. Run `Tests/field_inventory.py --testzone-death` and `Tests/DuffelDrop.ps1` through the Unreal test queue.
 
-At the base, choose a profile and join a server by IPv4 and port. You can also try the Bay solo. The balance, extracted bags, arrests and deliveries are kept in this PC's safe. The parcel and any loot not yet extracted belong to the current visit. **Backspace** abandons the visit without depositing them. **Esc → Controls** shows the commands. Hold **M** to get your bearings or **Tab** to check the population.
+At the base, choose a profile and join a server by IPv4 and port. You can also try the Bay solo. The balance, extracted bags, arrests and deliveries are kept in this PC's safe. The parcel and any loot not yet extracted belong to the current visit. **Backspace** abandons the visit without depositing them. **Esc Ã¢â€ â€™ Controls** shows the commands. Hold **M** to get your bearings or **Tab** to check the population.
 
 | Profile | What you do | When you get paid |
 | --- | --- | --- |
@@ -103,13 +103,13 @@ Check dispatch with `Tests/police_dispatch.cpp` (C++20, include `Tests/Journey`)
 
 Cargo can travel in the boot. **E** gets in, a tap inside moves the lid and holding it gets out. Use **E** at the back of the car to transfer objects between the backpack and the boot.
 
-Sell the loot on foot on the marked strip of the loading wharf. Being outside the strip or inside a vehicle does not count. Leaving the zone before the two seconds are up interrupts the delivery. Ponte Luís I carries traffic only. The six outer approaches are designated exits for unsold cargo in the replacement layout.
+Sell the loot on foot on the marked strip of the loading wharf. Being outside the strip or inside a vehicle does not count. Leaving the zone before the two seconds are up interrupts the delivery. Ponte LuÃƒÂ­s I carries traffic only. The six outer approaches are designated exits for unsold cargo in the replacement layout.
 
 ## Transferring inventory during the visit
 
-**B** opens the backpack, the equipment and the Hotbar. Use **Interact** (**E** by default) next to a house, cabinet, crate or cargo dropped by another player to look through the loot. To open the boot, use the same interaction on foot at the back of the stopped vehicle. You can then get in and drive with the panel open. The mouse is free to select and drag, and **Esc** closes the panel. The keys for **Personal inventory** and **Interact** can be changed in **Settings → Controls**.
+**B** opens the backpack, the equipment and the Hotbar. Use **Interact** (**E** by default) next to a house, cabinet, crate or cargo dropped by another player to look through the loot. To open the boot, use the same interaction on foot at the back of the stopped vehicle. You can then get in and drive with the panel open. The mouse is free to select and drag, and **Esc** closes the panel. The keys for **Personal inventory** and **Interact** can be changed in **Settings Ã¢â€ â€™ Controls**.
 
-In **Settings → Keys**, each action has a primary shortcut and an optional secondary one. With the inventory open, Ctrl starts neither a crouch nor a slide. Use **Ctrl + left click** to transfer an object between the backpack and the open container. Keep both held and move the mouse over other objects of the same grid to transfer them in turn, one every 0.15 s. Ctrl alone moves nothing. Those waiting are marked and still go after you let go. **Take all** uses the same pace. Without Ctrl, the left button drags a single object to the cell you choose. Every place that takes it is outlined. Dropped on another object, the two trade places if both fit; dropped on an equal stack, they join up to the limit. Hold **X** and click to delete an object, with the same confirmation as dropping it outside. A click moves or equips. The right button opens the card of the object with its buttons: the main action, the shortcut, **Split** and **Delete**, only those that apply. **Split** asks how much of the stack goes; from the furniture of a house, that part goes to the backpack. All of this also works at the seller, where **Split** chooses how much of the stack goes on offer, and in the storage and the gate box at home. Under **Quick move**, you can assign both wheel directions to transfer directly over the object.
+In **Settings Ã¢â€ â€™ Keys**, each action has a primary shortcut and an optional secondary one. With the inventory open, Ctrl starts neither a crouch nor a slide. Use **Ctrl + left click** to transfer an object between the backpack and the open container. Keep both held and move the mouse over other objects of the same grid to transfer them in turn, one every 0.15 s. Ctrl alone moves nothing. Those waiting are marked and still go after you let go. **Take all** uses the same pace. Without Ctrl, the left button drags a single object to the cell you choose. Every place that takes it is outlined. Dropped on another object, the two trade places if both fit; dropped on an equal stack, they join up to the limit. Hold **X** and click to delete an object, with the same confirmation as dropping it outside. A click moves or equips. The right button opens the card of the object with its buttons: the main action, the shortcut, **Split** and **Delete**, only those that apply. **Split** asks how much of the stack goes; from the furniture of a house, that part goes to the backpack. All of this also works at the seller, where **Split** chooses how much of the stack goes on offer, and in the storage and the gate box at home. Under **Quick move**, you can assign both wheel directions to transfer directly over the object.
 
 The inventory grid has six columns and the rows of the backpack worn: 18 cells without one, up to 54 with the legendary. Pieces take up a continuous area. A Calafate takes two cells side by side. If you prefer, select an object and use the transfer action to find room automatically. The Hotbar in the bottom right corner shows up to six shortcuts. Drag an object to assign the number and right-click a shortcut to clear it. This also works with loot or the boot open. An object dragged from the container to the Hotbar goes to the backpack first. Weapons must be equipped. A stack assigned from the backpack occupies only its Hotbar slot. Drag it back to a free cell or right-click to return it automatically. If there is no room, the stack stays on the Hotbar. Equipped weapons and protected pouch items keep their shortcuts.
 
@@ -152,9 +152,9 @@ Run `python Tools/RunTest.py -n 3 -- Tests/seats_network.py --new-knock --lag 75
 <a id="caldeira"></a>
 ## Caldera
 
-The shortcut [Pryors - Caldeira na Baia](Organization.md#atalhos-técnicos) opens Doca 09 as a thief in the main project. The [Caldera room](Organization.md#atalhos-técnicos) preserves the original study for comparing the models and the effects.
+The shortcut [Pryors - Caldeira na Baia](Organization.md#atalhos-tÃƒÂ©cnicos) opens Doca 09 as a thief in the main project. The [Caldera room](Organization.md#atalhos-tÃƒÂ©cnicos) preserves the original study for comparing the models and the effects.
 
-In the utility selection, use **U** to equip or put away and **1–7** or the wheel to choose. With the field inventory active, use the shortcut assigned to the grenade. Mist, Tremor, Glare and Kelp each stack to five per cell. Each K grant adds one grenade. Additional stacks use free backpack cells. When a shortcut runs out it takes another unbound stack of the same type, or clears if none remains.
+In the utility selection, use **U** to equip or put away and **1Ã¢â‚¬â€œ7** or the wheel to choose. With the field inventory active, use the shortcut assigned to the grenade. Mist, Tremor, Glare and Kelp each stack to five per cell. Each K grant adds one grenade. Additional stacks use free backpack cells. When a shortcut runs out it takes another unbound stack of the same type, or clears if none remains.
 
 The right button brings the aim in over the shoulder. Hold the left one to prepare the grenade and release it to throw. You can release the right before the left without losing the preparation. A quick click also throws on release. A thin white line appears when aiming or preparing the throw. It shows only the end of the arc, with a small ring where the grenade lands. Against a wall, a dot marks the hit and a fainter line follows the fall to the floor. Bounces on the floor are not shown, and nothing is drawn after the throw. The character turns to throw even when running sideways or backwards. The grenade leaves the hand at the end of the arm's forward swing.
 
@@ -163,7 +163,7 @@ The right button brings the aim in over the shoulder. Hold the left one to prepa
 The projectile and the aim line use the same step in `PryorsCaldera.cpp`, so the grenade first touches the floor where the line ends.
 
 - **Launch:** 22 m/s along the view plus 6 m/s perpendicular to it, upwards. The runner's speed is not added and the grenade never flies backwards. On flat ground a level throw stops about 26 m away and the longest reaches 37 m.
-- **Flight:** gravity of 13 m/s² and a constant horizontal slowdown of 2 m/s².
+- **Flight:** gravity of 13 m/sÃ‚Â² and a constant horizontal slowdown of 2 m/sÃ‚Â².
 - **Bounce:** it keeps 20% of the speed into the surface and 50% along it. After two bounces it lies still on the floor, or drops straight down beside a wall.
 - **Fuse, from the release:** Tremor 3 s, Kelp 2.5 s, Mist and Glare 2 s. Tremor and Glare also go off in the air. Mist and Kelp grow from the ground, so a canister still in the air opens on its next floor contact.
 - **Gesture:** 0.25 s to take it out, at least 0.45 s to pull back, 0.15 s of forward swing, 0.60 s until the weapon is ready and 1 s between throws.
@@ -206,16 +206,16 @@ The [first entry](Identity/Entry.md#entrada-prevista) leads to the local lobby, 
 
 You enter as a civilian, unless you have a police place. You can buy, carry and equip weapons. The server blocks shooting, throwing utilities, heists and opening loot containers while you are a civilian. **M** shows the local map and **B** opens the inventory and shows the reputation.
 
-Use **I** to put on the mask. You can change the key in **Settings → Keys**. The gesture takes about two seconds and damage interrupts it. When it ends, you become a bandit in everyone's eyes, including those who arrive later. The mask stays on until you leave. Only civilian kills add Wanted points. Selling, dying, being arrested or leaving ends the search. The next visit starts without a mask.
+Use **I** to put on the mask. You can change the key in **Settings Ã¢â€ â€™ Keys**. The gesture takes about two seconds and damage interrupts it. When it ends, you become a bandit in everyone's eyes, including those who arrive later. The mask stays on until you leave. Only civilian kills add Wanted points. Selling, dying, being arrested or leaving ends the search. The next visit starts without a mask.
 
 Reputation starts at zero. A bandit who injures a civilian loses 5 points, at most once per minute per victim. Killing a civilian costs 25 points. For now, reputation does not rise and has no other effects. The police use weapons without a mask, bring their own equipment, and cannot put on the mask or injure civilians.
 
-<a id="serviço-policial"></a>
+<a id="serviÃƒÂ§o-policial"></a>
 #### Police service
 
 The server decides the place on entry, counting whoever arrives and the officers on duty. There is one place for every four players, rounded down, with at least one. If the city loses population, officers keep their place until they leave. Without a place, you enter as a civilian and receive a notice that there are no police places.
 
-| People in Bahia | 1–7 | 8–11 | 12–15 | 16–19 | 20–23 | 24 |
+| People in Bahia | 1Ã¢â‚¬â€œ7 | 8Ã¢â‚¬â€œ11 | 12Ã¢â‚¬â€œ15 | 16Ã¢â‚¬â€œ19 | 20Ã¢â‚¬â€œ23 | 24 |
 | --- | ---: | ---: | ---: | ---: | ---: | ---: |
 | Places | 1 | 2 | 3 | 4 | 5 | 6 |
 
@@ -229,7 +229,7 @@ See the [prices and losses per type of exit](Economy.md#fim-da-visita). Every ro
 
 Cargo can travel in the boot. **E** gets in, a tap inside moves the lid and holding it gets out. Use **E** at the back of the car to transfer objects between the backpack and the boot.
 
-Stay on foot for two seconds on the marked strip of the loading wharf or next to the side counter to sell the loot and open the world map. Being outside the strip or inside a vehicle does not count. Leaving the zone before the two seconds are up interrupts the delivery. Ponte Luís I carries traffic only. The six outer approaches are designated exits for unsold cargo in the replacement layout.
+Stay on foot for two seconds on the marked strip of the loading wharf or next to the side counter to sell the loot and open the world map. Being outside the strip or inside a vehicle does not count. Leaving the zone before the two seconds are up interrupts the delivery. Ponte LuÃƒÂ­s I carries traffic only. The six outer approaches are designated exits for unsold cargo in the replacement layout.
 
 ### Pending tests
 
