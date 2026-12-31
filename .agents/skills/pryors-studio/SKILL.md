@@ -35,4 +35,4 @@ Verify the combined result against the request in the required environment. Stat
 
 Apply [continuous improvement](../../../Docs/Rules/Studio.md#continuous-improvement) when closing a task. Capture verified reusable lessons in the owning skill or check within scope. Explain what must hold and how to prove it. Keep example techniques replaceable. Validate revised guidance on a representative case and check that another valid approach still fits.
 
-Apply [retiring outputs](../../../Docs/Rules/Studio.md#retiring-outputs) before removing retained work. If approval, integration, merge or skill coverage is pending, keep the files and pass the missing check to the owner. Never create a meaningless skill entry to justify deletion.
+Apply [retiring outputs](../../../Docs/Rules/Studio.md#retiring-outputs) automatically after each successful push. Skill coverage is independent of cleanup.

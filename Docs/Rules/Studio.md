@@ -24,14 +24,11 @@ Write guidance around the trigger, desired outcome, reason and observable accept
 
 ### Retiring outputs
 
-Distinguish disposable scratch files covered by AGENTS.md from retained work products. At closure or the next post-merge check, the responsible session may remove redundant local work products from its own run under `output/` once **all** conditions hold for each item.
+Clean up disposable test files when the run ends. After each successful push, automatically remove redundant outputs for the delivered work once validation is complete and the revision is confirmed on origin/main. No skill change or extra cleanup approval is required. Check older runs only within the player's requested scope.
 
-1. The accepted result is integrated and validated. Confirm approval for that version, the merged revision on main and the durable replacement outside output/. A local edit, a pending merge or a successful isolated test is insufficient.
-2. The relevant project skill already carries the verified lesson or links to the durable procedure. Confirm the skill change is on main. Preserve required originals, recipes, tests, approvals and evidence independently. A description cannot replace a source asset.
-3. Check current owners, active sessions, dependencies, references and outstanding reviews. Preserve requested deliverables, live links, templates including `output/menu-studio/`, backups, rollback material, archives, licensed originals and unique evidence. If uncertain, retain the item and state what remains to verify.
-4. Preview exact paths and sizes. Recheck ownership and resolved paths immediately before removal. Stay strictly inside the project's real output directory, reject links and junctions throughout the path, and exclude tracked files. Remove only verified redundant files and empty run directories. Never recursively delete a mixed folder. Check the surviving references and report what was removed and the measured space recovered.
+Keep active work, pending reviews, requested deliverables, live dependencies, templates including output/menu-studio/, unique originals and necessary backups. Check for other sessions and shared references. Ask before deleting anything uncertain.
 
-For older runs outside the current assignment, inventory candidates first and obtain explicit cleanup scope before removal. Leave a short pointer in the existing handoff when a later session must finish the check. No background deletion is implied.
+Check exact paths and sizes inside the real project output directory. Exclude tracked files, links and junctions throughout the path. Recheck before removal, delete only verified files and empty run directories, then report what was removed and the measured space recovered. Never recursively delete a mixed directory.
 
 ### How to start a piece of work
 

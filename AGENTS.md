@@ -139,7 +139,7 @@ Before editing the game, integrating, compiling or updating live, read and follo
 - In all tests of the game, including those of subagents, keep the generated files in `output/` next to `Pryors.uproject`. Create one subfolder per run for temporary scripts, captures, videos, logs, reports and test previews.
 - Resolve the path from the project root, even if the conversation starts in another folder. Pass that destination to the test and capture tools. Never use the dated folders in `Documentos\Codex` for these files.
 - At the end, clean up only the temporary files of your own run. Preserve requested results and previews under review. Reusable regression tests stay in `Tests/`.
-- For completed work, apply [retiring outputs](Docs/Rules/Studio.md#retiring-outputs) to reclaim redundant local copies. Never purge `output/` by age, size or folder name.
+- After each successful push, automatically remove redundant outputs associated with the validated work confirmed on `origin/main`. No skill update or separate cleanup approval is required. Keep work in progress, pending previews, unique originals, needed backups, templates and active dependencies. Ask before deleting anything uncertain. Follow [retiring outputs](Docs/Rules/Studio.md#retiring-outputs). Never purge by age, size or folder name.
 
 ## Previews and art direction
 
