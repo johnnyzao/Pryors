@@ -1,4 +1,5 @@
 #include "HeistParkedVan.h"
+#include "PryorsSceneryMesh.h"
 #include "PryorsCar.h"
 #include "PryorsFleetMeshes.h"
 #include "Components/BoxComponent.h"
@@ -45,7 +46,7 @@ void AHeistParkedVan::BeginPlay()
         if (!PryorsFleetMeshes::LoadRaised(APryorsCar::ProxityVariant,Slug,TEXT("foam"),Parts)) continue;
         for (const auto& Part : Parts)
         {
-            auto* Piece=NewObject<UStaticMeshComponent>(this);
+            auto* Piece=NewObject<UPryorsSceneryMesh>(this);
             Piece->SetupAttachment(GetRootComponent());
             Piece->SetCollisionEnabled(ECollisionEnabled::NoCollision);
             Piece->SetStaticMesh(PryorsFleetMeshes::Build(*Part.Geometry,Part.Geometry->Points));

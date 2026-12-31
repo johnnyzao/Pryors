@@ -1,4 +1,5 @@
 #include "PryorsLegendaryJeweller.h"
+#include "PryorsSceneryMesh.h"
 #include "PryorsPortoJ1.h"
 #include "PryorsBlock.h"
 #include "PryorsFieldCache.h"
@@ -40,7 +41,7 @@ namespace PryorsLegendaryJeweller
                 const FString Path=FString::Printf(TEXT("/Game/Pryors/Environments/LegendaryJeweller/Goods/SM_Jeweller%s.SM_Jeweller%s"),Name,Name);
                 auto* Mesh=LoadObject<UStaticMesh>(nullptr,*Path);
                 if (!Mesh) continue;
-                Item=NewObject<UStaticMeshComponent>(&Counter);
+                Item=NewObject<UPryorsSceneryMesh>(&Counter);
                 Item->ComponentTags.Add(Tags[I]);
                 Item->SetupAttachment(Counter.GetRootComponent());
                 Item->SetStaticMesh(Mesh);

@@ -1,4 +1,5 @@
 #include "PryorsElectronics.h"
+#include "PryorsSceneryMesh.h"
 #include "Heists/PryorsE1.h"
 #include "PryorsMaps.h"
 #include "PryorsBlock.h"
@@ -117,7 +118,7 @@ void APryorsFieldCache::ShowElectronics()
                 Product.Mesh,Product.Mesh);
             UStaticMesh* Model=LoadObject<UStaticMesh>(nullptr,*Path);
             if (!Model) continue;
-            Part=NewObject<UStaticMeshComponent>(this);
+            Part=NewObject<UPryorsSceneryMesh>(this);
             Part->SetupAttachment(Mesh);
             Part->SetAbsolute(true,true,true);
             Part->SetStaticMesh(Model);

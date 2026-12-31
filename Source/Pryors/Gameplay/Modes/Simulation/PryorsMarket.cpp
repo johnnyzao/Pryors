@@ -1,4 +1,5 @@
 #include "PryorsMarket.h"
+#include "PryorsSceneryDetail.h"
 #include "PryorsK1Plan.h"
 #include "PryorsK2Plan.h"
 #include "PryorsK3Plan.h"
@@ -195,6 +196,7 @@ namespace
         Shell->SetNetAddressable();
         Shell->AddInstance(FTransform::Identity);
         Shell->RegisterComponent();
+        UPryorsSceneryDetail::QueueBatch(*Shell);
         const TCHAR* Models[]={TEXT("Bay"),TEXT("Cooler"),TEXT("Window"),TEXT("Fruit")};
         for (int32 I=0;I<DisplayCount;++I)
         {
@@ -204,6 +206,7 @@ namespace
             for (const auto& D:Plan(Shop.GetWorld(),Site).Racks)
                 if (D.Model==I) Part->AddInstance(FTransform(FRotator(0,D.Yaw,0),FVector(D.X,D.Y,4)));
             Part->RegisterComponent();
+            UPryorsSceneryDetail::QueueBatch(*Part);
         }
         const auto Prop=[&](const TCHAR* Name,FVector At,double Yaw)
         {
@@ -299,6 +302,7 @@ void APryorsMarket::BeginPlay()
         Batch->SetCullDistances(2850,3400);
         Batch->AddInstances(Transforms[P],false,false,false);
         Batch->RegisterComponent();
+        UPryorsSceneryDetail::QueueBatch(*Batch);
         Goods.Add(Batch);
     }
     Applied.SetNumZeroed((Capacity(GetWorld(),MarketSite)+7)/8);

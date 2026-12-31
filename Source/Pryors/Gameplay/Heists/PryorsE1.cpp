@@ -1,4 +1,5 @@
 #include "PryorsE1.h"
+#include "PryorsSceneryMesh.h"
 #include "PryorsElectronics.h"
 #include "PryorsFieldCache.h"
 #include "PryorsGameMode.h"
@@ -116,7 +117,7 @@ namespace PryorsE1
         Hall->FinishSpawning(Shop);
         // Every peer builds its own floor. It must not become a replicated moving base.
         Mesh->SetMobility(EComponentMobility::Static);
-        auto* Walk=NewObject<UStaticMeshComponent>(Hall,TEXT("E1Approach"));
+        auto* Walk=NewObject<UPryorsSceneryMesh>(Hall,TEXT("E1Approach"));
         Walk->SetNetAddressable();
         Walk->SetupAttachment(Mesh);
         Walk->SetMobility(EComponentMobility::Static);

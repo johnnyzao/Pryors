@@ -1,4 +1,5 @@
 #include "PryorsPortoLoot.h"
+#include "PryorsSceneryMesh.h"
 
 #include "PryorsMaps.h"
 #include "Heists/PryorsHouse.h"
@@ -34,7 +35,7 @@ APryorsPortoTable::APryorsPortoTable()
     Body->InitBoxExtent(FVector(40,67.5,38));
     Body->SetCollisionProfileName(TEXT("BlockAll"));
     Body->SetGenerateOverlapEvents(false);
-    auto* Table=CreateDefaultSubobject<UStaticMeshComponent>(TEXT("Table"));
+    auto* Table=CreateDefaultSubobject<UPryorsSceneryMesh>(TEXT("Table"));
     Table->SetupAttachment(Body);
     Table->SetCollisionEnabled(ECollisionEnabled::NoCollision);
     Table->SetRelativeLocation(FVector(0,0,-38));

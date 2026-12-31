@@ -1,4 +1,5 @@
 #include "PryorsTestTown.h"
+#include "PryorsSceneryMesh.h"
 #include "PryorsFFAScene.h"
 #include "PryorsFieldCache.h"
 #include "PryorsGameMode.h"
@@ -418,7 +419,7 @@ namespace PryorsTestTownParts
         }
         UStaticMeshComponent* Single(UStaticMesh* Mesh,const FTransform& Where,bool bSolid,float Reach)
         {
-            auto* Piece=NewObject<UStaticMeshComponent>(&Owner);
+            auto* Piece=NewObject<UPryorsSceneryMesh>(&Owner);
             Piece->SetMobility(EComponentMobility::Static);
             Piece->SetupAttachment(Owner.GetRootComponent());
             Piece->SetStaticMesh(Mesh);

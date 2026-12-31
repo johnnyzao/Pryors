@@ -1,4 +1,5 @@
 #include "PryorsHideLocker.h"
+#include "PryorsSceneryMesh.h"
 #include "PryorsDumpster.h"
 #include "PryorsCharacter.h"
 #include "PryorsConnection.h"
@@ -24,10 +25,10 @@ APryorsHideLocker::APryorsHideLocker()
     bAlwaysRelevant=true;
     PrimaryActorTick.bCanEverTick=true;
     PrimaryActorTick.bStartWithTickEnabled=false;
-    Body=CreateDefaultSubobject<UStaticMeshComponent>(TEXT("LockerBody"));
+    Body=CreateDefaultSubobject<UPryorsSceneryMesh>(TEXT("LockerBody"));
     SetRootComponent(Body);
     Body->SetCollisionProfileName(TEXT("BlockAllDynamic"));
-    Door=CreateDefaultSubobject<UStaticMeshComponent>(TEXT("LockerDoor"));
+    Door=CreateDefaultSubobject<UPryorsSceneryMesh>(TEXT("LockerDoor"));
     Door->SetupAttachment(Body);
     Door->SetRelativeLocation(FVector(42.1,-46.7,105));
     Door->SetCollisionProfileName(TEXT("BlockAllDynamic"));

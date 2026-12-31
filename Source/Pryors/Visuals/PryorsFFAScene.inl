@@ -423,7 +423,7 @@ namespace PryorsFFAScene
         {
             if (auto* Mesh=LoadObject<UStaticMesh>(nullptr,*(Gate+TEXT("Leaf"))))
             {
-                auto* Leaf=NewObject<UStaticMeshComponent>(&Town.Owner,TEXT("FFAStorageGate"));
+                auto* Leaf=NewObject<UPryorsSceneryMesh>(&Town.Owner,TEXT("FFAStorageGate"));
                 Leaf->SetupAttachment(Town.Owner.GetRootComponent());
                 Leaf->SetMobility(EComponentMobility::Movable);
                 Leaf->SetStaticMesh(Mesh);

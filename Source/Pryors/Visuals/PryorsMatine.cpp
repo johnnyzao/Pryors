@@ -1,4 +1,5 @@
 #include "PryorsMatine.h"
+#include "PryorsSceneryMesh.h"
 #include "PipasTreeReview.h"
 #include "Containers/Ticker.h"
 #include "GameFramework/PlayerController.h"
@@ -165,7 +166,7 @@ namespace MatineYard
             if (!FPackageName::DoesPackageExist(MeshPath)) return false;
             auto* Mesh=LoadObject<UStaticMesh>(nullptr,*MeshPath);
             if (!Mesh) return false;
-            auto* Part=NewObject<UStaticMeshComponent>(&Owner);
+            auto* Part=NewObject<UPryorsSceneryMesh>(&Owner);
             Part->SetupAttachment(Owner.GetRootComponent());
             Part->SetMobility(EComponentMobility::Static);
             Part->SetStaticMesh(Mesh);
@@ -809,7 +810,7 @@ namespace MatineYard
         Body->NpcPose.PropRest=FVector(-18.f,47.f,102.f);
         if (auto* Flask=LoadObject<UStaticMesh>(nullptr,TEXT("/Game/Pryors/Environments/Interiors/SM_ShelfGoods_Can")))
         {
-            auto* Prop=NewObject<UStaticMeshComponent>(&Owner);
+            auto* Prop=NewObject<UPryorsSceneryMesh>(&Owner);
             Prop->SetMobility(EComponentMobility::Movable);
             Prop->SetupAttachment(Body);
             Prop->SetRelativeLocation(Body->NpcPose.PropRest);

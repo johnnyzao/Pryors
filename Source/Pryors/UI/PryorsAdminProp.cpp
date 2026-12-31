@@ -1,4 +1,5 @@
 #include "PryorsAdminProp.h"
+#include "PryorsSceneryMesh.h"
 #include "Components/SkeletalMeshComponent.h"
 #include "Components/StaticMeshComponent.h"
 #include "Engine/SkeletalMesh.h"
@@ -51,7 +52,7 @@ void APryorsAdminProp::Build()
     UMeshComponent* Mesh=nullptr;
     if (auto* Static=Cast<UStaticMesh>(Loaded))
     {
-        auto* Comp=NewObject<UStaticMeshComponent>(this);
+        auto* Comp=NewObject<UPryorsSceneryMesh>(this);
         Comp->SetupAttachment(GetRootComponent());
         Comp->SetStaticMesh(Static);
         Comp->SetCollisionEnabled(ECollisionEnabled::QueryAndPhysics);

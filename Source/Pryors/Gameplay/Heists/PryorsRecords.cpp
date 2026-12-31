@@ -1,4 +1,5 @@
 #include "PryorsRecords.h"
+#include "PryorsSceneryMesh.h"
 
 #include "PryorsCharacter.h"
 #include "PryorsConnection.h"
@@ -52,7 +53,7 @@ APryorsRecords::APryorsRecords()
     SetRootComponent(CreateDefaultSubobject<USceneComponent>(TEXT("Origin")));
     const auto Part=[this](const TCHAR* Name)
     {
-        auto* Mesh=CreateDefaultSubobject<UStaticMeshComponent>(Name);
+        auto* Mesh=CreateDefaultSubobject<UPryorsSceneryMesh>(Name);
         Mesh->SetupAttachment(GetRootComponent());
         Mesh->SetCanEverAffectNavigation(false);
         Mesh->SetCollisionEnabled(ECollisionEnabled::NoCollision);

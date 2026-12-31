@@ -1,4 +1,5 @@
 #include "PryorsPurpleJeweller.h"
+#include "PryorsSceneryMesh.h"
 #include "PryorsBlock.h"
 #include "PryorsCharacter.h"
 #include "PryorsConnection.h"
@@ -88,7 +89,7 @@ namespace PurpleGallery
 
     UStaticMeshComponent* Display(AActor& Owner,const TCHAR* Part,const FVector& Point,double Yaw=0.,double Scale=1.)
     {
-        auto* Mesh=NewObject<UStaticMeshComponent>(&Owner);
+        auto* Mesh=NewObject<UPryorsSceneryMesh>(&Owner);
         Mesh->SetupAttachment(Owner.GetRootComponent());
         Mesh->SetStaticMesh(ShopMesh(Part));
         Mesh->SetCollisionEnabled(ECollisionEnabled::NoCollision);
@@ -124,7 +125,7 @@ APryorsPurpleJeweller::APryorsPurpleJeweller()
     SetRootComponent(CreateDefaultSubobject<USceneComponent>(TEXT("Anchor")));
     for (int32 I=0;I<2;++I)
     {
-        auto* Leaf=CreateDefaultSubobject<UStaticMeshComponent>(I ? TEXT("EastDoor") : TEXT("WestDoor"));
+        auto* Leaf=CreateDefaultSubobject<UPryorsSceneryMesh>(I ? TEXT("EastDoor") : TEXT("WestDoor"));
         Leaf->SetupAttachment(GetRootComponent());
         Leaf->SetCollisionProfileName(TEXT("BlockAllDynamic"));
         Leaf->SetGenerateOverlapEvents(false);

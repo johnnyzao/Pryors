@@ -1,4 +1,5 @@
 #include "PryorsValuables.h"
+#include "PryorsSceneryMesh.h"
 
 #include "PryorsBlock.h"
 #include "PryorsWatchmakerPlan.h"
@@ -253,7 +254,7 @@ void APryorsJewelleryCase::BeginPlay()
             TableKind==PryorsPortoFinds::MasterRecording))
         {
             // Both pieces of the existing transport case use its rear hinge as their origin.
-            auto* Lid=NewObject<UStaticMeshComponent>(this);
+            auto* Lid=NewObject<UPryorsSceneryMesh>(this);
             Lid->SetupAttachment(Base);
             Lid->SetCanEverAffectNavigation(false);
             Lid->SetCollisionEnabled(ECollisionEnabled::NoCollision);
@@ -300,7 +301,7 @@ void APryorsJewelleryCase::BeginPlay()
         for (int32 I=0;I<ItemCount;++I)
         {
             // All four meshes share the centre of the base on the tabletop.
-            auto* Jewel=NewObject<UStaticMeshComponent>(this);
+            auto* Jewel=NewObject<UPryorsSceneryMesh>(this);
             Jewel->SetupAttachment(Base);
             Jewel->SetStaticMesh(CasePart(Contents[I].Part));
             if (!Jewel->GetStaticMesh()) bComplete=false;

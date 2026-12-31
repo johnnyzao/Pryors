@@ -1,4 +1,5 @@
 #include "PryorsHomeRooms.h"
+#include "PryorsSceneryDetail.h"
 
 #include "Components/InstancedStaticMeshComponent.h"
 #include "Components/PointLightComponent.h"
@@ -181,6 +182,7 @@ bool PryorsHomeRooms::Furnish(AActor& Owner,const FTransform& Frame,int32 Kind)
             Parts->SetCullDistances(5100,6000);
             Parts->ComponentTags.Add(RoomsTag);
             Parts->RegisterComponent();
+            UPryorsSceneryDetail::QueueBatch(*Parts);
         }
         Parts->AddInstance(Piece.Local*Frame);
     }

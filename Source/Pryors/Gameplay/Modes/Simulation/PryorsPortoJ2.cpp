@@ -1,4 +1,5 @@
 #include "PryorsPortoJ2.h"
+#include "PryorsSceneryDetail.h"
 #include "PryorsMaps.h"
 #include "PryorsScenery.h"
 #include "PryorsText.h"
@@ -89,6 +90,7 @@ namespace PortoJ2
             for (const auto& Row:Stock)
                 if (Row.Kind==Kind) Local.Emplace(FRotator(0,Row.Yaw,0),FVector(Row.X,Row.Y,Row.Z));
             Parts->RegisterComponent();
+            UPryorsSceneryDetail::QueueBatch(*Parts);
             Parts->AddInstances(Local,false,false,false);
         }
         auto* Sign=NewObject<UTextRenderComponent>(&Hall);

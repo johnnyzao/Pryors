@@ -1,4 +1,5 @@
 #include "PryorsPortoD2.h"
+#include "PryorsSceneryDetail.h"
 #include "PryorsMaps.h"
 #include "PryorsScenery.h"
 #include "Components/HierarchicalInstancedStaticMeshComponent.h"
@@ -126,6 +127,7 @@ namespace PortoD2
             C->SetCastShadow(false);
         }
         C->RegisterComponent();
+        UPryorsSceneryDetail::QueueBatch(*C);
         return C;
     }
 }

@@ -1,4 +1,5 @@
 #include "PryorsPortoW2.h"
+#include "PryorsSceneryDetail.h"
 #include "PryorsMaps.h"
 #include "PryorsScenery.h"
 #include "PryorsText.h"
@@ -128,7 +129,11 @@ namespace PortoW2
             Put(TEXT("Sofa"),Side*622,2300,0,Side>0 ? 180 : 0);
         }
         for (auto& Pair:Groups)
-            if (Pair.Value) Pair.Value->RegisterComponent();
+        {
+            if (!Pair.Value) continue;
+            Pair.Value->RegisterComponent();
+            UPryorsSceneryDetail::QueueBatch(*Pair.Value);
+        }
         return Count;
     }
 

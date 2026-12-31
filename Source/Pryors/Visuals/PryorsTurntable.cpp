@@ -1,4 +1,5 @@
 #include "PryorsTurntable.h"
+#include "PryorsSceneryMesh.h"
 
 #include "PryorsBlock.h"
 #include "PryorsCar.h"
@@ -36,7 +37,7 @@ APryorsTurntable::APryorsTurntable()
     SetRootComponent(Origin);
     Plate=CreateDefaultSubobject<USceneComponent>(TEXT("Plate"));
     Plate->SetupAttachment(Origin);
-    Disc=CreateDefaultSubobject<UStaticMeshComponent>(TEXT("Disc"));
+    Disc=CreateDefaultSubobject<UPryorsSceneryMesh>(TEXT("Disc"));
     Disc->SetupAttachment(Plate);
     Disc->SetCollisionEnabled(ECollisionEnabled::NoCollision);
     Disc->SetCastShadow(false);

@@ -1,4 +1,5 @@
 #include "PryorsHomeSecrets.h"
+#include "PryorsSceneryMesh.h"
 #include "PryorsNeighbourhood.h"
 #include "PryorsCharacter.h"
 #include "PryorsConnection.h"
@@ -71,7 +72,7 @@ namespace PryorsHomeSecrets
         const FString Path=FString(TEXT("/Game/Pryors/Environments/"))+(Name[0]=='/' ? FString(Name+1) : FString(TEXT("Interiors/"))+Name);
         auto* Mesh=LoadObject<UStaticMesh>(nullptr,*Path);
         if (!Mesh) return nullptr;
-        auto* Piece=NewObject<UStaticMeshComponent>(&Owner);
+        auto* Piece=NewObject<UPryorsSceneryMesh>(&Owner);
         Piece->SetMobility(EComponentMobility::Movable);
         Piece->SetupAttachment(Owner.GetRootComponent());
         Piece->SetStaticMesh(Mesh);

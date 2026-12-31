@@ -1,4 +1,5 @@
 #include "PryorsCar.h"
+#include "PryorsSceneryMesh.h"
 #include "PryorsBike.h"
 #include "PryorsFleetMeshes.h"
 #include "PryorsKoukiParts.h"
@@ -308,7 +309,7 @@ bool APryorsCar::Display(int32 Variant,USceneComponent& Parent,TArray<TObjectPtr
     const auto Add=[&](UStaticMesh* Mesh,const FVector& At,const FQuat& Turn=FQuat::Identity)
     {
         if (!Mesh) return;
-        auto* Piece=NewObject<UStaticMeshComponent>(Parent.GetOwner());
+        auto* Piece=NewObject<UPryorsSceneryMesh>(Parent.GetOwner());
         Piece->SetupAttachment(&Parent);
         Piece->SetCollisionEnabled(ECollisionEnabled::NoCollision);
         Piece->SetCanEverAffectNavigation(false);

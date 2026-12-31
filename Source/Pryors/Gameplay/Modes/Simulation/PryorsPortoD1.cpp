@@ -1,4 +1,6 @@
 #include "PryorsPortoD1.h"
+#include "PryorsSceneryMesh.h"
+#include "PryorsSceneryDetail.h"
 #include "PryorsMaps.h"
 #include "PryorsScenery.h"
 #include "PryorsText.h"
@@ -112,7 +114,7 @@ namespace PortoD1
                 const FVector Pivot(Bounds.GetCenter().X,Bounds.GetCenter().Y,Bounds.Min.Z);
                 if (!ServerOnly)
                 {
-                    auto* Part=NewObject<UStaticMeshComponent>(&Hall);
+                    auto* Part=NewObject<UPryorsSceneryMesh>(&Hall);
                     Part->SetupAttachment(Hall.GetRootComponent());
                     Part->SetStaticMesh(Mesh);
                     Part->SetCollisionEnabled(ECollisionEnabled::NoCollision);
@@ -142,6 +144,7 @@ namespace PortoD1
                     Batch->SetCullDistances(2000,3000);
                     Batch->SetCastShadow(false);
                     Batch->RegisterComponent();
+                    UPryorsSceneryDetail::QueueBatch(*Batch);
                 }
                 Batch->AddInstance(FTransform(Rotation,Offset));
             }

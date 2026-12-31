@@ -1,4 +1,5 @@
 #include "PryorsBout.h"
+#include "PryorsSceneryMesh.h"
 #include "PryorsBlockShop.h"
 #include "PryorsCharacter.h"
 #include "PryorsConnection.h"
@@ -57,7 +58,7 @@ APryorsBout::APryorsBout()
     const TCHAR* Names[]={TEXT("Tyres"),TEXT("Lamps"),TEXT("Floor")};
     for (int32 I=0;I<3;++I)
     {
-        Parts[I]=CreateDefaultSubobject<UStaticMeshComponent>(Names[I]);
+        Parts[I]=CreateDefaultSubobject<UPryorsSceneryMesh>(Names[I]);
         Parts[I]->SetupAttachment(RootComponent);
         Parts[I]->SetGenerateOverlapEvents(false);
         Parts[I]->SetCastShadow(I==0);

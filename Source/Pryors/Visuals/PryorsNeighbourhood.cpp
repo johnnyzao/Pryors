@@ -1,4 +1,5 @@
 #include "PryorsNeighbourhood.h"
+#include "PryorsSceneryMesh.h"
 #include "PryorsSceneryDetail.h"
 #include "PryorsNeighbourhoodLand.h"
 #include "PryorsHomeRooms.h"
@@ -247,7 +248,7 @@ namespace PryorsNeighbourhoodPlan::Built
                 Box(Wood,X,Y,Up,bTurned ? W : D,bTurned ? D : W,M.High*Scale.Z,Wall,Reach);
                 return;
             }
-            auto* Part=NewObject<UStaticMeshComponent>(&Owner);
+            auto* Part=NewObject<UPryorsSceneryMesh>(&Owner);
             Part->SetMobility(EComponentMobility::Static);
             Part->SetupAttachment(Owner.GetRootComponent());
             Part->SetStaticMesh(Mesh);
@@ -2455,7 +2456,7 @@ void PryorsNeighbourhood::ShowDoors(UWorld& World,uint32 Open)
             {
                 auto* Mesh=LoadObject<UStaticMesh>(nullptr,*Path);
                 if (!Mesh) return false;
-                auto* Piece=NewObject<UStaticMeshComponent>(Actor,Name);
+                auto* Piece=NewObject<UPryorsSceneryMesh>(Actor,Name);
                 Piece->SetMobility(EComponentMobility::Movable);
                 Piece->SetupAttachment(Pin);
                 Piece->SetStaticMesh(Mesh);
@@ -2491,7 +2492,7 @@ void PryorsNeighbourhood::ShowDoors(UWorld& World,uint32 Open)
         if (Model)
         {
             if (!bInterior) DoorStop(Site,D.bAlongX,D.bAlongX ? D.X : D.Y,(D.bAlongX ? D.Y : D.X)+D.Out*.1,D.Out,D.Wide,2.4);
-            auto* Panel=NewObject<UStaticMeshComponent>(Actor);
+            auto* Panel=NewObject<UPryorsSceneryMesh>(Actor);
             Panel->SetMobility(EComponentMobility::Movable);
             Panel->SetupAttachment(Pin);
             Panel->SetStaticMesh(Model);

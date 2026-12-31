@@ -1,4 +1,6 @@
 #include "PryorsPlantationFloor.h"
+#include "PryorsSceneryMesh.h"
+#include "PryorsSceneryDetail.h"
 #include "PryorsPlantationRules.h"
 #include "PryorsSfx.h"
 #include "PlacesPhone.h"
@@ -84,6 +86,7 @@ namespace
             if (Surface)
                 if (auto* Material=LoadObject<UMaterialInterface>(nullptr,Surface)) Parts->SetMaterial(0,Material);
             Parts->RegisterComponent();
+            UPryorsSceneryDetail::QueueBatch(*Parts);
             Batches.Add(Key,Parts);
             return Parts;
         }
@@ -469,7 +472,7 @@ void FPryorsPlantationFloor::Refresh(UWorld& World,const State& Plantation)
                 if (!Mesh) Mesh=PlantationMesh(TEXT("SM_Rotor"));
                 if (Mesh)
                 {
-                    auto* Fan=NewObject<UStaticMeshComponent>(Fixtures.Get());
+                    auto* Fan=NewObject<UPryorsSceneryMesh>(Fixtures.Get());
                     Fan->SetupAttachment(Fixtures->GetRootComponent());
                     Fan->SetMobility(EComponentMobility::Movable);
                     Fan->SetStaticMesh(Mesh);

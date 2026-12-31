@@ -1,4 +1,5 @@
 #include "PryorsLift.h"
+#include "PryorsSceneryMesh.h"
 
 #include "Components/BoxComponent.h"
 #include "Components/InstancedStaticMeshComponent.h"
@@ -31,7 +32,7 @@ APryorsLift::APryorsLift()
 UStaticMeshComponent* APryorsLift::Part(const TCHAR* Name,USceneComponent* Under,bool bSolid)
 {
     const FString Path=FString(TEXT("/Game/Pryors/Environments/Interiors/SM_Lift_"))+Name;
-    auto* Piece=NewObject<UStaticMeshComponent>(this);
+    auto* Piece=NewObject<UPryorsSceneryMesh>(this);
     Piece->SetMobility(EComponentMobility::Movable);
     Piece->SetupAttachment(Under);
     if (FPackageName::DoesPackageExist(Path)) Piece->SetStaticMesh(LoadObject<UStaticMesh>(nullptr,*Path));

@@ -1,4 +1,5 @@
 #include "PryorsPracticeCargo.h"
+#include "PryorsSceneryMesh.h"
 #include "PryorsAlpha.h"
 #include "PryorsCashRules.h"
 #include "Components/AudioComponent.h"
@@ -154,7 +155,7 @@ APryorsPracticeCargo::APryorsPracticeCargo()
     bReplicates=true;
     bAlwaysRelevant=true;
     RootComponent=CreateDefaultSubobject<USceneComponent>(TEXT("CargoPost"));
-    Crate=CreateDefaultSubobject<UStaticMeshComponent>(TEXT("Crate"));
+    Crate=CreateDefaultSubobject<UPryorsSceneryMesh>(TEXT("Crate"));
     Crate->SetupAttachment(RootComponent);
     Crate->SetRelativeLocation(PryorsPracticeCargo::SourcePoint);
     Crate->SetCollisionProfileName(TEXT("BlockAll"));
@@ -166,7 +167,7 @@ APryorsPracticeCargo::APryorsPracticeCargo()
     SecondTable->SetupAttachment(RootComponent);
     SecondTable->SetRelativeLocation(PryorsPracticeCargo::SecondPoint);
     SecondTable->SetCollisionProfileName(TEXT("BlockAll"));
-    Safe=CreateDefaultSubobject<UStaticMeshComponent>(TEXT("DepositSafe"));
+    Safe=CreateDefaultSubobject<UPryorsSceneryMesh>(TEXT("DepositSafe"));
     Safe->SetupAttachment(RootComponent);
     Safe->SetRelativeLocationAndRotation(PryorsPracticeCargo::SafePoint,FRotator(0,90,0));
     Safe->SetCollisionProfileName(TEXT("BlockAll"));

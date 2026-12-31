@@ -1,4 +1,5 @@
 #include "PryorsFieldCache.h"
+#include "PryorsSceneryMesh.h"
 #include "PryorsPurpleJeweller.h"
 #include "PryorsLegendaryJeweller.h"
 #include "PryorsValuables.h"
@@ -125,7 +126,7 @@ APryorsFieldCache::APryorsFieldCache()
     PrimaryActorTick.bCanEverTick=true;
     PrimaryActorTick.bStartWithTickEnabled=false;
     SetNetCullDistanceSquared(FMath::Square(6000.f));
-    Mesh=CreateDefaultSubobject<UStaticMeshComponent>(TEXT("Recipiente"));
+    Mesh=CreateDefaultSubobject<UPryorsSceneryMesh>(TEXT("Recipiente"));
     SetRootComponent(Mesh);
     Mesh->SetCollisionEnabled(ECollisionEnabled::NoCollision);
     Mesh->SetStaticMesh(LoadObject<UStaticMesh>(nullptr,TEXT("/Engine/BasicShapes/Cube.Cube")));
@@ -200,7 +201,7 @@ void APryorsFieldCache::OnRep_Folder()
     {
         auto* Model=PryorsLootGesture::Model(PryorsFieldGrid::PoliceFile,1);
         if (!Model) return;
-        Paper=NewObject<UStaticMeshComponent>(this);
+        Paper=NewObject<UPryorsSceneryMesh>(this);
         Paper->SetupAttachment(Mesh);
         Paper->SetStaticMesh(Model);
         Paper->SetCollisionEnabled(ECollisionEnabled::NoCollision);
@@ -742,7 +743,7 @@ void APryorsFieldCache::LayOut()
         UStaticMeshComponent* Piece=FurnitureParts.IsValidIndex(N) ? FurnitureParts[N].Get() : nullptr;
         if (!Piece)
         {
-            Piece=NewObject<UStaticMeshComponent>(this);
+            Piece=NewObject<UPryorsSceneryMesh>(this);
             Piece->SetupAttachment(Mesh);
             Piece->SetStaticMesh(Mesh->GetStaticMesh());
             Piece->SetCanEverAffectNavigation(false);
@@ -802,7 +803,7 @@ void APryorsFieldCache::LayOut()
             UStaticMeshComponent* Piece=FurnitureParts.IsValidIndex(N) ? FurnitureParts[N].Get() : nullptr;
             if (!Piece)
             {
-                Piece=NewObject<UStaticMeshComponent>(this);
+                Piece=NewObject<UPryorsSceneryMesh>(this);
                 Piece->SetupAttachment(Mesh);
                 Piece->SetCanEverAffectNavigation(false);
                 Piece->SetCollisionResponseToAllChannels(ECR_Ignore);
@@ -1108,7 +1109,7 @@ void APryorsFieldCache::OnRep_Shown()
         }
         if (!Part)
         {
-            Part=NewObject<UStaticMeshComponent>(this);
+            Part=NewObject<UPryorsSceneryMesh>(this);
             Part->SetupAttachment(Mesh);
             Part->SetCollisionEnabled(ECollisionEnabled::NoCollision);
             Part->SetGenerateOverlapEvents(false);
@@ -1211,7 +1212,7 @@ void APryorsFieldCache::OnRep_Dressed()
             const FString Package=(bMarket ? TEXT("/Game/Pryors/Environments/Interiors/CornerMarket/") :
                 TEXT("/Game/Pryors/Art/Town/"))+Name;
             if (!FPackageName::DoesPackageExist(Package)) return;
-            Row=NewObject<UStaticMeshComponent>(this);
+            Row=NewObject<UPryorsSceneryMesh>(this);
             Row->SetupAttachment(Mesh);
             Row->SetStaticMesh(LoadObject<UStaticMesh>(nullptr,*(Package+TEXT(".")+Name)));
             Row->SetCollisionEnabled(ECollisionEnabled::NoCollision);

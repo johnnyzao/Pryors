@@ -1,4 +1,5 @@
 #include "PryorsJewellerDisplay.h"
+#include "PryorsSceneryMesh.h"
 
 #include "PryorsBlock.h"
 #include "PryorsCharacter.h"
@@ -22,7 +23,7 @@ APryorsJewellerDisplay::APryorsJewellerDisplay()
     bReplicates=true;
     SetNetCullDistanceSquared(FMath::Square(3600.f));
     SetNetDormancy(DORM_DormantAll);
-    Piece=CreateDefaultSubobject<UStaticMeshComponent>(TEXT("Piece"));
+    Piece=CreateDefaultSubobject<UPryorsSceneryMesh>(TEXT("Piece"));
     SetRootComponent(Piece);
     Piece->SetCollisionEnabled(ECollisionEnabled::NoCollision);
     Piece->SetGenerateOverlapEvents(false);

@@ -1,4 +1,5 @@
 #include "PryorsLegendaryEntrance.h"
+#include "PryorsSceneryMesh.h"
 #include "PryorsPortoJ1.h"
 
 #include "PryorsCharacter.h"
@@ -28,7 +29,7 @@ APryorsLegendaryEntrance::APryorsLegendaryEntrance()
     Leaf->SetCollisionEnabled(ECollisionEnabled::NoCollision);
     Leaf->SetGenerateOverlapEvents(false);
     Leaf->SetCanEverAffectNavigation(false);
-    Model=CreateDefaultSubobject<UStaticMeshComponent>(TEXT("Model"));
+    Model=CreateDefaultSubobject<UPryorsSceneryMesh>(TEXT("Model"));
     Model->SetupAttachment(Hinge);
     Model->SetCollisionEnabled(ECollisionEnabled::NoCollision);
     Model->SetGenerateOverlapEvents(false);

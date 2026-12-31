@@ -41,7 +41,7 @@ void Activities(FYard& Yard)
     {
         auto* Mesh=LoadObject<UStaticMesh>(nullptr,Path);
         if (!Mesh) return;
-        auto* Part=NewObject<UStaticMeshComponent>(&Yard.Owner);
+        auto* Part=NewObject<UPryorsSceneryMesh>(&Yard.Owner);
         Part->SetMobility(EComponentMobility::Movable);
         Part->SetupAttachment(Yard.Owner.GetRootComponent());
         Part->SetStaticMesh(Mesh);

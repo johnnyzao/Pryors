@@ -1,4 +1,5 @@
 #include "PryorsCableCar.h"
+#include "PryorsSceneryDetail.h"
 #include "PryorsCablePath.h"
 #include "PryorsMaps.h"
 #include "Components/InstancedStaticMeshComponent.h"
@@ -91,6 +92,7 @@ namespace GaiaLine
             const FRotator Facing(0,Along.Yaw+(Sign>0 ? 180. : 0.),0);
             Station->AddInstance(FTransform(Facing,Point(D,0,H-4)));
             Station->RegisterComponent();
+            UPryorsSceneryDetail::QueueBatch(*Station);
             if (Sign<0)
             {
                 Ground(0,0,H-4,3.55,18,12);
@@ -116,7 +118,9 @@ namespace GaiaLine
             UE_LOG(LogTemp,Display,TEXT("PRYORS_GAIA_SUPPORT index=%d base=%.2f cable=%.2f hit=%d"),I-1,Base,H,Found);
         }
         Towers->RegisterComponent();
+        UPryorsSceneryDetail::QueueBatch(*Towers);
         Heads->RegisterComponent();
+        UPryorsSceneryDetail::QueueBatch(*Heads);
         if (!Visual) return true;
         auto* Cables=Batch(Cube,false);
         Cables->SetMaterial(0,Wire);
@@ -153,6 +157,7 @@ namespace GaiaLine
             }
         }
         Cables->RegisterComponent();
+        UPryorsSceneryDetail::QueueBatch(*Cables);
         return true;
     }
 }
@@ -188,6 +193,7 @@ void UPryorsCableCar::OnWorldBeginPlay(UWorld& World)
     for (int I=0;I<GaiaLine::Count;++I) Poses.Add(GaiaLine::CarAt(0,I));
     Cars->AddInstances(Poses,false,false,false);
     Cars->RegisterComponent();
+    UPryorsSceneryDetail::QueueBatch(*Cars);
 #if WITH_EDITOR
     if (FParse::Param(FCommandLine::Get(),TEXT("GaiaCableTest")))
         GaiaLine::CheckClearance(World,*Owner);

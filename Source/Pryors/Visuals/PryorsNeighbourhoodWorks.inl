@@ -326,7 +326,7 @@ void SetLamps(UMaterialInstanceDynamic& Look,uint32 Tone,float Mode,float Gone=0
 }
 UStaticMeshComponent* GatePart(AActor& Owner,const TCHAR* Name,const FTransform& Where,bool bMoves,bool bNamed=true)
 {
-    auto* Part=NewObject<UStaticMeshComponent>(&Owner,bNamed ? FName(Name) : NAME_None);
+    auto* Part=NewObject<UPryorsSceneryMesh>(&Owner,bNamed ? FName(Name) : NAME_None);
     Part->SetMobility(bMoves ? EComponentMobility::Movable : EComponentMobility::Static);
     Part->SetupAttachment(Owner.GetRootComponent());
     Part->SetStaticMesh(LoadObject<UStaticMesh>(nullptr,*(FString(Works)+Name)));
@@ -505,6 +505,8 @@ struct FNearGrass
         {
             const FIntPoint C(Middle.X+I,Middle.Y+J);
             if (const double Away=Far(C); Away<Reach+6 && !Cells.Contains(C)) Missing.Add({Away,C});
+            // Empty at registration. Recycled slots later shrink to .001 offstage.
+            PryorsSceneryDetail::RegisterGrowingBatch(*Batch,.65f);
         }
         Missing.Sort([](const auto& A,const auto& B) { return A.Key<B.Key; });
         // A few cells each frame, the nearest first.

@@ -1,4 +1,5 @@
 #include "PryorsHomeKitchen.h"
+#include "PryorsSceneryMesh.h"
 #include "PryorsCharacter.h"
 #include "PryorsInteraction.h"
 #include "PryorsNeighbourhood.h"
@@ -63,7 +64,7 @@ namespace PryorsHomeKitchen
     {
         auto* Mesh=LoadObject<UStaticMesh>(nullptr,*(FString(TEXT("/Game/Pryors/Environments/Homes/Kitchen/SM_"))+Name));
         if (!Mesh) return nullptr;
-        auto* Piece=NewObject<UStaticMeshComponent>(State.Owner.Get());
+        auto* Piece=NewObject<UPryorsSceneryMesh>(State.Owner.Get());
         Piece->SetupAttachment(State.Owner->GetRootComponent());
         Piece->SetMobility(EComponentMobility::Movable);
         Piece->SetStaticMesh(Mesh);
