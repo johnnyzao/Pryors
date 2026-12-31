@@ -112,6 +112,8 @@ Never set small text or numbers in Grenze Gotisch, and never a whole word of it 
 
 ## Match HUD
 
+- **Dropped backpack, approved 31 December 2026.** Show a small white bag icon and an outlined MM:SS countdown just above the bag only within opening reach and with a clear view. Leave the bag unmarked at a distance.
+
 - **FFA result, approved 30 December 2026.** Darken the scene and keep the final standings on the right, with the local rank beside them. On the left show the winner and the winning deposit. Only the host gets the Tide restart question. Guests wait. Yes starts a fresh match for everyone in the vendor yard. No returns everyone to the menu.
 - **FFA, approved 29 December 2026.** Hold the scoreboard key (Tab by default) for proposal 05 from the FFA study, with the personal rank panel moved to the right of the table and the whole sheet aligned to the right margin as in 02. Show position, player, kills, deaths, K/D, deposited cash and ping. Rank by deposits. Carried cash stays private. M keeps the map.
 - **FFA safe, approved 29 December 2026.** Use opens proposal 04. Keep the field inventory on the left and the opening safe with its balance on the right. Use the regular inventory shortcuts, including the item card, split, drag and held fast transfer. Only cash goes in. No withdrawals or automatic deposit on opening.

@@ -816,24 +816,24 @@ void APryorsHUD::DrawHUD()
         for (TActorIterator<APryorsFieldCache> Bag(World);Bag;++Bag)
         {
             if (Bag->Kind!=APryorsFieldCache::Person || Bag->BagExpiresAt<=ServerNow) continue;
-            const FVector Point=Bag->GetActorLocation()+FVector(0,0,45);
-            if (FVector::DistSquared(P->GetActorLocation(),Point)>FMath::Square(3000.)) continue;
+            if (!Bag->CanReach(*P)) continue;
+            const FVector Point=Bag->GetActorLocation()+FVector(0,0,32);
             const FVector Pixel=Canvas->Project(Point);
             if (Pixel.Z<=0 || Pixel.X<0 || Pixel.X>W || Pixel.Y<0 || Pixel.Y>H) continue;
             if (PC->PlayerCameraManager && World->LineTraceTestByChannel(PC->PlayerCameraManager->GetCameraLocation(),
                 Point,ECC_Visibility,FCollisionQueryParams(SCENE_QUERY_STAT(BagMarker),false,P))) continue;
             const int32 Left=FMath::Min(300,FMath::CeilToInt(Bag->BagExpiresAt-ServerNow));
-            const float BagX=Pixel.X/MatchBoard.Scale,BagY=Pixel.Y/MatchBoard.Scale-32;
+            const float BagX=Pixel.X/MatchBoard.Scale,BagY=Pixel.Y/MatchBoard.Scale-12;
             UTexture2D* Silhouette=PryorsFieldInventoryUI::BagSilhouette();
             const FString Countdown=FString::Printf(TEXT("%02d:%02d"),Left/60,Left%60);
             const float Unit=MatchBoard.Scale;
             const auto DrawMarker=[&](float DX,float DY,FLinearColor Tint)
             {
-                if (Silhouette) DrawTexture(Silhouette,(BagX-51)*Unit+DX,(BagY-21)*Unit+DY,
-                    42*Unit,42*Unit,0,0,1,1,Tint,BLEND_Translucent);
-                MatchBoard.Label(Countdown,BagX+18+DX/Unit,BagY+DY/Unit,23,Tint,58,true);
+                if (Silhouette) DrawTexture(Silhouette,(BagX-28)*Unit+DX,(BagY-10)*Unit+DY,
+                    20*Unit,20*Unit,0,0,1,1,Tint,BLEND_Translucent);
+                MatchBoard.Label(Countdown,BagX+(Silhouette ? 11 : 0)+DX/Unit,BagY+DY/Unit,13,Tint,34,true);
             };
-            const float Edge=FMath::Max(1.f,1.35f*Unit);
+            const float Edge=FMath::Max(1.f,Unit);
             for (float DX : {-Edge,Edge})
                 for (float DY : {-Edge,Edge}) DrawMarker(DX,DY,ReticleShadow);
             DrawMarker(0,0,FLinearColor::White);
