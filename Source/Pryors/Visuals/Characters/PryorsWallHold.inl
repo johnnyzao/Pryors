@@ -104,7 +104,8 @@ double UPryorsBodyMesh::WallLoose(int32 Design,bool bMay)
     const double In=FMath::Max(0.,DrawRise)*FMath::SmoothStep(0.,1.,double(ShootWeight))*AimWeight;
     const double Limit=EaseAt(Design,FMath::Clamp(double(CrouchUpper),0.,1.),FMath::DegreesToRadians(double(AimPitch)));
     bWallLoose=bMay && In>(bWallLoose ? Limit-Gap : Limit);
-    WallFree=FMath::FInterpConstantTo(WallFree,bWallLoose ? 1.f : 0.f,PoseDelta,float(1./Seconds));
+    // The weapon goes down at once when the aim is let go, and the hand has to be on it.
+    WallFree=FMath::FInterpConstantTo(WallFree,bWallLoose ? 1.f : 0.f,PoseDelta,float(!bWallLoose && ShootTarget<=0.f ? 2./Seconds : 1./Seconds));
     return FMath::SmoothStep(0.,1.,double(WallFree));
 }
 

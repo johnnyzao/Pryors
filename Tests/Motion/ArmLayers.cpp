@@ -39,8 +39,11 @@ struct USceneComponent
     void SetHiddenInGame(bool) {}
     void SetOwnerNoSee(bool) {}
 };
+struct FBox { FVector Min; FVector GetCenter() const { return Min; } };
+struct UStaticMesh { FBox GetBoundingBox() const { return {}; } };
 struct UStaticMeshComponent:USceneComponent
 {
+    UStaticMesh* GetStaticMesh() const { static UStaticMesh Model; return &Model; }
     UPryorsBodyMesh* Parent=nullptr;
     FName Socket;
     FTransform At;
@@ -60,6 +63,9 @@ class APryorsCharacter;
 #include "Heads.inl"
 #include "Turn.inl"
 #include "Room.inl"
+#include "Stock.inl"
+#include "../../Source/Pryors/Visuals/Characters/PryorsReloadRoom.inl"
+struct FPryorsCylinder { static bool Loads(int32 Design) { return Design==9; } };
 #include "Leap.inl"
 
 struct FCylinder
@@ -85,7 +91,7 @@ struct FMotion
     void ApplySwim(USkeletalMesh&,TArray<FTransform>&,double) {}
 };
 #endif
-struct FLimb { const TCHAR *Start, *Middle, *End; double Side; };
+struct FLimb { const TCHAR *Upper, *Lower, *End; double Side; };
 #include "Limbs.inl"
 
 struct UPryorsBodyMesh:USceneComponent
@@ -95,7 +101,10 @@ struct UPryorsBodyMesh:USceneComponent
     PryorsPull::FState Pull;
     struct FPart { bool IsValid() const { return false; } void SetRelativeTransform(const FTransform&) {} FPart* operator->() { return this; } } MagPiece, MagStyle;
     FTransform MagBind;
-    struct FLoad { double Body=0.; } Load;
+    struct FLoad { double Body=0.; bool bOn=false; } Load;
+    float ReloadRoom=0.f, AimPitch=0.f, ViewPitch=0.f, AimWeight=1.f, DrawRise=-1.f, StockElbow=0.f, CallLeft=0.f;
+    // Tests/arm_twist.py records the crouched walk, with its real lean.
+    static double LowLean(TArrayView<const FTransform>,const FReferenceSkeleton&) { return 0.; }
     struct FBoltShot { double At=-1., Seen=-1., CutAt=-1., Seconds=0.; } BoltShot;
     FPryorsGesture10 HandGesture;
     FMotion Motion;
@@ -111,11 +120,13 @@ struct UPryorsBodyMesh:USceneComponent
     bool bNeedToFlipSpaceBaseBuffers=true, bHolding=false, bPalmsReady=true, bRavenHands=true, bMotionFree=false, bCarryPlaced=false;
     float MirrorWeight=0.f, ShootWeight=0.f, ShootTarget=0.f, CarryWeight=1.f, CrouchUpper=0.f, CarrySprint=0.f, CarryStride=0.f,
         UpLinear=1.f, StrideUp=1.f, TrialShare=0.f, TrialHeld=0.f, SurrenderLift=0.f, BoxingWeight=0.f, PoseDelta=0.f;
+    FVector AimSpot; float AimSpotShare=0.f, SightRoom=0.f, SightReach=0.f, SpotYaw=0.f, LoadedAgo=10.f; FQuat SpotTurn; FVector SpotGive;
     double LastTurned=0.;
     FTransform TrialSupport;
 #include "Share.inl"
 
     bool HandlingShells() const { return false; }
+    void ShowExchange(bool,bool,bool) {}
     bool WorkingBolt() const { return BoltShot.At>=0. || BoltShot.CutAt>=0.; }
     double BoltTime=0.;
     double BoltSeconds() const { return BoltTime; }

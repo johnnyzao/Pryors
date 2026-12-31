@@ -3,7 +3,7 @@
     // records the skin for Tests/skin.py and Tests/amplitudes.py. -ShellCase=<name> runs one case, -ShellView=close|hand|front|side.
     static void ShellTick(APryorsCharacter& R)
     {
-        struct FShellCase { const TCHAR* Name; int32 Input, Loaded, Design; double Shot, Length; int32 Shots=0, Level=0; };
+        struct FShellCase { const TCHAR* Name; int32 Input, Loaded, Design; double Shot, Length; int32 Shots=0, Level=0; double Pitch=0.; };
         static const FShellCase List[]={
             {TEXT("one"),Still,3,2,0.,1.9},{TEXT("six"),Still,0,2,0.,4.7},{TEXT("cut"),Still,0,2,1.43,2.6},
             {TEXT("walk"),W,0,2,0.,4.7},{TEXT("low"),Low,0,2,0.,4.7},{TEXT("lowwalk"),W|Low,2,2,0.,1.9},
@@ -42,7 +42,17 @@
         static const FShellCase Pulls[]={{TEXT("pull"),Still,5,Pulled,0.,3.2},{TEXT("pullwalk"),W,5,Pulled,0.,3.2},{TEXT("pulllow"),Low,5,Pulled,0.,3.2},
             {TEXT("pulllowwalk"),W|Low,5,Pulled,0.,3.2},{TEXT("pullaim"),Aim,5,Pulled,0.,3.2},{TEXT("pullcut"),Still,5,Pulled,2.05,3.2},
             {TEXT("pulltop"),Still,5,Pulled,0.,3.2,0,2}};
-        const FShellCase* Runs=bPull ? Pulls : bCues ? Cues.GetData() : bContacts ? Contacts : List;
+        // -ReloadArmsTest -PullDesign=<index>: both arms of one weapon held, aimed and reloaded, standing and crouched. For Tests/arm_twist.py.
+        static const bool bArms=FParse::Param(FCommandLine::Get(),TEXT("ReloadArmsTest"));
+        static const int32 Left5=Pulled==3 ? 0 : 5;
+        static const double Long=Pulled==12 ? 6. : 4.2;
+        static const FShellCase Arms[]={{TEXT("arm"),Still,Left5,Pulled,0.,Long},{TEXT("armaim"),Aim,Left5,Pulled,0.,Long},{TEXT("armwalk"),W,Left5,Pulled,0.,Long},
+            {TEXT("armaimwalk"),W|Aim,Left5,Pulled,0.,Long},{TEXT("armlow"),Low,Left5,Pulled,0.,Long},{TEXT("armlowaim"),Low|Aim,Left5,Pulled,0.,Long},
+            {TEXT("armlowwalk"),W|Low|Aim,Left5,Pulled,0.,Long},{TEXT("armtop"),Aim,Left5,Pulled,0.,Long,0,2},{TEXT("armlowtop"),Low|Aim,Left5,Pulled,0.,Long,0,2},
+            {TEXT("armdown"),Aim,Left5,Pulled,0.,Long,0,0,-70.},{TEXT("armup"),Aim,Left5,Pulled,0.,Long,0,0,45.},
+            {TEXT("armlowdown"),Low|Aim,Left5,Pulled,0.,Long,0,0,-70.},{TEXT("armlowup"),Low|Aim,Left5,Pulled,0.,Long,0,0,45.},
+            {TEXT("armlowwalkdown"),W|Low|Aim,Left5,Pulled,0.,Long,0,0,-70.}};
+        const FShellCase* Runs=bArms ? Arms : bPull ? Pulls : bCues ? Cues.GetData() : bContacts ? Contacts : List;
         static const FVector Start(-14200,-11500,3598);
         static int32 Step=0;
         static double At=-1., Began=-1.;
@@ -52,7 +62,7 @@
         static TWeakObjectPtr<ACameraActor> Lens;
         auto* PC=Cast<APryorsPlayerController>(R.GetController());
         const double Now=R.GetWorld()->GetTimeSeconds();
-        const int32 Cases=bPull ? int32(UE_ARRAY_COUNT(Pulls)) : bCues ? Cues.Num() : bContacts ? UE_ARRAY_COUNT(Contacts) : UE_ARRAY_COUNT(List);
+        const int32 Cases=bArms ? int32(UE_ARRAY_COUNT(Arms)) : bPull ? int32(UE_ARRAY_COUNT(Pulls)) : bCues ? Cues.Num() : bContacts ? UE_ARRAY_COUNT(Contacts) : UE_ARRAY_COUNT(List);
         if (!PC || Now<2. || Step>2*Cases) return;
         if (!Lens.IsValid())
         {
@@ -90,7 +100,7 @@
             Fired=0;
             R.SetActorLocationAndRotation(Start,FRotator::ZeroRotator,false,nullptr,ETeleportType::ResetPhysics);
             R.GetCharacterMovement()->StopMovementImmediately();
-            PC->SetControlRotation(FRotator(bCues ? -40. : 0.,0.,0.));
+            PC->SetControlRotation(FRotator(bCues ? -40. : Case.Pitch,0.,0.));
             if (bCues)
             {
                 R.bAutoReload=false;
@@ -110,6 +120,8 @@
         static const bool bLeaves=FParse::Param(FCommandLine::Get(),TEXT("CuesWalk"));
         Drive(R,bCues && bLeaves && Fired>1 ? int32(S) : Case.Input);
         auto* Body=CastChecked<UPryorsBodyMesh>(R.GetMesh());
+        // The empty magazine of the case before reloads by itself: the shots wait for its end.
+        if (Case.Shots && !bAsked && Now-At>=1.2 && R.ReloadUntil>0.) At=Now-1.19;
         const double Age=Now-At-1.2;
         if (Age>=0. && !bAsked)
         {
@@ -118,7 +130,7 @@
             if (R.Reserve()<R.Capacity()) PC->GrantFieldAmmo(PryorsFieldGrid::AmmoOf(R.DesignIndex())-PryorsFieldGrid::AmmoBase);
             if (!Case.Shots) R.Reload();
             Began=Now;
-            Wanted=Case.Shots ? FMath::Max(0,Case.Loaded-Case.Shots) : Case.Design==3 || bPull ? R.Capacity() : bContacts && Case.Design!=2 ? R.Capacity() : Case.Loaded ? Case.Loaded+1 : R.Capacity();
+            Wanted=Case.Shots ? FMath::Max(0,Case.Loaded-Case.Shots) : Case.Design==3 || bPull || bArms ? R.Capacity() : bContacts && Case.Design!=2 ? R.Capacity() : Case.Loaded ? Case.Loaded+1 : R.Capacity();
         }
         if (Case.Shots)
         {
@@ -153,7 +165,9 @@
             const auto& L=Body->Shells();
             const auto& M=Body->Mag();
             const bool bMag=Case.Design==3;
-            const FTransform Carried=bMag ? M.Part : L.Shell;
+            // The magazine goes where the exchange has it, told by the middle of its mesh.
+            const FTransform Carried=!bMag ? L.Shell : Body->Exchange().Running() && Body->Exchange().bPart[0] ?
+                FTransform(PryorsMag::Centre)*Body->Exchange().Part[0] : M.Part;
             const FVector S=Carried.GetLocation(), Nose=Carried.GetRotation().GetForwardVector();
             const FQuat Turned=Carried.GetRotation();
             // The magazine as drawn, by the middle of its mesh.

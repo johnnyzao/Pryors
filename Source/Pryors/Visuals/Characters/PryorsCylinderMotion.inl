@@ -344,7 +344,7 @@ namespace PryorsCylinderMotion
         // Coming off the grip, the hand first opens to its own side.
         const auto Off=[&](double K){ return G.Q.RotateVector(FVector(2.5,bLeft ? 11. : -7.,bLeft ? -4. : -3.5)*(K*Aim)); };
         const FQuat Hips=Turned(FQuat::Identity,(Body.Q[B.Pelvis]*B.PelvisRest.Inverse()).GetNormalized(),.9);
-        const FPlace Pouch{Body.P[B.Pelvis]+Hips.RotateVector(FVector(Side*Mix(21.,28.,Low),Mix(17.,20.,Low),Mix(7.,24.,Low))),
+        const FPlace Pouch{Body.P[B.Pelvis]+Hips.RotateVector(FVector(Side*Mix(21.,16.,Low),Mix(17.,24.,Low),Mix(7.,14.,Low))),
             (Hips*Palm(FVector(-.3*Side,.55,-.75),FVector(-.75*Side,-.6,-.1),Free)*Wrist).GetNormalized()};
         const FPlace Around{FVector::ZeroVector,Axis(FVector(1,0,0),Works[bLeft].Load)};
         const FPlace OnRounds=Around*FPlace{FVector(Fit.At[0],Fit.At[1],Fit.At[2]),Read(Fit.Turn)};
@@ -364,7 +364,7 @@ namespace PryorsCylinderMotion
         {
             const double K=Ease(Mix(.01,.045,Aim),Pick,U), Loose=Ease(.005,.09,U);
             Travel(Rest,Now,Pouch,30.,K);
-            Goal.P=Mix(Rest.P,Pouch.P,K)+FVector(Side*Mix(Mix(7.,13.,Low),3.,Aim),Mix(2.,-2.,Low)*Up,0)*Arc(K)+Off(Loose*(1.-K));
+            Goal.P=Mix(Rest.P,Pouch.P,K)+FVector(Side*Mix(Mix(7.,5.,Low),3.,Aim),2.*Up,0)*Arc(K)+Off(Loose*(1.-K));
             Shape=Ease(0.,.06,U);
             Way=Mix(Now,30.,K);
         }

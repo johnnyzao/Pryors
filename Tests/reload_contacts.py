@@ -78,7 +78,8 @@ for data, name in zip(cases[::2],cases[1::2]):
         for i,(wave,clock,until,offset) in enumerate(starts):
             contact = CONTACTS["R880"][0] + float(clock)-float(until)+.55-float(offset)
             cycle = [r for r in rows if int(r["on"]) and i*.55+.01 < float(r["t"]) <= (i+1)*.55+.01]
-            drawn = next(float(r["t"])-i*.55 for r in cycle if float(r["phase"])>=.74 and int(r["drawn"])==2)
+            # The hand brings two shells at a time, each a hull and a head.
+            drawn = next(float(r["t"])-i*.55 for r in cycle if float(r["phase"])>=.74 and int(r["drawn"])>=2)
             error = (contact-drawn)*1000
             print(name,i+1,"gate ms",round(error,1))
             assert abs(error)<35, (name,contact,drawn)

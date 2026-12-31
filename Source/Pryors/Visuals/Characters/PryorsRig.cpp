@@ -667,7 +667,16 @@ void APryorsCharacter::UpdateRig(float Dt)
     const bool bGun=!Utility && !Releasing && !Held && !Carry && !bConsuming;
     // The sights are up while firing or aiming, for the owner and for everyone watching.
     // The free hand is busy with the vial or the glass: only a shot raises the weapon.
-    const bool bSightUp=!Sprinting() && !Drinking() && !Smashing() && (Now-(Local ? LastShotAt : RemoteAt)<PryorsFps::ShotHoldSeconds(Design,bIsCrouched) ||
+    // Drawn in beside a wall, it goes down as soon as the sights are let go: held on after the last shot, the support arm stayed
+    // up beside the head. The pump and the bolt still finish their work.
+    double& SightAsked=CastChecked<UPryorsBodyMesh>(GetMesh())->SightAskedAt;
+    if (Local ? bAiming : bAimPose) SightAsked=Now;
+    const double ShownShot=Local ? LastShotAt : RemoteAt;
+    const bool bLetGo=DrawIn>4.f && SightAsked<Now && SightAsked>ShownShot && Now-ShownShot>PryorsFps::ShotAimLock+.1 &&
+        Design!=PryorsPump::Design && Design!=PryorsBolt::Design;
+    const bool bSightUp=!Sprinting() && !Drinking() && !Smashing() && ((!bLetGo && Now-ShownShot<PryorsFps::ShotHoldSeconds(Design,bIsCrouched)) ||
+        // Fired in a row, the AWX came down and jumped back to the shoulder with every shot.
+        (!bLetGo && Design==PryorsBolt::Design && Now-ShownShot<1.9 && FMath::Abs(FRotator::NormalizeAxis(GetBaseAimRotation().Yaw-GetActorRotation().Yaw))<20.) ||
         bSightRequested);
     // A raised weapon that does not fit ahead is drawn in to the chest instead of going through the obstacle.
     float Barrel=bCompact ? 30.f : 62.f;
@@ -683,13 +692,28 @@ void APryorsCharacter::UpdateRig(float Dt)
     float Room=SightReach;
     if (bGun && Action<2 && bSightUp)
     {
-        const FRotator Facing=GetBaseAimRotation();
+        // Along the weapon as the body shows it. The ground is no wall: looking down, it would draw the weapon in.
+        FRotator Facing=GetBaseAimRotation();
+        Facing.Pitch=UPryorsBodyMesh::ShownPitch(Facing.Pitch);
         const FVector Chest=ShotOrigin()-FVector(0,0,12)+FRotationMatrix(Facing).GetUnitAxis(EAxis::Y)*12.*Shoulder.Side();
         FHitResult Near;
         if (GetWorld()->SweepSingleByChannel(Near,Chest,Chest+Facing.Vector()*SightReach,FQuat::Identity,ECC_Visibility,
-            FCollisionShape::MakeSphere(4.),FCollisionQueryParams(SCENE_QUERY_STAT(WeaponDrawIn),false,this))) Room=Near.Distance;
+            FCollisionShape::MakeSphere(4.),FCollisionQueryParams(SCENE_QUERY_STAT(WeaponDrawIn),false,this)) && Near.ImpactNormal.Z<.7) Room=Near.Distance;
     }
     DrawIn=FMath::FInterpConstantTo(DrawIn,SightReach-Room,Dt,SightReach-Room>DrawIn ? 600.f : 240.f);
+    float WallTurn=0.f;
+    if (bGun && ReloadUntil-Now>.05 && !PryorsFps::LoadsByShell(Design))
+    {
+        FRotator Facing=GetBaseAimRotation();
+        Facing.Pitch=0.;
+        const float Whole=WeaponDesigns::IsPistol(Design) ? 72.f : 98.f;
+        const FVector Chest=ShotOrigin()-FVector(0,0,12);
+        FHitResult Near;
+        if (GetWorld()->SweepSingleByChannel(Near,Chest,Chest+Facing.Vector()*Whole,FQuat::Identity,ECC_Visibility,
+            FCollisionShape::MakeSphere(6.),FCollisionQueryParams(SCENE_QUERY_STAT(ReloadRoom),false,this)) && Near.ImpactNormal.Z<.7)
+            WallTurn=FMath::Min(62.f,FMath::RadiansToDegrees(FMath::Acos(FMath::Clamp(Near.Distance/Whole,0.f,1.f))));
+    }
+    CastChecked<UPryorsBodyMesh>(GetMesh())->SetWallTurn(WallTurn,Dt,bGun && WeaponDesigns::IsPistol(Design));
     const float ActionSeconds=Action==2 ? float(PryorsFps::ReloadSeconds(Design,WeaponLevel())) : .47f;
     const double ActionEnd=Action==2 ? ReloadUntil : EquipShown;
     const float Phase=Action>=2 ? FMath::Clamp(1.f-float(ActionEnd-Now)/ActionSeconds,0.f,1.f) : 0.f;
@@ -791,7 +815,14 @@ void APryorsCharacter::UpdateRig(float Dt)
             !bSupplyShown && Unlock.Start<0. && !PryorsHackGesture::Busy(*this) &&
             (PreviousPose<4 ? PreviousPose!=2 : PreviousPose>=8) && (Action==3 || PreviousPose==3 || (Carry && Gesture.bAway));
         if (!bStrideOnly && !bGestureOnly && PreviousPose>=0 && (PreviousPose<8 || Pose<8) && !Throw.Active())
-            CastChecked<UPryorsBodyMesh>(GetMesh())->BeginPoseBlend(PreviousPose%4==2 && PreviousPose<8 ? .22 : .16);
+        {
+            auto* Joined=CastChecked<UPryorsBodyMesh>(GetMesh());
+            // Behind the sights there is no lower hold to pass through.
+            const bool bEnds=PreviousPose==BasePose+2 && Action<2;
+            if (bGun && !bRagdoll && !HasCase() && !PryorsFps::LoadsByShell(Design) && !bSightUp && bEnds)
+                Joined->JoinHolds(WeaponDesigns::IsPistol(Design) ? .4 : .32);
+            else Joined->BeginPoseBlend(PreviousPose%4==2 && PreviousPose<8 ? .22 : .16);
+        }
         OuterProp->SetVisibility(!Carry,true);
         if (Local && bGun && Action==2)
             PlayReloadAudio(Design,Phase,ActionSeconds);
@@ -933,6 +964,17 @@ void APryorsCharacter::UpdateRig(float Dt)
         }
         Body->SetAim(FRotator::NormalizeAxis(GetBaseAimRotation().Pitch),bReady ? 1.f : 0.f,
             WeaponDesigns::BodyGrip(WorldDesign).GetRotation(),Dt,Local);
+        // The camera stands beside the shoulder. Far away that is nothing, but on the ground a step ahead the round lands well to
+        // the side of a barrel that only follows the view. Through the sights the two lines are already the same.
+        const FRotator Look=GetBaseAimRotation();
+        const float Near=bReady && bSightUp && OnFootNow() ? FMath::SmoothStep(20.f,45.f,-float(FRotator::NormalizeAxis(Look.Pitch))) : 0.f;
+        Body->AimSpotShare=Near;
+        if (Near>0.f)
+        {
+            const FVector Eye=ShotOrigin(), Lens=ShoulderCamera(Eye,Look,Aim,Shoulder.Side()), Way=Look.Vector();
+            Body->AimSpot=GetMesh()->GetComponentTransform().InverseTransformPosition(PryorsPerspective::Focus(*GetWorld(),this,
+                Lens+Way*FMath::Max(0.,FVector::DotProduct(Eye-Lens,Way)),Look));
+        }
         Body->SightReach=SightReach;
         Body->SightBarrel=Barrel;
         Body->SightRoom=SightReach-DrawIn;
@@ -942,7 +984,7 @@ void APryorsCharacter::UpdateRig(float Dt)
         const bool bShooting=bReady && bSightUp;
         // Short visible kick for the shoulder view and other players, scaled by the model's recoil.
         const float Recoil=bReady ? Style.Motion*FMath::Square(FMath::Clamp(1.f-float(Now-ShotAt)/.13f,0.f,1.f)) : 0.f;
-        Body->SetShootPose(Motions[Model*4].Get(),bShooting ? 1.f : 0.f,Recoil,Dt);
+        Body->SetShootPose(Motions[Model*4].Get(),bShooting ? 1.f : 0.f,Recoil,Dt,bJustShot);
         // Carry: the up carry lets go for reloads and the ragdoll. Draws and holsters follow the
         // world gesture's clock in the body (UPryorsBodyMesh, UpGesture).
         // After a throw it starts early, to be up when the arm gets there.
@@ -1217,9 +1259,31 @@ namespace
         int32 Design;
         uint8 Kit;
         bool Local;
-        double Expires;
+        double Expires, Since;
     };
     TArray<FPendingBarrelGas> PendingBarrelGas;
+    // The streak of a first shot waits for the barrel as well, or it would leave from the hip. Three frames, and never longer.
+    struct FPendingTrail
+    {
+        TWeakObjectPtr<UPryorsBodyMesh> Body;
+        FVector Contact, Origin;
+        int32 Design;
+        double Expires;
+    };
+    TArray<FPendingTrail> PendingTrails;
+    // So does the spent case, that leaves the port of the weapon as it is shown.
+    struct FPendingCase
+    {
+        TWeakObjectPtr<APryorsCharacter> Pawn;
+        TWeakObjectPtr<UStaticMeshComponent> Gun;
+        int32 Design;
+        double Expires;
+    };
+    TArray<FPendingCase> PendingCases;
+    void DropCase(const APryorsCharacter& Shooter,const UStaticMeshComponent& Gun,int32 Design)
+    {
+        PryorsCasings::Eject(Shooter,PryorsAccessories::Port(Gun,Design),Gun.GetRightVector(),Design);
+    }
     FDelegateHandle BarrelTick;
 
     void FlushBarrelGas(UWorld* World,ELevelTick,float)
@@ -1238,7 +1302,10 @@ namespace
             if (Fired.Contains(Pawn)) return false;
             const FVector Axis=Gun->GetForwardVector();
             const float Alignment=float(FVector::DotProduct(Axis,Pawn->GetBaseAimRotation().Vector()));
-            if (Alignment<.82f)
+            const auto* Shape=Cast<UPryorsBodyMesh>(Pawn->GetMesh());
+            // On the way up the barrel is level before it is high enough, and the smoke stayed by the elbow.
+            const bool bRising=Shape && !Shape->Raised() && Pawn->StandingOnFoot() && World->GetTimeSeconds()<Event.Since+.12;
+            if (Alignment<.82f || bRising || (Shape && !Shape->Raised() && Alignment<.97f))
             {
                 if (FParse::Param(FCommandLine::Get(),TEXT("MuzzleProbe")))
                     UE_LOG(LogTemp,Display,TEXT("MUZZLE_WAIT design=%d alignment=%.3f left=%.3f"),Event.Design,Alignment,Event.Expires-World->GetTimeSeconds());
@@ -1254,7 +1321,27 @@ namespace
                     Event.Design,int32(Event.Local),GFrameCounter,Alignment);
             return true;
         });
-        if (PendingBarrelGas.IsEmpty())
+        PendingTrails.RemoveAll([&](const FPendingTrail& Event)
+        {
+            auto* Body=Event.Body.Get();
+            if (!Body) return true;
+            if (Body->GetWorld()!=World) return false;
+            if (!Body->Raised() && World->GetTimeSeconds()<Event.Expires) return false;
+            Body->DrawTrail(Event.Contact,Event.Origin,Event.Design);
+            return true;
+        });
+        PendingCases.RemoveAll([&](const FPendingCase& Event)
+        {
+            auto* Pawn=Event.Pawn.Get();
+            const auto* Gun=Event.Gun.Get();
+            if (!Pawn || !Gun || Pawn->DesignIndex()!=Event.Design || Pawn->Utility) return true;
+            if (Pawn->GetWorld()!=World) return false;
+            const auto* Body=Cast<UPryorsBodyMesh>(Pawn->GetMesh());
+            if (Body && !Body->Raised() && World->GetTimeSeconds()<Event.Expires) return false;
+            DropCase(*Pawn,*Gun,Event.Design);
+            return true;
+        });
+        if (PendingBarrelGas.IsEmpty() && PendingTrails.IsEmpty() && PendingCases.IsEmpty())
         {
             FWorldDelegates::OnWorldPostActorTick.Remove(BarrelTick);
             BarrelTick.Reset();
@@ -1264,10 +1351,31 @@ namespace
     void EmitBarrelGas(APryorsCharacter& Shooter,UStaticMeshComponent& Weapon,int32 Design,uint8 Kit,bool Local)
     {
         if (Design<0 || Design>=WeaponDesigns::Count || PendingBarrelGas.Num()>=128) return;
-        PendingBarrelGas.Add(FPendingBarrelGas{&Shooter,&Weapon,Design,Kit,Local,Shooter.GetWorld()->GetTimeSeconds()+PryorsFps::ShotHoldSeconds(Design,Shooter.bIsCrouched)});
+        PendingBarrelGas.Add(FPendingBarrelGas{&Shooter,&Weapon,Design,Kit,Local,Shooter.GetWorld()->GetTimeSeconds()+PryorsFps::ShotHoldSeconds(Design,Shooter.bIsCrouched),Shooter.GetWorld()->GetTimeSeconds()});
         if (!BarrelTick.IsValid())
             BarrelTick=FWorldDelegates::OnWorldPostActorTick.AddStatic(&FlushBarrelGas);
     }
+}
+
+void UPryorsBodyMesh::DrawTrail(const FVector& Contact,const FVector& Origin,int32 Design) const
+{
+    const auto* Runner=Cast<APryorsCharacter>(GetOwner());
+    auto* State=GetWorld()->GetGameState<APryorsGameState>();
+    if (Runner && State) State->ShowTrail(PryorsShoulderCover::TrailStart(Runner->MuzzlePoint(),Contact,Origin),Contact,Design);
+}
+
+void UPryorsBodyMesh::ShowTrail(const FVector& Contact,const FVector& Origin)
+{
+    const auto* Runner=Cast<APryorsCharacter>(GetOwner());
+    if (!Runner) return;
+    if (Raised() || Runner->Utility || !Runner->StandingOnFoot() || PendingTrails.Num()>=128)
+    {
+        DrawTrail(Contact,Origin,Runner->DesignIndex());
+        return;
+    }
+    PendingTrails.Add({this,Contact,Origin,Runner->DesignIndex(),GetWorld()->GetTimeSeconds()+.12});
+    if (!BarrelTick.IsValid())
+        BarrelTick=FWorldDelegates::OnWorldPostActorTick.AddStatic(&FlushBarrelGas);
 }
 
 void APryorsCharacter::EmitPulse()
@@ -1327,16 +1435,23 @@ void APryorsCharacter::RemotePulse_Implementation(const TArray<FVector_NetQuanti
             if (!Local)
             {
                 // Remote poses can differ from the firing frame. Keep the server endpoint.
-                const FVector Barrel=MuzzlePoint();
                 const FVector Eye=ShotOrigin();
                 if (!Utility) EmitBarrelGas(*this,*OuterProp,DesignIndex(),ActiveKit(),false);
                 for (const auto& EndPoint:EndPoints)
-                    State->ShowTrail(PryorsShoulderCover::TrailStart(Barrel,EndPoint,Eye),EndPoint,DesignIndex());
+                    CastChecked<UPryorsBodyMesh>(GetMesh())->ShowTrail(EndPoint,Eye);
             }
             else if (PryorsRewind::Testing())
                 UE_LOG(LogTemp,Display,TEXT("PRYORS_TRAIL_TEST event=echo frame=%llu"),GFrameCounter);
             if (DesignIndex()!=PryorsTrialFit::R38)
-                PryorsCasings::Eject(*this,PryorsAccessories::Port(*OuterProp,DesignIndex()),OuterProp->GetRightVector(),DesignIndex());
+            {
+                const auto* Body=Cast<UPryorsBodyMesh>(GetMesh());
+                if (!Body || Body->Raised() || Utility || !StandingOnFoot() || PendingCases.Num()>=128) DropCase(*this,*OuterProp,DesignIndex());
+                else
+                {
+                    PendingCases.Add({this,OuterProp.Get(),DesignIndex(),GetWorld()->GetTimeSeconds()+.12});
+                    if (!BarrelTick.IsValid()) BarrelTick=FWorldDelegates::OnWorldPostActorTick.AddStatic(&FlushBarrelGas);
+                }
+            }
             const uint8 Ammo=PryorsFieldGrid::AmmoOf(DesignIndex());
             if (Ammo==PryorsFieldGrid::AmmoBase+PryorsFieldGrid::ShotgunShells)
             {

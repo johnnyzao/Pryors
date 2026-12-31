@@ -44,7 +44,7 @@ namespace
         // R-880 (fore-end X 32.4..50.4, Y +-3.53, Z -3.4..3)
         // and MX7 (handguard X 12..21, Y +-3.14, Z 3.75..10) hold the handguard;
         // an empty entry (A=0) leaves the support hand free.
-        static const FSupportGrip Grips[]={{33.3,2.,10.,.09,13.52,3.7,3.76,30.},{},{35.5,20.,10.,0.,-.2,3.53,3.2,30.},
+        static const FSupportGrip Grips[]={{33.3,2.,10.,.09,13.52,3.7,3.76,30.},{},{36.,52.,28.,0.,-.2,3.45,3.2,0.,2.,0.},
             {33.,6.,10.,0.,6.6,3.1,3.3,30.},
             {31.,3.,10.,0.,5.52,3.01,3.1,30.},{17.,-10.,10.,0.,6.85,3.14,3.1,30.},{36.,20.,60.,0.,11.45,3.4,5.,0.},
             {35.,3.,10.,0.,11.65,2.97,2.87,30.},
@@ -887,6 +887,34 @@ void PryorsSupportGrip::Forearm(TArrayView<FTransform> Pose,const FReferenceSkel
     if (Weight>0. && Pose.IsValidIndex(Mid) && Pose.IsValidIndex(Hand)) ShareTwist(Pose,Ref,Mid,Hand,Weight);
 }
 
+bool PryorsSupportGrip::ForearmApart(TArrayView<FTransform> Pose,const FReferenceSkeleton& Ref,bool bRight,double& Turn)
+{
+    const int32 Mid=Ref.FindBoneIndex(bRight ? TEXT("lowerarm_r") : TEXT("lowerarm_l")), Hand=Ref.FindBoneIndex(bRight ? TEXT("hand_r") : TEXT("hand_l"));
+    const int32 Twists[]={Ref.FindBoneIndex(bRight ? TEXT("lowerarm_twist_01_r") : TEXT("lowerarm_twist_01_l")),
+        Ref.FindBoneIndex(bRight ? TEXT("lowerarm_twist_02_r") : TEXT("lowerarm_twist_02_l"))};
+    if (!Pose.IsValidIndex(Mid) || !Pose.IsValidIndex(Hand) || !Pose.IsValidIndex(Twists[0]) || !Pose.IsValidIndex(Twists[1])) return false;
+    const FVector Along=Pose[Hand].GetLocation()-Pose[Mid].GetLocation(), Axis=Along.GetSafeNormal();
+    const auto Still=[&](int32 Bone) { return Pose[Mid].GetRotation()*FAnimationRuntime::GetComponentSpaceTransformRefPose(Ref,Mid).GetRotation().Inverse()*
+        FAnimationRuntime::GetComponentSpaceTransformRefPose(Ref,Bone).GetRotation(); };
+    const auto Told=[&](int32 Bone)
+    {
+        FQuat Swing,Twist;
+        (Pose[Bone].GetRotation()*Still(Bone).Inverse()).GetNormalized().ToSwingTwist(Axis,Swing,Twist);
+        return FMath::UnwindRadians(2.*FMath::Atan2(FVector(Twist.X,Twist.Y,Twist.Z)|Axis,Twist.W));
+    };
+    double Whole=Told(Hand);
+    if (FMath::Abs(Whole)>FMath::DegreesToRadians(140.) && Whole*Turn<0. && FMath::Abs(Turn)>FMath::DegreesToRadians(60.))
+        Whole+=Turn>0. ? 2.*UE_DOUBLE_PI : -2.*UE_DOUBLE_PI;
+    Turn=Whole;
+    if (FMath::Abs(FMath::UnwindRadians(Told(Twists[0])-Told(Twists[1])))<FMath::DegreesToRadians(80.)) return false;
+    for (const int32 Bone:Twists)
+    {
+        const double Share=FMath::Clamp((Pose[Bone].GetLocation()-Pose[Mid].GetLocation()).Size()/FMath::Max(1.,Along.Size()),0.,1.);
+        Pose[Bone].SetRotation((FQuat(Axis,Whole*Share)*Still(Bone)).GetNormalized());
+    }
+    return true;
+}
+
 #include "PryorsArmClearance.inl"
 #include "PryorsLongGunContacts.inl"
 #include "PryorsPistolContacts.inl"
@@ -939,7 +967,7 @@ namespace
 
 void PryorsSupportGrip::Own(TArrayView<FTransform> Pose,const FReferenceSkeleton& Ref,const FTransform& Weapon,
     int32 Design,double Raised,double Low,bool bLeftShoulder,bool bRaven,double Weight,
-    double Borrowed,float& Near,float Dt,float& Held)
+    double Borrowed,float& Near,float Dt,float& Held,FLowHand& Kept)
 {
     Held=0.f;
     using namespace PryorsTrialHands;
@@ -970,6 +998,30 @@ void PryorsSupportGrip::Own(TArrayView<FTransform> Pose,const FReferenceSkeleton
     {
         if (Row.Design!=Design || Row.Raven!=int32(bRaven)) continue;
         double W=FMath::Clamp(Row.Support ? Weight*Raised : Weight,0.,1.);
+        // The path of this hand was drawn from the handguard of the borrowed clip, round the outside. Carried low it is
+        // already beside its place, so between the two it stays on the weapon.
+        double Close=0.;
+        if (Row.Support && PryorsTrialFit::LongStock(Design))
+        {
+            if (Kept.Design!=Design || Kept.bLeft!=bLeftShoulder) Kept.Design=INDEX_NONE;
+            const int32 Palm=Ref.FindBoneIndex(bLeftShoulder ? TEXT("hand_r") : TEXT("hand_l"));
+            if (Raised<=.001 && Weight>.99 && Borrowed<=0. && Pose.IsValidIndex(Palm))
+                Kept={Design,bLeftShoulder,Pose[Palm].GetRelativeTransform(Weapon)};
+            else if (Kept.Design==Design && Raised>0. && Pose.IsValidIndex(Palm))
+            {
+                const FVector At=Kept.At.GetLocation();
+                Close=(1.-FMath::SmoothStep(12.,20.,(At-FVector(Row.V[0],Row.V[1]*Side,Row.V[2])).Size()))*FMath::SmoothStep(0.,.15,Raised)*
+                    FMath::SmoothStep(.8,1.,Weight)*(1.-FMath::Clamp(Borrowed,0.,1.));
+                if (Close>0.)
+                {
+                    const FTransform OnGun=Kept.At*Weapon;
+                    const int32 Below=Ref.GetParentIndex(Palm);
+                    const FQuat To=FQuat::Slerp(Pose[Palm].GetRotation(),OnGun.GetRotation(),Close).GetNormalized();
+                    Reach(Pose,Ref,Ref.GetParentIndex(Below),Below,Palm,FMath::Lerp(Pose[Palm].GetLocation(),OnGun.GetLocation(),Close),0.);
+                    TurnBranch(Pose,Ref,Palm,(To*Pose[Palm].GetRotation().Inverse()).GetNormalized());
+                }
+            }
+        }
         if (W<=.001 && !(Row.Support && (Borrowed>0. || Near>0.f))) continue;
         const TCHAR* Suffix=(Row.Support!=0)==bLeftShoulder ? TEXT("_r") : TEXT("_l");
         const auto Find=[&](const TCHAR* Name){ return Ref.FindBoneIndex(*(FString(Name)+Suffix)); };
@@ -1002,7 +1054,7 @@ void PryorsSupportGrip::Own(TArrayView<FTransform> Pose,const FReferenceSkeleton
         FVector Goal=Weapon.TransformPositionNoScale(FVector(V[0],V[1]*Side,V[2]));
         const FVector From=Pose[Hand].GetLocation();
         // The free hand comes round the weapon, not through it.
-        if (Row.Support) Goal+=Weapon.TransformVectorNoScale(FVector(V[30],V[31]*Side,V[32]))*(4.*W*(1.-W));
+        if (Row.Support) Goal+=Weapon.TransformVectorNoScale(FVector(V[30],V[31]*Side,V[32]))*(4.*W*(1.-W)*(1.-Close));
         const FQuat Wanted=FQuat::Slerp(Pose[Hand].GetRotation(),(Weapon.GetRotation()*Turn).GetNormalized(),W).GetNormalized();
         double Swing=FMath::Lerp(V[32],FMath::Lerp(V[29],V[33],Low),Raised)*Side*W;
         // The firing shoulder draws back along the barrel to take the butt. The hand stays on its grip.
@@ -1040,7 +1092,7 @@ void PryorsSupportGrip::Own(TArrayView<FTransform> Pose,const FReferenceSkeleton
         ShareTwist(Pose,Ref,Mid,Hand);
         // The support hand arrives open and closes once it is there, so no finger sweeps through the weapon.
         const double Shut=bPlaceFirst ? FMath::Lerp(.1,1.,FMath::SmoothStep(.7,1.,Closing)) :
-            Row.Support ? FMath::Lerp(.2,1.,FMath::SmoothStep(.6,1.,W)) : 1., Shaped=Row.Support ? FMath::Min(1.,2.*W) : W;
+            Row.Support ? FMath::Lerp(FMath::Lerp(.2,1.,FMath::SmoothStep(.6,1.,W)),1.,Close) : 1., Shaped=Row.Support ? FMath::Min(1.,2.*W) : W;
         ShapeFingers(Pose,Ref,(Row.Support!=0)==bLeftShoulder,V,Shaped,Shut);
     }
 }

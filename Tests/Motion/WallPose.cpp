@@ -18,7 +18,7 @@ struct APryorsCharacter { int32 Design=0; int32 DesignIndex() const { return Des
 struct UPryorsBodyMesh
 {
     APryorsCharacter Owner;
-    float AimPitch=0, SightRoom=0, SightReach=0, SightBarrel=0, PoseDelta=0, ShootWeight=1, AimWeight=1, CrouchUpper=0, WallFree=0;
+    float AimPitch=0, SightRoom=0, SightReach=0, SightBarrel=0, PoseDelta=0, ShootWeight=1, ShootTarget=1, AimWeight=1, CrouchUpper=0, WallFree=0;
     double DrawRise=-1.;
     bool bWallLoose=false;
     APryorsCharacter* GetOwner() { return &Owner; }

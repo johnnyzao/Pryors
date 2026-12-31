@@ -398,6 +398,15 @@ namespace PryorsThrowPose
         TArray<FQuat,TInlineAllocator<48>> Locals;
         for (const auto& [Bone,Local] : Under)
             Locals.Add(Pose[Ref.GetParentIndex(Bone)].GetRotation().Inverse()*Pose[Bone].GetRotation());
+        // Joint by joint, a weapon that hangs from the belt hand came back over the head with its barrel up. The hand takes the
+        // short way instead, and the elbow follows it.
+        const double Way=bThrown && State.bGun ? Ease(.51,End,T) : 0.;
+        const bool bBack=Way>0. && Way<1. && Weight>0.;
+        const FTransform FromBelt=Pose[Arm.Hand];
+        FTransform AtHold=Pose[Arm.Collar];
+        for (const int32 Bone:{Arm.Upper,Arm.Lower,Arm.Hand})
+            for (const auto& [Which,Local] : Under)
+                if (Which==Bone) { AtHold=Local*AtHold; break; }
         for (int32 I=0;I<Under.Num();++I)
         {
             const int32 Bone=Under[I].Key;
@@ -419,6 +428,21 @@ namespace PryorsThrowPose
             }
             else Local.SetRotation(FQuat::Slerp(Local.GetRotation(),Locals[I],Mix).GetNormalized());
             Pose[Bone]=Local*Pose[Ref.GetParentIndex(Bone)];
+        }
+
+        if (bBack)
+        {
+            const FVector Root=Pose[Arm.Upper].GetLocation();
+            const FVector Goal=FMath::Lerp(FromBelt.GetLocation(),AtHold.GetLocation(),Way);
+            const FVector Line=Goal-Root, Axis=Line.GetSafeNormal();
+            const double A=Arm.UpperLength, B=Arm.LowerLength, D=FMath::Clamp(Line.Size(),FMath::Abs(A-B)+4.,(A+B)*.995);
+            const double Along=(A*A-B*B+D*D)/(2.*D);
+            const FVector Out=Pose[Arm.Lower].GetLocation()-Root;
+            const FVector Elbow=Root+Axis*Along+(Out-Axis*(Out|Axis)).GetSafeNormal()*FMath::Sqrt(FMath::Max(0.,A*A-Along*Along));
+            Turn(Arm.Upper,FQuat::FindBetweenNormals(Out.GetSafeNormal(),(Elbow-Root).GetSafeNormal()));
+            const FVector Joint=Pose[Arm.Lower].GetLocation();
+            Turn(Arm.Lower,FQuat::FindBetweenNormals((Pose[Arm.Hand].GetLocation()-Joint).GetSafeNormal(),(Root+Axis*D-Joint).GetSafeNormal()));
+            Turn(Arm.Hand,(FQuat::Slerp(FromBelt.GetRotation(),AtHold.GetRotation(),Way)*Pose[Arm.Hand].GetRotation().Inverse()).GetNormalized());
         }
 
         // The running chest can overtake the raised elbow. Project the arm onto

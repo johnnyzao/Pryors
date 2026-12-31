@@ -30,6 +30,7 @@ private:
     // Share of the full swing, with a late and slightly loose follow.
     double Swing=0,SwingSpeed=0,Hang=0;
     float Low=0.f;               // Crouched.
+    float NextFit=0.f;           // Seconds until the next look for a change of body.
     bool bHangLeft=false,bFittedRaven=false;
 
     TWeakObjectPtr<USkeletalMeshComponent> Body;

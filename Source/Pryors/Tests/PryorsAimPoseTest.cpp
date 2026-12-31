@@ -16,6 +16,25 @@
 #include "GameFramework/CharacterMovementComponent.h"
 #include "GameFramework/PlayerController.h"
 #include "UnrealClient.h"
+#include "Camera/CameraActor.h"
+#include "Camera/CameraComponent.h"
+#include "Components/CapsuleComponent.h"
+#include "InputKeyEventArgs.h"
+#include "Misc/FileHelper.h"
+#include "PryorsCar.h"
+#include "PryorsFieldCache.h"
+#include "PryorsInteraction.h"
+#include "PryorsLegendaryEntrance.h"
+#include "PryorsAdminMenu.h"
+#include "PryorsDumpster.h"
+#include "PryorsFieldGrid.h"
+#include "PryorsGameState.h"
+#include "PryorsInventoryTypes.h"
+#include "PryorsMaps.h"
+#include "PryorsSwimRules.h"
+#include "PryorsTradeRules.h"
+#include "PryorsUnlock.h"
+#include "PryorsWeaponDesigns.h"
 
 // -PryorsAimPoseTest [-AimShots=<folder>]: the held barrel follows the view pitch in the
 // shoulder view and every streak starts at the barrel the local player sees. Add -AimLeft for the left shoulder.
@@ -841,6 +860,8 @@ struct FPryorsAimPoseTest
         }
     }
 
+#include "PryorsWeaponFilm.inl"
+
     static void Tick(APryorsCharacter& Runner)
     {
         static const float Pitches[]={0.f,-60.f,40.f};
@@ -854,6 +875,9 @@ struct FPryorsAimPoseTest
         auto* PC=Cast<APlayerController>(Runner.GetController());
         const double Now=Runner.GetWorld()->GetTimeSeconds();
         if (!PC || Step>Count) return;
+        // Before the Getaway one: over the network both use its switch to be called (PryorsRig.cpp).
+        static const bool bFilm=FCString::Stristr(FCommandLine::Get(),TEXT("-WeaponFilm="))!=nullptr;
+        if (bFilm) return CheckFilm(Runner,*CastChecked<APryorsPlayerController>(PC),Now);
         if (FParse::Param(FCommandLine::Get(),TEXT("GetawayNetTest"))) return CheckFilmPeer(Runner,*CastChecked<APryorsPlayerController>(PC),Now);
         if (FParse::Param(FCommandLine::Get(),TEXT("GetawayPlayTest"))) return CheckGetaway(Runner,*CastChecked<APryorsPlayerController>(PC),Now);
         if (FParse::Param(FCommandLine::Get(),TEXT("ZingutPlayTest"))) return CheckZingut(Runner,*CastChecked<APryorsPlayerController>(PC),Now);

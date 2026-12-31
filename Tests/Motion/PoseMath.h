@@ -18,8 +18,10 @@ using int16=int16_t;using int32=int32_t;using int64=int64_t;using uint8=uint8_t;
 #define UE_LOG(...) do{}while(0)
 #define UE_ARRAY_COUNT(a) int(sizeof(a)/sizeof((a)[0]))
 #define check(x)
-constexpr int32 INDEX_NONE=-1;constexpr double UE_DOUBLE_PI=3.14159265358979323846;
+constexpr int32 INDEX_NONE=-1;constexpr double UE_DOUBLE_PI=3.14159265358979323846,UE_DOUBLE_HALF_PI=UE_DOUBLE_PI/2;
+struct FQuat;struct FVector;
 struct FMath{
+ static FQuat QInterpTo(const FQuat&c,const FQuat&t,float dt,float s);static FVector VInterpTo(const FVector&c,const FVector&t,float dt,float s);
  template<class A,class B>static auto Max(A a,B b){using C=std::common_type_t<A,B>;return C(a)>C(b)?C(a):C(b);}
  template<class A,class B>static auto Min(A a,B b){using C=std::common_type_t<A,B>;return C(a)<C(b)?C(a):C(b);}
  template<class A>static A Max3(A a,A b,A c){return Max(Max(a,b),c);}
@@ -35,6 +37,8 @@ struct FMath{
  static double DegreesToRadians(double a){return a*UE_DOUBLE_PI/180;} static double RadiansToDegrees(double a){return a*180/UE_DOUBLE_PI;}
  static double UnwindDegrees(double a){while(a>180)a-=360;while(a<-180)a+=360;return a;} static double UnwindRadians(double a){while(a>UE_DOUBLE_PI)a-=2*UE_DOUBLE_PI;while(a<-UE_DOUBLE_PI)a+=2*UE_DOUBLE_PI;return a;}
  static double FindDeltaAngleRadians(double a,double b){return UnwindRadians(b-a);}
+ template<class V>static double PointDistToSegment(const V&p,const V&a,const V&b){const V d=b-a;const double q=d|d;return (p-(a+d*(q>0?Clamp(((p-a)|d)/q,0.,1.):0.))).Size();}
+ static float FInterpTo(float c,float t,float dt,float s){if(s<=0)return t;const float d=t-c;if(d*d<1e-8f)return t;return c+d*Clamp(dt*s,0.f,1.f);}
  static float FInterpConstantTo(float c,float t,float dt,float s){const float d=t-c;if(d*d<1e-8f)return t;const float st=s*dt;return c+Clamp(d,-st,st);}
 };
 struct FVector;struct FRotator{double P,Yaw,R;FRotator(double p,double y,double r):P(p),Yaw(y),R(r){}static double NormalizeAxis(double a){return FMath::UnwindDegrees(a);}FVector UnrotateVector(const FVector&v)const;};
@@ -47,7 +51,7 @@ struct FVector{double X=0,Y=0,Z=0;FVector(){}FVector(double x,double y,double z)
  FVector GetSafeNormal(double=1e-8)const{const double s=Size();return s<1e-4?FVector():*this/s;}FVector GetSafeNormal2D()const{return FVector(X,Y,0).GetSafeNormal();}
  bool IsNearlyZero(double t=1e-4)const{return std::abs(X)<=t&&std::abs(Y)<=t&&std::abs(Z)<=t;}bool Equals(const FVector&b,double t=1e-4)const{return(*this-b).IsNearlyZero(t);}
  FVector GetClampedToMaxSize(double m)const{const double s=Size();return s>m&&s>0?*this*(m/s):*this;}
- static double DotProduct(const FVector&a,const FVector&b){return a|b;}static FVector CrossProduct(const FVector&a,const FVector&b){return a^b;}static double Distance(const FVector&a,const FVector&b){return(a-b).Size();}
+ static double DotProduct(const FVector&a,const FVector&b){return a|b;}static FVector CrossProduct(const FVector&a,const FVector&b){return a^b;}static double Distance(const FVector&a,const FVector&b){return(a-b).Size();}static double Dist2D(const FVector&a,const FVector&b){return(a-b).Size2D();}
  static FVector VectorPlaneProject(const FVector&v,const FVector&n){return v-n*(v|n);}
  static const FVector ZeroVector,OneVector,UpVector,ForwardVector,RightVector,XAxisVector,YAxisVector,ZAxisVector;};
 inline const FVector FVector::ZeroVector{0,0,0},FVector::OneVector{1,1,1},FVector::UpVector{0,0,1},FVector::ForwardVector{1,0,0},FVector::RightVector{0,1,0},FVector::XAxisVector{1,0,0},FVector::YAxisVector{0,1,0},FVector::ZAxisVector{0,0,1};
@@ -64,9 +68,12 @@ struct FQuat{double X=0,Y=0,Z=0,W=1;FQuat(){}FQuat(double x,double y,double z,do
  void ToSwingTwist(const FVector&A,FQuat&Sw,FQuat&Tw)const{const FVector P=A*(A|FVector(X,Y,Z));Tw=FQuat(P.X,P.Y,P.Z,W);if(Tw.Len()<1e-4)Tw=FQuat();else Tw=Tw.GetNormalized();Sw=*this*Tw.Inverse();}
  static FQuat Slerp(const FQuat&a,FQuat b,double t){double d=a.Dot(b);if(d<0){b=b*-1;d=-d;}double x,y;if(d>.9999){x=1-t;y=t;}else{const double o=std::acos(d),s=std::sin(o);x=std::sin((1-t)*o)/s;y=std::sin(t*o)/s;}return FQuat(a.X*x+b.X*y,a.Y*x+b.Y*y,a.Z*x+b.Z*y,a.W*x+b.W*y).GetNormalized();}
  static FQuat Between(const FVector&a,const FVector&b,double n){double w=n+(a|b);if(w>=1e-6*n){const FVector c=a^b;return FQuat(c.X,c.Y,c.Z,w).GetNormalized();}return(std::abs(a.X)>std::abs(a.Y)?FQuat(-a.Z,0,a.X,0):FQuat(0,-a.Z,a.Y,0)).GetNormalized();}
+ void EnforceShortestArcWith(const FQuat&o){if(Dot(o)<0)*this=*this*-1;}
  static FQuat FindBetweenNormals(const FVector&a,const FVector&b){return Between(a,b,1);}static FQuat FindBetweenVectors(const FVector&a,const FVector&b){return Between(a,b,std::sqrt((a|a)*(b|b)));}static FQuat FindBetween(const FVector&a,const FVector&b){return FindBetweenVectors(a,b);}
  static const FQuat Identity;};
 inline const FQuat FQuat::Identity{};
+inline FQuat FMath::QInterpTo(const FQuat&c,const FQuat&t,float dt,float s){return s<=0||c.Equals(t,1e-4)?t:FQuat::Slerp(c,t,Clamp(s*dt,0.f,1.f));}
+inline FVector FMath::VInterpTo(const FVector&c,const FVector&t,float dt,float s){return s<=0||(t-c).SizeSquared()<1e-8?t:c+(t-c)*Clamp(s*dt,0.f,1.f);}
 inline FVector2D::FVector2D(const FVector&v):X(v.X),Y(v.Y){}
 inline FVector FRotator::UnrotateVector(const FVector&v)const{return FQuat(FVector(0,0,1),FMath::DegreesToRadians(Yaw)).UnrotateVector(v);}
 struct FRotationMatrix{FVector X,Y,Z;FQuat ToQuat()const{const double m[3][3]={{X.X,Y.X,Z.X},{X.Y,Y.Y,Z.Y},{X.Z,Y.Z,Z.Z}},t=m[0][0]+m[1][1]+m[2][2];double q[4];if(t>0){const double s=std::sqrt(t+1)*2;return{(m[2][1]-m[1][2])/s,(m[0][2]-m[2][0])/s,(m[1][0]-m[0][1])/s,s/4};}int i=m[0][0]>m[1][1]&&m[0][0]>m[2][2]?0:m[1][1]>m[2][2]?1:2,j=(i+1)%3,k=(i+2)%3;const double s=std::sqrt(1+m[i][i]-m[j][j]-m[k][k])*2;q[3]=(m[k][j]-m[j][k])/s;q[i]=s/4;q[j]=(m[j][i]+m[i][j])/s;q[k]=(m[k][i]+m[i][k])/s;return{q[0],q[1],q[2],q[3]};}
@@ -97,4 +104,4 @@ struct FPaths{static FString ProjectContentDir(){return PRYORS_CONTENT;}};
 struct FFileHelper{static bool LoadFileToArray(TArray<uint8>&o,const char*p){std::ifstream f(p,std::ios::binary);if(!f)return false;o.assign(std::istreambuf_iterator<char>(f),{});return true;}};
 struct FMemoryReader{const TArray<uint8>&B;int64 At=0;bool E=false;FMemoryReader(const TArray<uint8>&b):B(b){}void Serialize(void*p,int64 n){if(At+n>B.Num()){E=true;return;}memcpy(p,B.data()+At,n);At+=n;}bool IsError()const{return E;}int64 TotalSize()const{return B.Num();}int64 Tell()const{return At;}bool AtEnd()const{return At>=B.Num();}template<class T>FMemoryReader&operator<<(T&x){Serialize(&x,sizeof x);return*this;}};
 
-namespace PryorsTrialFit{inline bool LongStock(int32 D){return D>=10;}}
+namespace PryorsTrialFit{constexpr int32 T45=10,G200=12;inline bool LongStock(int32 D){return D>=10;}}

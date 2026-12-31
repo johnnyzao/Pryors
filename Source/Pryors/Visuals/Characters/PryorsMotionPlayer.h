@@ -85,6 +85,7 @@ private:
     // The armed arms keep playing while their share fades, so stopping never freezes them.
     TArray<FTransform> CarryPose, CarryFrom;
     int32 CarryClip=INDEX_NONE, CarryVariant=INDEX_NONE;
+    bool bAside=false;
     double CarryTime=0., CarryBlend=.16, CarrySpan=.16, CarryShare=0., SupportShare=0.;
     // CarryFrom holds poses until the first sample of a blend turns it into the difference to the new hold.
     bool bCarryLive=false, bCarryOffset=false;

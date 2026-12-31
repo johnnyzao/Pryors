@@ -1346,6 +1346,24 @@ namespace PryorsWeaponRoom
         TransformBranch(Pose,Ref,Hand,(Palm*Pose[Hand].GetRotation().Inverse()).GetNormalized(),Pose[Hand].GetLocation());
     }
 
+    // The weapon turned about a point with both hands on it. Returns where it ends.
+    // Moved by Shift as well.
+    inline FTransform About(TArrayView<FTransform> Pose,const FReferenceSkeleton& Ref,const FTransform& Weapon,const FVector& Pivot,const FQuat& Turn,bool bRight,
+        const FVector& Shift=FVector::ZeroVector)
+    {
+        const int32 Grip=Ref.FindBoneIndex(bRight ? TEXT("hand_r") : TEXT("hand_l")), Free=Ref.FindBoneIndex(bRight ? TEXT("hand_l") : TEXT("hand_r"));
+        if (!Pose.IsValidIndex(Grip) || !Pose.IsValidIndex(Free)) return Weapon;
+        const FVector Wrist=Pose[Grip].GetLocation(), Other=Pose[Free].GetLocation(), On=Weapon.InverseTransformPositionNoScale(Other);
+        // Round a pistol's grip the wrist is behind the hand that fires, and under a box or a drum it is far below the barrel.
+        const double Contact=1.-FMath::SmoothStep(26.,36.,(On-FVector(FMath::Clamp(On.X,-12.,60.),0.,0.)).Size());
+        Arm(Pose,Ref,Grip,Pivot+Shift+Turn.RotateVector(Wrist-Pivot),0.,(Turn*Pose[Grip].GetRotation()).GetNormalized());
+        const FVector Placed=Pose[Grip].GetLocation();
+        if (Contact>.001)
+            Arm(Pose,Ref,Free,FMath::Lerp(Other,Placed+Turn.RotateVector(Other-Wrist),Contact),0.,
+                (FQuat::Slerp(FQuat::Identity,Turn,Contact)*Pose[Free].GetRotation()).GetNormalized());
+        return FTransform((Turn*Weapon.GetRotation()).GetNormalized(),Placed+Turn.RotateVector(Weapon.GetLocation()-Wrist),Weapon.GetScale3D());
+    }
+
     // Component space: +Y ahead, X to the left and Z up. Returns where the weapon ends.
     inline FTransform Apply(TArrayView<FTransform> Pose,const FReferenceSkeleton& Ref,const FTransform& Weapon,const FMove& Move,bool bRight)
     {

@@ -24,6 +24,7 @@ FILES = {
     f"{CLIPS}/Smash.bin": "breaking a display glass",
     f"{CLIPS}/Unlock.bin": "opening a lock",
     f"{CLIPS}/Hack.bin": "the Terminal",
+    f"{CLIPS}/Reload.bin": "the reload of all thirteen weapons",
     f"{CLIPS}/Downed": "knocked down, revived and getting up",
     f"{CODE}/PryorsCarryHands.inl": "hands on each weapon over the strides",
     f"{CODE}/PryorsCarryLimits.inl": "how far the carried weapon may turn",

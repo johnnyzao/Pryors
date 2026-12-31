@@ -68,6 +68,9 @@ namespace
         return Design==1 || Design==5 || Design==7 ? .40f : 1.f;
     }
 
+    // The next tile of the texture is solid, and small on the screen it bled in as a bright frame. These stop short of it.
+    constexpr float SmokeLeft=.633f, SmokeRight=.742f, SmokeFit=(SmokeRight-SmokeLeft)/.123f;
+
     struct FParticle
     {
         FVector Origin=FVector::ZeroVector,Velocity=FVector::ZeroVector;
@@ -129,7 +132,7 @@ namespace
             {
                 Mesh.AppendVertex(FVector::ZeroVector);
                 UV->AppendElement(bSmoke
-                    ? FVector2f(J&1 ? .749f : .626f,J<2 ? .002f : .998f)
+                    ? FVector2f(J&1 ? SmokeRight : SmokeLeft,J<2 ? .002f : .998f)
                     : FVector2f(.8125f,.5f));
                 Colors->AppendElement(FVector4f(0,0,0,0));
             }
@@ -187,6 +190,7 @@ namespace
         FVector Centre,FVector A,FVector B,FVector3f Tint,float Alpha,FVector3f TipTint,float TipAlpha)
     {
         const int32 K=Slot*4;
+        if (Slot<SmokeSlots || Slot>=FlashStart) A*=SmokeFit;
         const FVector Points[]={Centre-A-B,Centre+A-B,Centre-A+B,Centre+A+B};
         for (int32 J=0;J<4;++J)
         {

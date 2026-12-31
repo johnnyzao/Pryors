@@ -1155,8 +1155,10 @@ void FPryorsMotionPlayer::Update(const APryorsCharacter& Actor,float Dt,const FS
     // arms of the walk or the run at the same phase, and a jump keeps the ones it left the ground with.
     // Crouched, a long gun stays across the chest as it does standing, and a pistol follows the walk.
     const bool bLowGait=IsLowClip(Current) && Current!=Crouch;
-    const bool bStride=UseStrides && !bGrenade && Stance.Arms>0 && IsGait(Current) && (!bLowGait || Stance.Arms==2);
-    const bool bStand=UseStrides && !bGrenade && Stance.Arms>0 && !bStride &&
+    // Back from a throw, whose own pose brings the hand in, the arms already belong to the weapon.
+    const bool bThrowing=Actor.Utility!=0 || (ReleaseAge>=0. && ReleaseAge<.2);
+    const bool bStride=UseStrides && !bThrowing && Stance.Arms>0 && IsGait(Current) && (!bLowGait || Stance.Arms==2);
+    const bool bStand=UseStrides && !bThrowing && Stance.Arms>0 && !bStride &&
         (Current==Idle || Current==TurnLeft || Current==TurnRight || Current==StartStop || IsLowClip(Current));
     // The crouched walk folds the chest over the thighs: the arms rise off them. Hush's pistol drops back from his knee.
     const double Rise=Stance.Arms==1 && bLowGait ? 36. : Stance.Arms==2 && Stance.Body==1 && Current==Crouch ? -20. : 0.;
@@ -1224,7 +1226,12 @@ void FPryorsMotionPlayer::Update(const APryorsCharacter& Actor,float Dt,const FS
     const bool bReaching=bSupport && !(bCarryDash && CarryBlend<.45*CarrySpan);
     SupportShare=FMath::FInterpConstantTo(SupportShare,bReaching ? 1. : 0.,double(Dt),bCarryDash && !bSupport ? 1./.12 : 1./.2);
     // Out of sight there is nothing to ease: a draw on the run starts from the whole stride.
-    if (!Stance.Shown)
+    // After a throw or a seat the hand returns straight to the hold. Rising from nothing, the weapon first went up beside
+    // the head, on the pose under this one.
+    const bool bBackAgain=bAside && (bStand || bStride) && !Actor.Ride && !bThrowing;
+    if (bThrowing || Actor.Ride) bAside=true;
+    else if (bStand || bStride || bAirborne || bLeapArms || Stance.Arms==0) bAside=false;
+    if (!Stance.Shown || bBackAgain)
     {
         CarryShare=bStride || bStand || bAirborne || bLeapArms ? 1. : 0.;
         SupportShare=bSupport ? 1. : 0.;

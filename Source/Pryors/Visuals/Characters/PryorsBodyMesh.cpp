@@ -1226,11 +1226,17 @@ namespace PryorsReady
 
 #include "PryorsRifleHold.inl"
 #include "PryorsWeaponRoom.inl"
+#include "PryorsStockRoom.inl"
+#include "PryorsReloadRoom.inl"
 
 void UPryorsBodyMesh::SetCarry(bool bCarry,bool bThrowing,float Dt)
 {
     LowHold=FMath::FInterpConstantTo(LowHold,bThrowing ? 0.f : 1.f,Dt,1.f/.2f);
-    CarryWeight=FMath::FInterpConstantTo(CarryWeight,bCarry ? 1.f : 0.f,Dt,1.f/.16f);
+    // A pistol comes up 60 cm from the thigh for a reload. In 160 ms that was three frames.
+    const auto* Runner=Cast<APryorsCharacter>(GetOwner());
+    const bool bReload=Runner && (bCarry ? Swapped.Running() && Swapped.Phase>.9 && (Swapped.Phase-1.)*Swapped.Span<.5 :
+        PryorsReload::Running(Runner->ReloadUntil,Runner->Clock(),Runner->DesignIndex()));
+    CarryWeight=FMath::FInterpConstantTo(CarryWeight,bCarry ? 1.f : 0.f,Dt,bReload ? 1.f/.34f : 1.f/.16f);
 }
 
 void UPryorsBodyMesh::UpdateFacing(float ActorYaw,float Dt)
@@ -1287,7 +1293,7 @@ static const double* StockHoldValues(int32 Design)
     static double Rows[][StockValues]={
         {1.,1.5,0.,4., 6.,3.,1.,3., -2.5,10.5,0., .1,.35, 0., 6.,45., 29.37,-3.09,8.38}, // MK4-A
         {},
-        {6.,4.,1.,0., 7.5,4.,1.,0., -6.,5.5,0., .1,.35, 0., 4.,60., 32.2,-3.93,-4.63}, // R-880
+        {6.,4.,1.,0., 7.5,4.,1.,0., -6.,5.5,0., .1,.35, 0., 1.5,60., 35.,-6.3,-2.5}, // R-880, whose pump starts 3 cm behind the palm
         {8.5,3.,1.,0., 17.,5.,3.,0., -5.,10.,0., .1,.35, 1., 4.,60., 28.61,-3.59,2.1}, // AWX
         {4.5,2.5,1.,0., 8.5,4.,1.,0., -2.5,10.5,0., .1,.35, 0., 6.,45., 27.15,-3.06,1.91}, // KA-47
         {0.,0.,0.,0., 0.,0.,0.,0., -2.5,5.5,0., .1,.35, 0., 1.5,45., 12.7,-4.04,3.18}, // MX7
@@ -1359,12 +1365,20 @@ float UPryorsBodyMesh::ShoulderHeight() const
 
 void UPryorsBodyMesh::SetAim(float Pitch,float Weight,const FQuat& Grip,float Dt,bool bInstant)
 {
-    Pitch=FMath::Clamp(FRotator::NormalizeAxis(Pitch),-85.f,85.f);
+    const float View=FMath::Clamp(FRotator::NormalizeAxis(Pitch),-85.f,85.f);
+    ViewPitch=bInstant ? View : FMath::FInterpTo(ViewPitch,View,Dt,22.f);
+    Pitch=ShownPitch(Pitch);
     // Remote pitch arrives quantised. Locally the barrel must match the view on the shot frame.
     AimPitch=bInstant ? Pitch : FMath::FInterpTo(AimPitch,Pitch,Dt,22.f);
     AimWeight=FMath::FInterpTo(AimWeight,FMath::Clamp(Weight,0.f,1.f),Dt,11.f);
     if (AimWeight<.001f) AimWeight=0;
     AimGrip=Grip;
+}
+
+void UPryorsBodyMesh::JoinHolds(double Seconds)
+{
+    UpLinear=StrideUp=1.f;
+    BeginPoseBlend(Seconds);
 }
 
 void UPryorsBodyMesh::SetUpCarry(bool bWant,float Dt)
@@ -1433,9 +1447,12 @@ void UPryorsBodyMesh::UpdateLoad(const APryorsCharacter& Runner)
         // Cut short, the hand runs on a little instead of stopping dead.
         if (bWhole) Load.Speed=FVector::ZeroVector;
         // Cut short: the shell still between the fingers falls.
-        Load.bFalling=!bWhole && Load.bShell && Load.Phase<.5*(AtGate+Seated) && HeldModel.IsValid();
-        if (Load.bFalling) Load.Drop=Load.Shell*HeldModel->GetComponentTransform();
-        Load.bShell=Load.bFalling;
+        ShellsEnded=bWhole ? Load.Ended : -1.;
+        Load.bShell=!bWhole && Load.bShell && Load.Phase<.5*(AtGate+Seated) && HeldModel.IsValid();
+        Load.bSecond=!bWhole && Load.bSecond && HeldModel.IsValid();
+        Load.bFalling=Load.bShell || Load.bSecond;
+        if (Load.bShell) Load.Drop=Load.Shell*HeldModel->GetComponentTransform();
+        if (Load.bSecond) Load.SecondDrop=Load.Second*HeldModel->GetComponentTransform();
     }
     if (Load.Ended<0.) return;
     Load.Fore=FMath::Min(1.,Load.Fore+Dt/.12);
@@ -1451,7 +1468,12 @@ void UPryorsBodyMesh::UpdateLoad(const APryorsCharacter& Runner)
         bLoadCued=true;
         PumpCue=1;
     }
-    if (Load.bFalling) { if (Since>.55) Load.bFalling=Load.bShell=false; }
+    if (Load.bFalling)
+    {
+        if (Since>.55) Load.bFalling=Load.bShell=Load.bSecond=false;
+        // The hand is long back by then: nothing is left to do.
+        if (!Load.bFalling && Since>=Closed) Load={};
+    }
     else if (Since>=Closed) Load={};
 }
 
@@ -1551,11 +1573,14 @@ void UPryorsBodyMesh::UpdateBoltShot(const APryorsCharacter& Runner)
     }
 }
 
-void UPryorsBodyMesh::SetShellParts(UStaticMeshComponent* Fore,UStaticMeshComponent* Hull,UStaticMeshComponent* Head)
+void UPryorsBodyMesh::SetShellParts(UStaticMeshComponent* Fore,UStaticMeshComponent* Hull,UStaticMeshComponent* Head,
+    UStaticMeshComponent* InNextHull,UStaticMeshComponent* InNextHead)
 {
     ForeEnd=Fore;
     ShellHull=Hull;
     ShellHead=Head;
+    NextHull=InNextHull;
+    NextHead=InNextHead;
 }
 
 bool UPryorsBodyMesh::SetMagParts(UStaticMeshComponent* Piece,UStaticMeshComponent* Style,const FTransform& Bind)
@@ -1563,7 +1588,7 @@ bool UPryorsBodyMesh::SetMagParts(UStaticMeshComponent* Piece,UStaticMeshCompone
     MagPiece=Piece;
     MagStyle=Style;
     MagBind=Bind;
-    return Magazine.bOn || Pull.bCarries;
+    return Magazine.bOn || Pull.bCarries || Swapped.Running();
 }
 
 void UPryorsBodyMesh::UpdateMag(const APryorsCharacter& Runner)
@@ -1584,6 +1609,76 @@ void UPryorsBodyMesh::UpdateMag(const APryorsCharacter& Runner)
     Magazine.Weight=FMath::Max(0.,Magazine.Weight-Dt/.18);
 }
 
+void UPryorsBodyMesh::ShowExchange(bool bFree,bool bArms,bool bInHand)
+{
+    auto& Runner=*CastChecked<APryorsCharacter>(GetOwner());
+    const auto* Held=Cast<UStaticMeshComponent>(HeldModel.Get());
+    const int32 Design=Runner.DesignIndex(), Level=Held ? PryorsWeaponLevels::LevelOf(Design,Held->GetStaticMesh()) : INDEX_NONE;
+    const bool bKnown=Runner.IsLocallyControlled() && !Runner.IsBot();
+    PryorsReloadClip::FInput In;
+    In.Design=Design;
+    In.bRight=MirrorWeight>.5f;
+    In.Cross=FMath::SmoothStep(.25,1.,FMath::Abs(1.-2.*double(MirrorWeight)));
+    // Only its owner knows that the GR-12 was empty.
+    In.Variant=PryorsReloadClip::Variant(Design,Level>=0 && (PryorsWeaponLevels::Parts[Design].Magazines & (1<<Level)),
+        bKnown && (Runner.bReloadEmpty || Runner.Ammo()==0),In.bRight);
+    In.Now=Runner.Clock();
+    In.Until=Runner.ReloadUntil;
+    In.Span=PryorsFps::ReloadSeconds(Design,Runner.WeaponLevel());
+    In.Dt=PoseDelta;
+    In.bFree=bFree;
+    In.bArms=bArms;
+    In.bShot=In.Now-Runner.ShownShotAt()<.3;
+    if (const auto* Pulled=PryorsPull::Of(Design)) In.Leave=Pulled->Off/Pulled->Length+.2/In.Span;
+    // Over the left shoulder the hand of the magazine also works the bolt.
+    else if (Design==PryorsBolt::Design && In.bRight) In.Leave=.79;
+    else if (Design==PryorsPump::Design)
+    {
+        const bool bTail=!Load.bOn && ShellsEnded>=0. && In.Now-ShellsEnded<1.2;
+        In.Until=Load.bOn ? In.Now+1. : 0.;
+        In.Shell=Load.Shells;
+        In.Cycle=Load.Phase;
+        In.Since=bTail ? In.Now-ShellsEnded : -1.;
+        // The others are only told that more shells follow when it was empty.
+        In.bAnother=Runner.HasAuthority() || Runner.IsLocallyControlled() ? Runner.ShellFollows() : Runner.bReloadChain;
+        // The pump waits for the hand.
+        if (Load.bStroke) In.Leave=PryorsPump::Return;
+        if (Load.bOn) ShellsEnded=-1.;
+    }
+    PryorsReloadClip::Update(Swapped,In);
+    if (!Swapped.Active()) return;
+    const auto* Mesh=GetSkeletalMeshAsset();
+    auto& Settled=GetEditableComponentSpaceTransforms();
+    // The limits of the next frame start from the arms underneath.
+    if (UnderGesture.Num()!=Settled.Num())
+    {
+        UnderGesture=Settled;
+        UnderWeapon=Held ? Held->GetRelativeTransform().GetRotation() : FQuat::Identity;
+    }
+    const FTransform Weapon=bInHand && Held ? Held->GetRelativeTransform() : HeldGrip*GripRight*Settled[GripBone];
+    PryorsReloadClip::Apply(Swapped,Settled,Mesh->GetRefSkeleton(),Weapon,CrouchUpper,bRavenHands);
+    if (!Swapped.Running()) return;
+    if (Design==PryorsPump::Design)
+    {
+        if (!Load.bOn) return;
+        // The two take turns: the one on its way in, and the one that waits.
+        const int32 Now=Load.Shells%2, Next=1-Now;
+        Load.bShell=Swapped.bPart[Now];
+        Load.bSecond=Swapped.bPart[Next];
+        if (Load.bShell) Load.Shell=Swapped.Part[Now];
+        if (Load.bSecond) Load.Second=Swapped.Part[Next];
+        PlaceShell();
+        return;
+    }
+    if (!Swapped.bPart[0]) return;
+    if (FPryorsCylinder::Loads(Design)) Runner.WorldReload.Cylinder().Carry(Swapped.Part[0]);
+    else if (MagPiece.IsValid())
+    {
+        MagPiece->SetRelativeTransform(Swapped.Part[0]);
+        if (MagStyle.IsValid()) MagStyle->SetRelativeTransform(MagBind*Swapped.Part[0]);
+    }
+}
+
 void UPryorsBodyMesh::PlaceShell()
 {
     if (auto* Fore=ForeEnd.Get())
@@ -1591,31 +1686,35 @@ void UPryorsBodyMesh::PlaceShell()
         Fore->SetRelativeTransform(FTransform(FVector(-PumpBack(),0.,0.)));
         if (Fore->bHiddenInGame) Fore->SetHiddenInGame(false);
     }
-    auto* Hull=ShellHull.Get();
-    auto* Head=ShellHead.Get();
-    if (!Hull || !Head) return;
-    if (Hull->bHiddenInGame==Load.bShell) Hull->SetHiddenInGame(!Load.bShell);
-    if (Head->bHiddenInGame==Load.bShell) Head->SetHiddenInGame(!Load.bShell);
-    if (!Load.bShell) return;
     // The basic cylinder stands on Z. The brass closes the rear of the hull, slightly wider.
     static const FQuat Lie=FQuat::FindBetweenNormals(FVector::UpVector,FVector::ForwardVector);
     const FTransform Red(Lie,FVector::ZeroVector,FVector(.021,.021,.055)), Brass(Lie,FVector(-2.6,0.,0.),FVector(.0235,.0235,.017));
-    if (!Load.bFalling)
+    const auto Put=[&](UStaticMeshComponent* Hull,UStaticMeshComponent* Head,bool bSeen,const FTransform& InHand,const FTransform& Drop)
     {
-        Hull->SetRelativeTransform(Red*Load.Shell);
-        Head->SetRelativeTransform(Brass*Load.Shell);
-        return;
-    }
-    const double Fall=Load.Tick-Load.Ended;
-    FTransform At=Load.Drop;
-    At.AddToTranslation(FVector(0.,0.,-490.*Fall*Fall));
-    At.SetRotation(At.GetRotation()*FRotator(-Fall*260.,0.,Fall*90.).Quaternion());
-    Hull->SetWorldTransform(Red*At);
-    Head->SetWorldTransform(Brass*At);
+        if (!Hull || !Head) return;
+        if (Hull->bHiddenInGame==bSeen) Hull->SetHiddenInGame(!bSeen);
+        if (Head->bHiddenInGame==bSeen) Head->SetHiddenInGame(!bSeen);
+        if (!bSeen) return;
+        if (!Load.bFalling)
+        {
+            Hull->SetRelativeTransform(Red*InHand);
+            Head->SetRelativeTransform(Brass*InHand);
+            return;
+        }
+        const double Fall=Load.Tick-Load.Ended;
+        FTransform At=Drop;
+        At.AddToTranslation(FVector(0.,0.,-490.*Fall*Fall));
+        At.SetRotation(At.GetRotation()*FRotator(-Fall*260.,0.,Fall*90.).Quaternion());
+        Hull->SetWorldTransform(Red*At);
+        Head->SetWorldTransform(Brass*At);
+    };
+    Put(ShellHull.Get(),ShellHead.Get(),Load.bShell,Load.Shell,Load.Drop);
+    Put(NextHull.Get(),NextHead.Get(),Load.bSecond,Load.Second,Load.SecondDrop);
 }
 
-void UPryorsBodyMesh::SetShootPose(const UAnimSequence* Clip,float Weight,float Recoil,float Dt)
+void UPryorsBodyMesh::SetShootPose(const UAnimSequence* Clip,float Weight,float Recoil,float Dt,bool bCalled)
 {
+    constexpr float Called=.215f/.05f;
     ShootClip=Clip;
     const float Target=Clip ? FMath::Clamp(Weight,0.f,1.f) : 0.f;
     const int32 Mode=Motion.Clip()==Gesture11::StartStop
@@ -1627,7 +1726,9 @@ void UPryorsBodyMesh::SetShootPose(const UAnimSequence* Clip,float Weight,float 
         (PryorsReload::Running(Loader->ReloadUntil,Loader->Clock(),PryorsPump::Design) || ClosingPump());
     // The AWX also stays there until its bolt is closed, even when a sprint starts.
     const float Raised=Clip && (bShells || BoltShot.At>=0.) ? 1.f : Target;
-    FreeArm.Tick(Mode,Raised,Dt,Motion.Stride());
+    const float Hurry=bCalled && Target>0.f ? Called : 1.f;
+    CallLeft=Hurry>1.f && ShootWeight<.999f ? .1f : FMath::Max(0.f,CallLeft-Dt);
+    FreeArm.Tick(Mode,Raised,Dt,Motion.Stride(),Hurry);
     // The world rig shares one reversible 215 ms envelope across the chest,
     // both shoulders and both hands.
     if (HandGesture.Initialized)
@@ -1638,7 +1739,7 @@ void UPryorsBodyMesh::SetShootPose(const UAnimSequence* Clip,float Weight,float 
             ShootFrom=ShootWeight;
             ShootAge=0.f;
         }
-        ShootAge+=Dt;
+        ShootAge+=Dt*Hurry;
         // The sights come up on that envelope. They go down over 420 ms with soft ends, so stopping or walking off never
         // drops the weapon, and raising them again starts from wherever they are.
         const auto Along=[this](float Span)
@@ -1661,7 +1762,7 @@ void UPryorsBodyMesh::SetShootPose(const UAnimSequence* Clip,float Weight,float 
         else
         {
             Load.Rise=0.;
-            ShootWeight=FMath::FInterpTo(ShootWeight,Target,Dt,Target>ShootWeight ? 20.f : 7.f);
+            ShootWeight=FMath::FInterpTo(ShootWeight,Target,Dt,Target>ShootWeight ? 20.f*Hurry : 7.f);
         }
         if (ShootWeight<.001f) ShootWeight=0;
     }
@@ -1867,6 +1968,21 @@ void UPryorsBodyMesh::KeepLowTorso(TArrayView<FTransform> Pose,const FReferenceS
         Shift.Y=FMath::Min(Shift.Y,Moved.Y);
         Shift.Z=FMath::Min(Shift.Z,Moved.Z);
     }
+    // The weapon goes round the head with the view, and here the chest does not follow: looking steeply down over a crouched
+    // walk it came back into the face, and looking steeply up it went over the shoulder. Past 30 degrees down and 45 up the
+    // barrel keeps following the view, and the hands only a quarter of it. Any sooner, looking up put the stock in the chest.
+    {
+        const double Free=AimPitch<0.f ? 30. : 45.;
+        const double Past=FMath::Max(0.,FMath::Abs(double(AimPitch))-Free)*.75*(AimPitch<0.f ? LowLean(Pose,Ref) : 1.);
+        const double Back=(AimPitch<0.f ? 1. : -1.)*Past*AimWeight*FMath::SmoothStep(0.,1.,double(ShootWeight));
+        const FVector Out=Hands[1].GetLocation()-Sighted.GetLocation();
+        Shift+=(FQuat(FVector::ForwardVector,FMath::DegreesToRadians(Back)).RotateVector(Out)-Out)*Weight;
+    }
+    // Looking up from there, the VX-9's stock rested inside the cheek.
+    if (Design==7) Shift+=FVector(-1.5,2.,-1.)*(FMath::SmoothStep(15.,45.,double(AimPitch))*Weight*FMath::SmoothStep(0.,1.,double(ShootWeight)));
+    // Walking crouched with the eyes on the ground, the two longest bodies reached the jaw.
+    if (Design==11 || Design==12)
+        Shift+=FVector(-1.,0.,Design==11 ? -3.8 : -1.5)*(FMath::SmoothStep(15.,40.,-double(AimPitch))*LowLean(Pose,Ref)*Weight*FMath::SmoothStep(0.,1.,double(ShootWeight)));
     // Walking crouched the chest leans over 70 degrees and the shoulder behind it takes the stock into the body. The
     // weapon goes ahead of the chest and the support hand slides back to reach it. Standing crouched leans about 32.
     static constexpr double Clear[][3]={{10.,7.,7.3},{},{6.,5.,3.},{},{8.,6.,5.},{6.,5.,4.},{9.,8.,10.},{7.,5.,5.}}; // forward, down, slide. The AWX has its own below
@@ -3036,7 +3152,8 @@ void UPryorsBodyMesh::FinalizeBoneTransform()
         const double Dt=GetWorld()->GetDeltaSeconds();
         if (PoseBlendAge<PoseBlendTime && PoseBlendFrom.Num()==Pose.Num() && Pose.Num()==Ref.GetNum())
         {
-            PoseBlendAge+=Dt;
+            // A shot does not wait for the blend.
+            PoseBlendAge+=CallLeft>0.f ? Dt*4.3 : Dt;
             const double Alpha=FMath::SmoothStep(0.,1.,FMath::Clamp(PoseBlendAge/PoseBlendTime,0.,1.));
             TArray<FTransform,TInlineAllocator<128>> Local;
             Local.SetNum(Pose.Num());
@@ -3242,7 +3359,9 @@ void UPryorsBodyMesh::FinalizeBoneTransform()
         if (bDrum)
         {
             const double OnDrum=PryorsDrum::Hand(DrumPhase,bDrumEmpty,bDrumEmpty && !bRight), OnHandle=bRight ? 0. : PryorsDrum::HandleHand(DrumPhase,bDrumEmpty);
-            PryorsSupportGrip::Apply(Pose,Ref,Weapon,PryorsDrum::Design,Weight*ShootWeight*(1.-FMath::Max(OnDrum,OnHandle)),bRight);
+            // Back on the handguard the hand closes round it, also without the sights.
+            PryorsSupportGrip::Apply(Pose,Ref,Weapon,PryorsDrum::Design,Weight*FMath::Max(double(ShootWeight),FMath::SmoothStep(.84,.92,DrumPhase))*
+                (1.-FMath::Max(OnDrum,OnHandle)),bRight);
             // Standard and Enhanced bring a straight magazine, far narrower than the drum.
             const auto* Shown=Cast<UStaticMeshComponent>(Held);
             const int32 Level=Shown ? PryorsWeaponLevels::LevelOf(PryorsDrum::Design,Shown->GetStaticMesh()) : INDEX_NONE;
@@ -3253,7 +3372,8 @@ void UPryorsBodyMesh::FinalizeBoneTransform()
             PryorsSupportGrip::Apply(Pose,Ref,Weapon,PryorsSupportGrip::DrumHandle,Weight*OnHandle,bRight,PryorsDrum::Handle(DrumPhase),6.);
             return;
         }
-        if (!HandlingShells() || !Held)
+        // Cut short, the hand is back before the shells are on the ground.
+        if (!HandlingShells() || !Held || (Load.bFalling && Load.Weight<=0.))
         {
             const double Lift=Runner->DesignIndex()==PryorsPump::Design ? 9. : 0.;
             // Further back the GR-12's handguard is wider: the palm stays up to 4.5 mm further out.
@@ -3901,7 +4021,7 @@ void UPryorsBodyMesh::FinalizeBoneTransform()
             PryorsSupportGrip::Own(GetEditableComponentSpaceTransforms(),Mesh->GetRefSkeleton(),Held->GetRelativeTransform(),
                 Runner->DesignIndex(),FMath::SmoothStep(0.,1.,double(ShootWeight)),double(CrouchUpper),MirrorWeight>.5f,bRavenHands,
                 FMath::SmoothStep(0.,1.,double(TrialShare))*FMath::SmoothStep(.25,1.,FMath::Abs(1.-2.*MirrorWeight)),
-                FMath::SmoothStep(.6,1.,double(TrialReload))*FMath::SmoothStep(.25,1.,FMath::Abs(1.-2.*MirrorWeight)),TrialNear,PoseDelta,TrialHeld);
+                FMath::SmoothStep(.6,1.,double(TrialReload))*FMath::SmoothStep(.25,1.,FMath::Abs(1.-2.*MirrorWeight)),TrialNear,PoseDelta,TrialHeld,TrialLow);
             CarryFirm=FMath::SmoothStep(0.,1.,double(TrialShare))*(1.-FMath::SmoothStep(0.,1.,double(ShootWeight)))*Motion.Carry();
             const auto& Placed=GetEditableComponentSpaceTransforms();
             const int32 Other=Mesh->GetRefSkeleton().FindBoneIndex(MirrorWeight>.5f ? TEXT("hand_r") : TEXT("hand_l"));
@@ -4060,6 +4180,8 @@ void UPryorsBodyMesh::FinalizeBoneTransform()
             const bool Handoff=Firearm && Continuous && !Handling && !Runner->HandsTaken() &&
                 ShootTarget<=0.f && CrouchUpper<=0.f && (MirrorWeight==0.f || MirrorWeight==1.f) &&
                 Runner->GetCharacterMovement()->IsMovingOnGround();
+            // The weapon called up by a shot is there in 50 ms. At the pace of the sights the arms came 100 ms after it.
+            const float ArmTime=PoseDelta*(CallLeft>0.f ? 4.3f : 1.f);
             for (const bool bRight:{GripOnRight,!GripOnRight})
             {
                 // Socket weapons already follow the settled wrist. Keep the same
@@ -4070,9 +4192,9 @@ void UPryorsBodyMesh::FinalizeBoneTransform()
                 const int32 GripWrist=Skeleton.FindBoneIndex(bRight ? TEXT("hand_r") : TEXT("hand_l"));
                 const FTransform InHand=Follows ? Gun->GetRelativeTransform().GetRelativeTransform(Finished[GripWrist]) : FTransform::Identity;
                 if (Firearm) PryorsSupportGrip::SettleArm(Finished,Skeleton,*Anatomy,bRight,
-                    PreviousForearm[bRight ? 1 : 0],Continuous ? PoseDelta : 0.,
+                    PreviousForearm[bRight ? 1 : 0],Continuous ? ArmTime : 0.,
                     !WeaponDesigns::IsPistol(Equipped) && bRight==GripOnRight,FitStock && !Planted && bRight!=GripOnRight,
-                    CastChecked<APryorsCharacter>(GetOwner())->WorldReload.Cylinder().Under(ShownArms),PoseDelta,
+                    CastChecked<APryorsCharacter>(GetOwner())->WorldReload.Cylinder().Under(ShownArms),ArmTime,
                     !WeaponDesigns::IsPistol(Equipped) && bRight==GripOnRight ? CarryFirm : 0.);
                 if (Follows)
                 {
@@ -4144,11 +4266,11 @@ void UPryorsBodyMesh::FinalizeBoneTransform()
         #include "PryorsWeaponRoomPose.inl"
         const bool bInHand=Held && Held->GetAttachParent()==this && Held->GetAttachSocketName()==NAME_None;
         const bool bPlacedInHand=bInHand || GetEditableComponentSpaceTransforms().IsValidIndex(GripBone);
+        const bool bFreeHand=bHolding && !bLoot && !Runner->Utility && !HandGesture.Moving && !Runner->HandsTaken() && !Runner->HasCase() &&
+            !Runner->LockerMoving() && !PryorsDrink::Active(*Runner);
+        const bool bWholeArms=bPlacedInHand && Runner->OnFootNow() && !Runner->Downed() && !IsSimulatingPhysics();
         PryorsPull::Update(Pull,Runner->DesignIndex(),Runner->ReloadUntil,Runner->Clock(),
-            PryorsFps::ReloadSeconds(Runner->DesignIndex(),Runner->WeaponLevel()),MirrorWeight>.5f,
-            bHolding && !bLoot && !Runner->Utility && !HandGesture.Moving && !Runner->HandsTaken() && !Runner->HasCase() &&
-                !Runner->LockerMoving() && !PryorsDrink::Active(*Runner),
-            bPlacedInHand && Runner->OnFootNow() && !Runner->Downed() && !IsSimulatingPhysics(),PoseDelta);
+            PryorsFps::ReloadSeconds(Runner->DesignIndex(),Runner->WeaponLevel()),MirrorWeight>.5f,bFreeHand,bWholeArms,PoseDelta);
         if (Pull.Gesture && Pull.Share>0.)
         {
             auto& Settled=GetEditableComponentSpaceTransforms();
@@ -4166,6 +4288,8 @@ void UPryorsBodyMesh::FinalizeBoneTransform()
             MagPiece->SetRelativeTransform(Pull.Magazine);
             if (MagStyle.IsValid()) MagStyle->SetRelativeTransform(MagBind*Pull.Magazine);
         }
+        // The exchange itself covers the pull until the magazine is in, and leaves the hand to it.
+        ShowExchange(bFreeHand,bWholeArms,bInHand);
     }
     if (bLoot)
     {
@@ -4201,6 +4325,31 @@ void UPryorsBodyMesh::FinalizeBoneTransform()
                 UnderWeapon=HeldModel.IsValid() ? HeldModel->GetRelativeTransform().GetRotation() : FQuat::Identity;
             }
             HangArm(Settled,Mesh->GetRefSkeleton(),MirrorWeight>.5f,Loose,LastTurned);
+        }
+    }
+    // Whatever the layers above did with the weapon, an elbow only bends.
+    if (bNeedToFlipSpaceBaseBuffers && IsInGameThread() && Mesh && Runner)
+    {
+        const bool bArmed=bHolding && !bLoot && !Runner->Utility && !Runner->HasCase() && !Runner->HandsTaken() && Runner->OnFootNow() &&
+            !Runner->Downed() && !CarFloored(*Runner) && !IsSimulatingPhysics() && SurrenderLift<=0.f;
+        auto& Settled=GetEditableComponentSpaceTransforms();
+        TArray<FTransform> Before;
+        if (bArmed || Relief.Share[0]>0. || Relief.Share[1]>0. || Steady.Busy()) Before=Settled;
+        // The R-38 is worked crouched with the elbow down: turned up to the ear it was no relief.
+        const double Low=Before.Num() && bArmed && FPryorsCylinder::Loads(int32(Runner->DesignIndex())) ? 12.*FMath::Clamp(double(CrouchUpper),0.,1.) : 0.;
+        bool bEased=Before.Num() && PryorsReloadClip::Relieve(Relief,Settled,Mesh->GetRefSkeleton(),bRavenHands,bArmed,PoseDelta,
+            MirrorWeight<=.5f ? FVector2D(0.,Low) : FVector2D(Low,0.));
+        // The arms still go back to the aim after it, also when the reload was cut short.
+        LoadedAgo=Runner->Clock()<Runner->ReloadUntil ? 0.f : LoadedAgo+PoseDelta;
+        const bool bLoads=bArmed && LoadedAgo<.9f;
+        if (Before.Num() && PryorsReloadClip::Steady(Steady,Settled,Mesh->GetRefSkeleton(),bRavenHands,bLoads,PoseDelta)) bEased=true;
+        if (Before.Num() && PryorsSupportGrip::ForearmApart(Settled,Mesh->GetRefSkeleton(),false,ForearmTurn.X)) bEased=true;
+        if (Before.Num() && PryorsSupportGrip::ForearmApart(Settled,Mesh->GetRefSkeleton(),true,ForearmTurn.Y)) bEased=true;
+        if (bEased && UnderGesture.Num()!=Settled.Num())
+        {
+            // The limits of the next frame start from the arms underneath.
+            UnderGesture=MoveTemp(Before);
+            UnderWeapon=HeldModel.IsValid() ? HeldModel->GetRelativeTransform().GetRotation() : FQuat::Identity;
         }
     }
     // ADREX and ORVEX: the free hand drinks over the finished pose and the other keeps the weapon.
@@ -4338,6 +4487,39 @@ void UPryorsBodyMesh::FinalizeBoneTransform()
                     const FTransform Moved=Offset*Target[Wrist];
                     Held->SetRelativeLocationAndRotation(Moved.GetLocation(),Moved.GetRotation());
                 }
+            }
+        }
+    }
+    // Reloading beside a wall: the whole trunk turns with the arms and the weapon, so the gesture itself does not change.
+    if (WallTurn>0.f && bNeedToFlipSpaceBaseBuffers && IsInGameThread() && Mesh && Runner && bHolding && Runner->StandingOnFoot() &&
+        !Runner->Downed() && !IsSimulatingPhysics())
+    {
+        auto& Pose=GetEditableComponentSpaceTransforms();
+        const auto& Ref=Mesh->GetRefSkeleton();
+        auto* Held=HeldModel.Get();
+        const int32 Wrist=Ref.FindBoneIndex(Arms[MirrorWeight>.5f ? 0 : 1].End);
+        if (Pose.IsValidIndex(Wrist))
+        {
+            if (UnderGesture.Num()!=Pose.Num())
+            {
+                UnderGesture=Pose;
+                UnderWeapon=Held ? Held->GetRelativeTransform().GetRotation() : FQuat::Identity;
+            }
+            const bool bPlaced=Held && Held->GetAttachParent()==this && Held->GetAttachSocketName()==NAME_None;
+            const FTransform InHand=bPlaced ? Held->GetRelativeTransform().GetRelativeTransform(Pose[Wrist]) : FTransform::Identity;
+            const auto Turn=[&](const TCHAR* Name,double Degrees)
+            {
+                if (const int32 Bone=Ref.FindBoneIndex(Name); Pose.IsValidIndex(Bone))
+                    TransformBranch(Pose,Ref,Bone,FQuat(FVector::UpVector,FMath::DegreesToRadians(Degrees)),Pose[Bone].GetLocation());
+            };
+            const double Whole=WallTurn*(1.-2.*MirrorWeight);
+            for (const TCHAR* Name:{TEXT("spine_01"),TEXT("spine_02"),TEXT("spine_03"),TEXT("spine_04"),TEXT("spine_05")}) Turn(Name,.2*Whole);
+            // The eyes stay ahead.
+            for (const TCHAR* Name:{TEXT("neck_01"),TEXT("neck_02"),TEXT("head")}) Turn(Name,-.25*Whole);
+            if (bPlaced)
+            {
+                const FTransform Moved=InHand*Pose[Wrist];
+                Held->SetRelativeLocationAndRotation(Moved.GetLocation(),Moved.GetRotation());
             }
         }
     }

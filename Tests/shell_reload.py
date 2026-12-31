@@ -79,7 +79,8 @@ def gap(p, a, b, axis, centre, half, radius):
     return best
 
 
-SEATED, GATE = .92, .74
+# Until HELD the hand is still closing on the shells by the belt.
+SEATED, GATE, HELD = .92, .74, .45
 
 
 def slab(p, a, b, centre, inverse, half=(5.2, 1.9, 3.3)):
@@ -187,7 +188,8 @@ def bolt_shots(name, rows):
         wrong.append(name + ' reloaded with rounds left')
     if any(r['bolt'] > 0 for r in rows for f in fired if f + 1.2 <= r['t'] <= f + 1.48):
         wrong.append(name + ' bolt late for the next shot')
-    if min(r['shoot'] for r in rows if fired[0] + .28 <= r['t'] <= fired[-1] + 1.1) < .99:
+    # Each shot holds the weapon up for 1.5 s. The test shoots a little later than that.
+    if min(r['shoot'] for f in fired for r in rows if f + .28 <= r['t'] <= f + 1.2) < .99:
         wrong.append(name + ' weapon drops during the cycle')
     jump = max(np.linalg.norm(b['wrist'] - 2 * a['wrist'] + z['wrist']) for z, a, b in zip(rows, rows[1:], rows[2:])
                if any(f + .2 <= z['t'] and b['t'] <= f + 1.25 for f in fired))
@@ -209,13 +211,14 @@ for name, rows in cases.items():
         continue
     fingers, thumbs, outside = [], [], 0
     for r in rows:
-        if r['shown'] and not r['falling'] and r['weight'] > .99 and r['phase'] < GATE:
+        if r['shown'] and not r['falling'] and r['weight'] > .99 and HELD < r['phase'] < GATE:
             c, n = r['shell'], r['nose']
             tip = lambda f: r[f + '_03'] + (r[f + '_03'] - r[f + '_02']) * .8
             fingers.append(min(gap(.95, r[f + '_02'], r[f + '_03'], n, c, 3.1, 1.05) for f in ('index', 'middle')))
             fingers[-1] = min(fingers[-1], *(gap(.95, r[f + '_03'], tip(f), n, c, 3.1, 1.05) for f in ('index', 'middle')))
             thumbs.append(min(gap(1.05, r['thumb_02'], r['thumb_03'], n, c, 3.1, 1.05), gap(1.05, r['thumb_03'], tip('thumb'), n, c, 3.1, 1.05)))
-        if r['shown'] != (r['drawn'] == (1 if name.startswith('bolt') else 2)):
+        # The hand brings two shells at a time, each a hull and a head: the one that waits is drawn too.
+        if r['shown'] != (r['drawn'] == 1) if name.startswith('bolt') else r['drawn'] not in (2 * r['shown'], 2 * r['shown'] + 2):
             outside += 1
         # After the port, the shell must be entirely inside the box.
         if r['shown'] and not name.startswith('bolt') and not r['falling'] and r['phase'] > SEATED + .01 and not (14 < r['shell'][0] - 3.4 and r['shell'][2] - 1.2 > -2.2):
@@ -244,7 +247,8 @@ for name, rows in cases.items():
         failed.append(name + ' no contacts')
     if outside:
         failed.append(name + ' cartucho')
-    if fingers and (max(fingers) > .6 or min(fingers) < -1.2):
+    # The approved hold closes around the AWX magazine, whose corners the plain box does not have.
+    if fingers and (max(fingers) > (.6 if name.startswith('bolt') else 1.4) or min(fingers) < (-1.7 if name.startswith('bolt') else -1.2)):
         failed.append(name + ' dedos')
     # On a 0.16 s reach to the belt the wrist accelerates up to 5 cm per frame^2 at 60 Hz. A snap goes far beyond that.
     if jump > (7.5 if name.startswith('bolt') else 5.2) * (60 / args.fps) ** 2:

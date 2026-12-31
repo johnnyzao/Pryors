@@ -92,8 +92,6 @@ void UPryorsDuffelPart::Dress(USkeletalMeshComponent& InBody)
     Part->bUseBoundsFromLeaderPoseComponent=true;
     Part->RegisterComponent();
     Strap=Part;
-    // The bag rides on its bone. The tick only looks for a change of body.
-    SetComponentTickInterval(.5f);
     Fit(InBody);
 }
 
@@ -176,7 +174,8 @@ void UPryorsDuffelPart::TickComponent(float DeltaTime,ELevelTick TickType,FActor
     Super::TickComponent(DeltaTime,TickType,ThisTickFunction);
     auto* Driver=Body.Get();
     if (!Driver || !Driver->GetSkeletalMeshAsset()) return;
-    // Stow the bag while seated so it cannot protrude through the seat or cab.
+    // Stow the bag while seated so it cannot protrude through the seat or cab. Checked in every frame:
+    // whoever steps out has the bag on from the first picture, on every machine.
     const auto* Runner=Cast<APryorsCharacter>(GetOwner());
     const bool bStowed=Runner && Runner->Ride;
     if (bHiddenInGame!=bStowed)
@@ -184,10 +183,13 @@ void UPryorsDuffelPart::TickComponent(float DeltaTime,ELevelTick TickType,FActor
         SetHiddenInGame(bStowed);
         if (auto* Band=Strap.Get()) Band->SetHiddenInGame(bStowed);
     }
-    if (bStowed) return;
-    // A loot gesture raises the rate so the bag swings with the arm. Drop it again afterwards.
-    const double T=Runner ? PryorsLootGesture::Phase(*Runner) : -1.;
+    if (bStowed) { NextFit=0.f; return; }
+    // The bag rides on its bone, so it is fitted again only while it swings with a loot gesture.
+    // Otherwise a look twice a second is enough to notice a change of body.
+    NextFit-=DeltaTime;
+    const bool bSwinging=Runner && (Hang!=0. || PryorsLootGesture::Phase(*Runner)>=0.);
+    if (!bSwinging && NextFit>0.f) return;
+    NextFit=.5f;
     if (Runner) Follow(*Runner,DeltaTime);
     Fit(*Driver);
-    if (GetComponentTickInterval()==0.f && T<0. && Hang==0.) SetComponentTickInterval(.5f);
 }

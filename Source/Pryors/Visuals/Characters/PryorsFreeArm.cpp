@@ -45,14 +45,14 @@ namespace
     }
 }
 
-void FPryorsFreeArm::Tick(int32 M,double Target,double Dt,double Stride)
+void FPryorsFreeArm::Tick(int32 M,double Target,double Dt,double Stride,double Hurry)
 {
     if (Target!=Goal)
     {
         Edges.Add(FEdge{0.,Target-Goal,!Edges.IsEmpty()});
         Goal=Target;
     }
-    for (auto& E:Edges) E.Age+=Dt;
+    for (auto& E:Edges) E.Age+=Dt*Hurry;
     while (!Edges.IsEmpty() && Edges[0].Age>=.215)
     {
         Base+=Edges[0].Delta;
@@ -65,7 +65,7 @@ void FPryorsFreeArm::Tick(int32 M,double Target,double Dt,double Stride)
         if (E.Rapid) Keep*=1.-EaseArm(E.Age/.065)*EaseArm((.215-E.Age)/.086);
     }
     Raw=FMath::Clamp(Raw,0.,1.);
-    const double Alpha=1.-FMath::Exp(-27.*Dt);
+    const double Alpha=1.-FMath::Exp(-27.*Dt*Hurry);
     Damper=Keep<1. ? FMath::Lerp(Damper,Raw,Alpha) : Raw;
     Balance=Keep<1. ? FMath::Lerp(Balance,Damper,Alpha) : Raw;
     Focus=Raw+(Balance-Raw)*(1.-Keep);

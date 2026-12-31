@@ -79,6 +79,7 @@ def pieces(replace=None):
     out["Turn.inl"] = function(body, "    void TransformBranch(TArrayView<FTransform> Pose,const FReferenceSkeleton& Ref,int32 Root,", "PryorsBodyMesh.cpp")
     out["Limbs.inl"] = between(body, "    const FLimb Arms[]={", "    // Weapon held low", "PryorsBodyMesh.cpp")
     out["Room.inl"] = bare(get("PryorsWeaponRoom.inl"))
+    out["Stock.inl"] = bare(get("PryorsStockRoom.inl"))
     out["Leap.inl"] = bare(get("PryorsLeapHold.inl"))
     layers = {'#include "PryorsWeaponRoomPose.inl"': bare(get("PryorsWeaponRoomPose.inl")),
               '#include "PryorsWeaponRoomOver.inl"': bare(get("PryorsWeaponRoomOver.inl"))}

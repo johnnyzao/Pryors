@@ -117,10 +117,11 @@ private:
     TSharedPtr<struct FPryorsGetaway> Movie;
     void ClearFinish(UStaticMeshComponent& Model);
     void PoseLayers(UStaticMeshComponent& Model,int32 Design,float Phase,bool bEmpty);
-    TWeakObjectPtr<UStaticMeshComponent> Fixed,Piece,Loose,Insert,Brass,Style;
+    TWeakObjectPtr<UStaticMeshComponent> Fixed,Piece,Loose,Insert,Brass,Spare,Style;
     FTransform StyleBind=FTransform::Identity;
     FTransform DropStart=FTransform::Identity;
-    FVector DropVelocity=FVector::ZeroVector;
+    FVector DropVelocity=FVector::ZeroVector, DropSpin=FVector::ZeroVector;
+    double DropFloor=0.;
     int32 Current=INDEX_NONE;
     TWeakObjectPtr<const UStaticMesh> LevelMesh; // The level model these parts belong to.
     float LastPhase=-1;

@@ -1292,7 +1292,6 @@ uint16 APryorsCharacter::TraceAttempt(FRotator View,float Third,float ShoulderAi
     const auto& Pattern=PryorsFps::Patterns[DesignIndex()];
     const double Age=Visual ? 0. : PryorsRewind::ValidatedAge(PryorsRewind::Seconds(*this),GetWorld()->GetTimeSeconds(),Seen);
     auto* TrailState=Visual ? GetWorld()->GetGameState<APryorsGameState>() : nullptr;
-    const FVector Barrel=TrailState ? MuzzlePoint() : FVector::ZeroVector;
     int32 Panes=0;
     bool LiveMiss=false;
     const FVector Start=ShotOrigin();
@@ -1369,8 +1368,7 @@ uint16 APryorsCharacter::TraceAttempt(FRotator View,float Third,float ShoulderAi
         {
             if (TrailState)
             {
-                TrailState->ShowTrail(PryorsShoulderCover::TrailStart(Barrel,Contact,Path.Origin),
-                    Contact,DesignIndex());
+                CastChecked<UPryorsBodyMesh>(GetMesh())->ShowTrail(Contact,Path.Origin);
             }
             if (N==0)
             {

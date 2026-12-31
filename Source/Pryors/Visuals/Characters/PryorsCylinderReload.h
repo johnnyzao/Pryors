@@ -33,6 +33,8 @@ struct FPryorsCylinder
     // The view lends the cylinder and the rounds while they are apart from the whole weapon.
     void Show(UStaticMeshComponent& Weapon,UStaticMeshComponent& InDrum,UStaticMeshComponent& InRounds);
     void Hide();
+    // The body has the six rounds in its hand, here in the model's space.
+    void Carry(const FTransform& Six);
     ~FPryorsCylinder();
 
 private:

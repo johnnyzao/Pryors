@@ -273,7 +273,7 @@ void FPryorsReloadView::PoseLayers(UStaticMeshComponent& Model,int32 Design,floa
         auto* Body=Cast<UPryorsBodyMesh>(Model.GetAttachParent());
         Phase=Body && Body->LoadingShells() ? 0.f : -1.f;
         // The body places them once the hands have their final pose.
-        if (Body && Showing()) Body->SetShellParts(Piece.Get(),Loose.Get(),Brass.Get());
+        if (Body && Showing()) Body->SetShellParts(Piece.Get(),Loose.Get(),Brass.Get(),Insert.Get(),Spare.Get());
     }
     // The AWX shows its bolt as a part of its own while it is worked after a shot, with the magazine seated.
     const auto* Shooter=Design==AWX ? Cast<UPryorsBodyMesh>(Model.GetAttachParent()) : nullptr;
@@ -292,7 +292,7 @@ void FPryorsReloadView::PoseLayers(UStaticMeshComponent& Model,int32 Design,floa
         {
             Model.SetHiddenInGame(false);
             if (Wheel) Wheel->Hide();
-            for (auto P:{Fixed,Piece,Loose,Insert,Brass}) if (P.IsValid()) P->SetHiddenInGame(true);
+            for (auto P:{Fixed,Piece,Loose,Insert,Brass,Spare}) if (P.IsValid()) P->SetHiddenInGame(true);
             if (Style.IsValid())
             {
                 if (Design==Current) Style->SetRelativeTransform(StyleBind);
@@ -317,6 +317,7 @@ void FPryorsReloadView::PoseLayers(UStaticMeshComponent& Model,int32 Design,floa
             Loose=Layer(Model);
             Insert=Layer(Model);
             Brass=Layer(Model);
+            Spare=Layer(Model);
         }
         // The sight of the PX9-S levels rides on the slide.
         const bool bSight=Design==PX9S && Level>0;
@@ -351,6 +352,16 @@ void FPryorsReloadView::PoseLayers(UStaticMeshComponent& Model,int32 Design,floa
         // The plug goes wherever the hand takes the magazine.
         Brass->AttachToComponent(bPlug ? static_cast<USceneComponent*>(Piece.Get()) : &Model,FAttachmentTransformRules::KeepRelativeTransform);
         if (!bPlug) Brass->SetMaterial(0,LoadObject<UMaterialInterface>(nullptr,TEXT("/Game/Pryors/Equipment/Weapons/Shared/MI_brass")));
+        // The second shell in the hand.
+        if (Slide)
+        {
+            Insert->SetStaticMesh(Loose->GetStaticMesh());
+            Insert->SetMaterial(0,Loose->GetMaterial(0));
+            Spare->SetStaticMesh(Loose->GetStaticMesh());
+            Spare->SetMaterial(0,Brass->GetMaterial(0));
+        }
+        // Read from disk with the weapon in the hand and not at its first reload.
+        PryorsReloadClip::Has(Design);
         Current=Design;
         LevelMesh=Whole;
     }
@@ -384,9 +395,15 @@ void FPryorsReloadView::PoseLayers(UStaticMeshComponent& Model,int32 Design,floa
     const auto Smooth=[T](double A,double B){ return FMath::SmoothStep(A,B,T); };
     const auto Pivot=Piece->GetStaticMesh()->GetBoundingBox().GetCenter();
     const auto& Drum=PryorsDrum::Beats(bEmpty);
-    const double Release=Design==GR12 ? Drum.Release : Design==AWX ? PryorsMag::Release : ExchangeRelease;
+    // With the body's own exchange the old magazine leaves its hand and the new one is seen in it.
+    auto* Handler=Cast<UPryorsBodyMesh>(Model.GetAttachParent());
+    double HandOut=0., HandIn=0.;
+    const bool bExchange=Handler && Handler->Exchange().Running() && Handler->Exchange().Design==Design &&
+        PryorsReloadClip::Window(Design,Handler->Exchange().Variant,HandOut,HandIn);
+    const double Release=bExchange ? HandOut : Design==GR12 ? Drum.Release : Design==AWX ? PryorsMag::Release : ExchangeRelease;
     const auto* Pulled=PryorsPull::Of(Design);
-    const double Reappear=Pulled ? Pulled->Shown : Design==MX7 ? MX7Return : Design==GR12 ? Drum.Reappear : Design==AWX ? PryorsMag::Take : .43;
+    // The longer magazine of the KA-47 leaves the belt a moment later.
+    const double Reappear=bExchange ? (Design==PryorsGetaway::Design && Level>=2 ? FMath::Max(HandIn,.449) : HandIn) : Pulled ? Pulled->Shown : Design==MX7 ? MX7Return : Design==GR12 ? Drum.Reappear : Design==AWX ? PryorsMag::Take : .43;
     const double Travel=bPistol ? 12. : 17.;
     const auto PullOffset=Design==MX7 ? MX7Pull : Design==GR12 ? FVector(1,-2,-8.5) : FVector(1,-2,-Travel*.38);
     FTransform Pose=FTransform::Identity;
@@ -423,7 +440,7 @@ void FPryorsReloadView::PoseLayers(UStaticMeshComponent& Model,int32 Design,floa
         Pose=About(Pivot,FVector(3*Lift,-10*Lift,-(Travel+12)*Lift+1.1*Seat),FRotator(-15*Lift,6*Lift,9*Lift));
     }
     // The AWX's goes where the hand has it. The body places it with the final pose.
-    auto* Carrier=Design==AWX || Pulled ? Cast<UPryorsBodyMesh>(Model.GetAttachParent()) : nullptr;
+    auto* Carrier=Design==AWX || Pulled || bExchange ? Handler : nullptr;
     const bool bCarried=Carrier && Carrier->SetMagParts(Piece.Get(),Style.Get(),StyleBind);
     if (!bCarried) Piece->SetRelativeTransform(Pose);
     Piece->SetHiddenInGame(T>=Release && T<Reappear);
@@ -459,7 +476,32 @@ void FPryorsReloadView::PoseLayers(UStaticMeshComponent& Model,int32 Design,floa
             Design,Phase,int32(!Loose->bHiddenInGame),int32(Piece->bHiddenInGame),
             Piece->GetRelativeTransform().TransformPosition(Pivot).Z-Pivot.Z);
 #endif
-    if (Drop)
+    if (bExchange)
+    {
+        // It goes from the hand as it was there in the last frame, on the clock of this reload.
+        const double Since=(T-Release)*Handler->Exchange().Span;
+        bool bFalls=Since>=0. && T<Reappear;
+        if (bFalls && (LastPhase<Release || Phase<LastPhase))
+        {
+            const FTransform Body=Handler->GetComponentTransform();
+            DropStart=Piece->GetComponentTransform();
+            DropVelocity=Body.TransformVectorNoScale(Handler->Exchange().Speed)+(Model.GetOwner() ? Model.GetOwner()->GetVelocity() : FVector::ZeroVector);
+            DropSpin=Body.TransformVectorNoScale(Handler->Exchange().Spin);
+            const FVector From=DropStart.TransformPosition(Pivot);
+            FCollisionQueryParams Query(SCENE_QUERY_STAT(ReloadDrop),false,Model.GetOwner());
+            FHitResult Hit;
+            DropFloor=Model.GetWorld()->LineTraceSingleByChannel(Hit,From,From-FVector(0.,0.,400.),ECC_Visibility,Query) ? Hit.ImpactPoint.Z : From.Z-400.;
+        }
+        const FVector Centre=DropStart.TransformPosition(Pivot)+DropVelocity*Since-FVector(0.,0.,490.*Since*Since);
+        bFalls&=Centre.Z>DropFloor;
+        Loose->SetHiddenInGame(!bFalls);
+        if (bFalls)
+        {
+            const FQuat Turn=(FQuat(DropSpin.GetSafeNormal(),DropSpin.Size()*Since)*DropStart.GetRotation()).GetNormalized();
+            Loose->SetWorldTransform(FTransform(Turn,Centre-Turn.RotateVector(Pivot*DropStart.GetScale3D()),DropStart.GetScale3D()));
+        }
+    }
+    else if (Drop)
     {
         if (LastPhase<Release || Phase<LastPhase)
         {

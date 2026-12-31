@@ -14,9 +14,11 @@ namespace PryorsSupportGrip
         int32 Design,double Aim,bool bRight,bool bRaven,double Weight,double Supported=0.);
     // The K trials' own holds (PryorsTrialHands.inl): both wrists and every finger, last of all. The weapon stays.
     // Raised 0 carries it upright in the firing hand alone, 1 aims it with both.
+    // Where the support hand of a trial is on its weapon while it is carried low, kept through the way to the sights.
+    struct FLowHand { int32 Design=INDEX_NONE; bool bLeft=false; FTransform At; };
     void Own(TArrayView<FTransform> Pose,const FReferenceSkeleton& Ref,const FTransform& Weapon,
         int32 Design,double Raised,double Low,bool bLeftShoulder,bool bRaven,double Weight,
-        double Borrowed,float& Near,float Dt,float& Held);
+        double Borrowed,float& Near,float Dt,float& Held,FLowHand& Kept);
     // The hands of the standard weapons over the strides (PryorsCarryHands.inl), last of all like Own. The weapon stays.
     // Firing and Support are the shares of each hand, Back how far a sliding fore-end has come back in centimetres.
     void Carry(TArrayView<FTransform> Pose,const FReferenceSkeleton& Ref,const FTransform& Weapon,
@@ -71,6 +73,8 @@ namespace PryorsSupportGrip
         bool bRight,FQuat& Previous,double Dt,bool StockSide,bool SmoothSupport,
         TConstArrayView<FTransform> Displayed,double FrameTime,double Firm=0.);
     void Forearm(TArrayView<FTransform> Pose,const FReferenceSkeleton& Ref,double Weight,bool bRight);
+    // Shares the turn again where the two twist bones went opposite ways round. Turn is what the frame before had, in radians.
+    bool ForearmApart(TArrayView<FTransform> Pose,const FReferenceSkeleton& Ref,bool bRight,double& Turn);
     // Straightens the wrist of the firing hand behind the sights: the elbow swings in under the shoulder and the hand
     // turns on the grip, with the index finger on the trigger. Weapon (component space) and Design say what it holds; the model must not follow the hand.
     void Relax(TArrayView<FTransform> Pose,const FReferenceSkeleton& Ref,const FTransform& Weapon,int32 Design,double Weight,bool bRight);

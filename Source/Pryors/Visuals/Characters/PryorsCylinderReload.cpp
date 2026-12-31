@@ -134,6 +134,14 @@ void FPryorsCylinder::Hide()
     for (FSpent& Case:Spent) if (Case.Start<0. && Case.Part.IsValid()) Case.Part->SetHiddenInGame(true);
 }
 
+void FPryorsCylinder::Carry(const FTransform& Six)
+{
+    auto* Part=Rounds.Get();
+    if (!bShown || !Part) return;
+    Part->SetRelativeTransform(Six);
+    if (Part->bHiddenInGame) Part->SetHiddenInGame(false);
+}
+
 TConstArrayView<FTransform> FPryorsCylinder::Under(TConstArrayView<FTransform> Displayed) const
 {
     return Covered && Covered+1==GFrameCounter && Below.Num()==Displayed.Num() ? TConstArrayView<FTransform>(Below) : Displayed;
@@ -279,11 +287,13 @@ void FPryorsCylinder::Cases(APryorsCharacter& Runner,UStaticMeshComponent& Weapo
         }
         const FTransform Loose=At*FTransform(Gun.GetRotation(),Gun.GetLocation());
         const FQuat Level(FVector::UpVector,FMath::DegreesToRadians(Runner.GetActorRotation().Yaw));
+        // Clear of the thigh and of the hand, one by one: ahead of the body and to the side of the free hand, in cm/s.
+        static constexpr double Onward[]={-10.,10.,10.,20.,60.,50.}, Aside[]={20.,-10.,0.,0.,0.,30.};
         Case.Runner=&Runner;
         Case.At=Loose.GetLocation();
         Case.Turn=Loose.GetRotation();
         Case.Speed=Loose.GetRotation().GetAxisX()*(-Pull*Way)+Runner.GetVelocity()+
-            Level.RotateVector(FVector(((I*3)%5-2)*5.,((I*5)%6-2.5)*5.,0.));
+            Level.RotateVector(FVector(Onward[I],bLeft ? Aside[I] : -Aside[I],0.));
         Case.Axis=Level.RotateVector(FVector(.4*(I-2),1.,0.)).GetSafeNormal();
         Case.Spin=(I%2 ? 1. : -1.)*(260.+I*70.);
         Case.Start=World->GetTimeSeconds()-(Since-Way);
