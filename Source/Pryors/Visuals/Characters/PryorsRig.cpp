@@ -278,6 +278,18 @@ void APryorsCharacter::ServerDesign_Implementation(uint8 Choice,bool bToggle)
     if (WeaponDesigns::IsTrial(Choice) && (!OwnerPC || !OwnerPC->FieldReady())) return;
     if (OwnerPC && !OwnerPC->FieldOwnsDesign(Choice)) return;
     if (const auto* S=FPryorsBlockShop::For(*this); S && !S->bLab && !S->Slots.Contains(Choice)) return;
+    // Inside a hiding place only select the carried weapon. The exit owns the draw.
+    if (bInLocker)
+    {
+        if (LockerMoving() || Out() || Downed() || Ride || HasCase() || Utility || SwapLocked() ||
+            Choice>=WeaponDesigns::Count || (Choice!=PrimaryDesign && Choice!=SidearmDesign)) return;
+        const int32 PreviousDesign=DesignIndex();
+        bCompact=Choice==SidearmDesign;
+        if (PreviousDesign!=DesignIndex()) SwapCadence(PreviousDesign);
+        bLockerStowed=true;
+        ForceNetUpdate();
+        return;
+    }
     // Choosing a weapon puts the utility away, ready or recharging, and always draws the weapon.
     const bool bStow=Utility!=0;
     const bool bSeat=Ride && !Out() && !bKnocked;

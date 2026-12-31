@@ -72,6 +72,9 @@ try:
     state("host", 1, 0)
     photo("host", "occupied")
     photo("guest", "guest-inside")
+    for selection, expected in (("sidearm", 1), ("primary", 0), ("sidearm", 1)):
+        bay.send("guest", "locker " + selection, delay=.7)
+        assert f"sidearm={expected} stowed=1" in state("guest", 1, 1)
     hold("host", "use")
     state("host", 1, 0)
     bay.send("guest", "locker fire down")
@@ -79,6 +82,7 @@ try:
     bay.send("guest", "locker fire up")
     state("host", 0, 0)
     line = state("guest", 0, 0)
+    assert "sidearm=1 stowed=0" in line
     x, y = map(int, re.search(r"x=(-?\d+) y=(-?\d+)", line).groups())
     assert (x-2215)**2 + (y-1155)**2 >= 82**2, "exit occupied by host"
     hold("host", "use", motion="host-entering")

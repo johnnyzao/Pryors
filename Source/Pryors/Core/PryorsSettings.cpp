@@ -1106,7 +1106,23 @@ bool APryorsPlayerController::InputKey(const FInputKeyEventArgs& Args)
                 MenuKeys.Add(Key);
                 return true;
             }
-            if (Runner->bInLocker && !PryorsKeys::Is(EPryorsAction::Menu,Key)) return true;
+            if (Runner->bInLocker && !PryorsKeys::Is(EPryorsAction::Menu,Key))
+            {
+                if (FieldReady())
+                {
+                    for (int32 I=0; I<FieldShortcuts.Num(); ++I)
+                    {
+                        if (!FieldShortcuts[I] || !PryorsKeys::Is(PryorsKeys::Slot(I),Key)) continue;
+                        for (const auto& Item : FieldEquipment)
+                            if (Item.Id==FieldShortcuts[I] && PryorsFieldGrid::IsWeapon(Item.Kind))
+                                SelectFieldItem(Item.Id);
+                        break;
+                    }
+                }
+                else if (PryorsKeys::Is(EPryorsAction::Slot1,Key)) Runner->SelectDesign(Runner->PrimaryDesign);
+                else if (PryorsKeys::Is(EPryorsAction::Slot2,Key)) Runner->SelectDesign(Runner->SidearmDesign);
+                return true;
+            }
         }
         if (Runner && FieldInput(Args,*Runner)) return true;
         if (bMapOpen || (Runner && !FieldOpen() && !Trading() && !bSettingsOpen && PryorsKeys::Is(EPryorsAction::Map,Key) && Args.Event==IE_Pressed))

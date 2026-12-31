@@ -15,6 +15,12 @@
                     Key(PryorsKeys::Get(Arg.StartsWith(TEXT("use")) ? EPryorsAction::Use : EPryorsAction::Reload),Arg.EndsWith(TEXT("down")));
                 if (Arg.StartsWith(TEXT("fire ")))
                     Key(PryorsKeys::Get(EPryorsAction::Fire),Arg.EndsWith(TEXT("down")));
+                if (Arg==TEXT("sidearm") || Arg==TEXT("primary"))
+                {
+                    const FKey Binding=PryorsKeys::Get(Arg==TEXT("sidearm") ? EPryorsAction::Slot2 : EPryorsAction::Slot1);
+                    Key(Binding,true);
+                    Key(Binding,false);
+                }
                 if (Arg==TEXT("orbit"))
                 {
                     for (const FKey& Axis : {EKeys::MouseX,EKeys::MouseY})
@@ -33,8 +39,9 @@
                     if (const auto* LocalView=Cast<APryorsCharacter>(GetPawn()); LocalView && LocalView->bInLocker)
                         UE_LOG(LogTemp,Display,TEXT("LOCKER_VIEW %s yaw=%.1f pitch=%.1f"),*Arg,LocalView->LockerView.Yaw,LocalView->LockerView.Pitch);
                     if (auto* LocalLockerPawn=Cast<APryorsCharacter>(GetPawn()))
-                        UE_LOG(LogTemp,Display,TEXT("LOCKER_TEST %s inside=%d hidden=%d self=%d near=%d action=%d x=%.0f y=%.0f"),*Arg,
+                        UE_LOG(LogTemp,Display,TEXT("LOCKER_TEST %s inside=%d hidden=%d self=%d near=%d action=%d x=%.0f y=%.0f sidearm=%d stowed=%d"),*Arg,
                             Inside,Hidden,int32(LocalLockerPawn->bInLocker),int32(LocalLockerPawn->NearLocker()),int32(LocalLockerPawn->LockerAction),
-                            LocalLockerPawn->GetActorLocation().X,LocalLockerPawn->GetActorLocation().Y-FPryorsBlock::Origin.Y);
+                            LocalLockerPawn->GetActorLocation().X,LocalLockerPawn->GetActorLocation().Y-FPryorsBlock::Origin.Y,
+                            int32(LocalLockerPawn->bCompact),int32(LocalLockerPawn->bHolstered));
                 }
             }
