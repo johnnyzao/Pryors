@@ -226,8 +226,10 @@ def simplify(m, jobs, weights=(.5, .5, .5, 1.5, 1.5), loose=False):
     """Collapse edges with meshoptimizer. jobs: (mask, share of faces, error in cm, lock border, crease in degrees or None).
     Without a crease the normals stay: colour borders, UV seams and creases collapse on both sides at once, so nothing opens.
     With a crease the corners are welded first and get new normals, which goes much lower.
-    loose lets it cross the borders of the texture pieces where that costs little, for the far levels."""
+    loose lets it cross the borders of the texture pieces where that costs little, for the far levels.
+    A mesh with "pin" (face, corner) keeps those corners where they are."""
     ranges, index, points, place, base, first, kept, angles = [], [], [], [], 0, 0, [], []
+    pins = []
     done = np.zeros(len(m["p"]), bool)
     for mask, share, error, lock, angle in jobs:
         ids = np.flatnonzero(mask & ~done)
@@ -246,6 +248,10 @@ def simplify(m, jobs, weights=(.5, .5, .5, 1.5, 1.5), loose=False):
         unique, back = np.unique(rows, axis=0, return_inverse=True)
         index.append(back.ravel() + base)
         points.append(unique)
+        if "pin" in m:
+            held = np.zeros(len(unique), np.uint8)
+            np.maximum.at(held, back.ravel(), m["pin"][ids].reshape(-1).astype(np.uint8))
+            pins.append(held)
         # sheets that touch stand a hair apart for the simplifier, or it would lock them together
         place.append(unique[:, :3] + (unique[:, 3:4] * .002 if angle else 0))
         ranges.append(dict(first=first, count=len(ids) * 3, target=max(1, int(len(ids) * share)), error=error, lock=bool(lock), soft=bool(angle), loose=loose))
@@ -260,6 +266,8 @@ def simplify(m, jobs, weights=(.5, .5, .5, 1.5, 1.5), loose=False):
         with tempfile.TemporaryDirectory() as temp:
             np.concatenate(index).astype("<u4").tofile(f"{temp}/i.bin")
             np.vstack(place).astype("<f4").tofile(f"{temp}/p.bin")
+            if pins:
+                np.concatenate(pins).tofile(f"{temp}/l.bin")
             rows[:, 3:8].astype("<f4").tofile(f"{temp}/a.bin")
             Path(temp, "jobs.json").write_text(json.dumps(dict(jobs=ranges, weights=weights)))
             subprocess.run([shutil.which("node"), str(Path(__file__).with_name("simplify_light.mjs")), temp, str(modules.parent.parent)], check=True)

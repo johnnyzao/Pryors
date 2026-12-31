@@ -80,6 +80,9 @@ namespace
         case 16: return 0.80f; // Rennard Blitz (Porsche 911)
         case 17: return 1.15f; // Proxity Hauler (Proace City)
         case 18: return 1.10f; // Ironhorn Goliath (Ram 3500)
+        case 19: return 1.00f; // Karsen Scout
+        case 20: return 0.90f; // Adler Blitz
+        case 21: return 0.85f; // Stahl Vektor
         default: return Vehicle.IsMotorcycle() ? DefaultBikeIgnitionSeconds : DefaultCarIgnitionSeconds;
         }
     }
@@ -238,6 +241,7 @@ void APryorsCar::GetLifetimeReplicatedProps(TArray<FLifetimeProperty>& OutLifeti
     DOREPLIFETIME(APryorsCar,OpenAngle);
     DOREPLIFETIME(APryorsCar,Driver);
     DOREPLIFETIME(APryorsCar,bHornActive);
+    DOREPLIFETIME(APryorsCar,bSiren);
     DOREPLIFETIME(APryorsCar,Speed);
     DOREPLIFETIME(APryorsCar,SuspensionTravel);
     DOREPLIFETIME(APryorsCar,WheelTravel);
@@ -1723,9 +1727,6 @@ void APryorsCar::Tick(float Dt)
         IgnitionAudio->SetSound(Start);
         DriveAudio->SetSound(Drive);
     }
-    const float Slide=FMath::Clamp((FMath::Abs(Slip)-7.f)/19.f,0.f,1.f);
-    AudioSlide=FMath::FInterpTo(AudioSlide,Slide*FMath::Min(1.f,V*4.f),Dt,16.f);
-    // Round the peak at closest approach. Smooth only propagation, so gear
     // Whoever rides hears the car all around, everybody else hears it where it is.
     const auto* Listening=Cast<APryorsCharacter>(PC->GetPawn());
     const bool bInside=Listening && Listening->Ride==this;
@@ -1734,6 +1735,9 @@ void APryorsCar::Tick(float Dt)
     // The generic engine only exists in mono.
     if (IgnitionAudio->GetSound())
         for (auto* Layer : {Motor.Get(),DriveAudio.Get(),ExhaustAudio.Get(),IntakeAudio.Get()}) PryorsSfx::SetInside(Layer,bInside);
+    const float Slide=FMath::Clamp((FMath::Abs(Slip)-7.f)/19.f,0.f,1.f);
+    AudioSlide=FMath::FInterpTo(AudioSlide,Slide*FMath::Min(1.f,V*4.f),Dt,16.f);
+    // Round the peak at closest approach. Smooth only propagation, so gear
     // changes and throttle transients keep their timing on every layer.
     const float TargetGain=(1.f-FMath::SmoothStep(.58f*Range,Range,Distance))/
         FMath::Sqrt(1.f+FMath::Square(Distance/2450.f));

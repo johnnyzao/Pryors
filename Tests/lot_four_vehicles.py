@@ -13,8 +13,8 @@ from field_inventory import ROOT, engine_editor
 from pryors_editor import launch_game
 
 
-EVENTS = (5, 12, 13, 14, 15, 6, 10, 11, 7, 8, 9)
-LOOPS = (5, 6, 9)
+EVENTS = (5, 12, 13, 14, 15, 6, 10, 11, 7, 8, 9, 16)
+LOOPS = (5, 6, 9, 16)
 XYZ = r"X=([-+.\d]+) Y=([-+.\d]+) Z=([-+.\d]+)"
 
 
@@ -99,7 +99,7 @@ def main():
         guest = start("guest", f"127.0.0.1:{args.port}?Profile=1")
         assert host == guest
         server = wait("host", "LOT4_VEHICLE PASS")
-        client = wait("guest", "LOT4_AUDIO stop event=9", 20)
+        client = wait("guest", "LOT4_AUDIO stop event=16", 20)
         origin = tuple(map(float, re.search("LOT4_VEHICLE ready at=" + XYZ, server).groups()))
         a = validate("host", 2, server, origin)
         b = validate("guest", 3, client, origin)
@@ -107,7 +107,7 @@ def main():
             assert math.dist(a[event], b[event]) < 3, (event, a[event], b[event])
         assert "LOT4_VEHICLE input model=17 pressed=1" in client
         assert "LOT4_VEHICLE input model=8 pressed=1" in client
-        print("PASS 11 vehicle sounds on both peers, physical origins, three loop stops, guest input")
+        print("PASS 12 vehicle sounds on both peers, physical origins, four loop stops, guest input")
     finally:
         for proc in peers.values():
             if proc.poll() is None:

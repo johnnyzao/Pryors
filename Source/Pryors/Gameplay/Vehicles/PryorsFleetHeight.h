@@ -22,6 +22,9 @@ namespace PryorsFleetHeight
         {40.,130.2,130.2}, // Rennard
         {40.,188.,188.}, // Proxity, without the aerial
         {40.,200.7,200.7}, // Ironhorn, with the roof lamps
+        {40.,147.,147.}, // Karsen
+        {40.,144.,144.}, // Adler
+        {40.,146.,146.}, // Stahl
     };
     // Height of the GT mesh origin above the road.
     inline constexpr double GTBase=14.;

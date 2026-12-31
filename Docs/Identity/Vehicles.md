@@ -2,6 +2,10 @@
 
 On 22 December 2026 the Bica, Wharf, Thunder, Apex, Regent and Tidal GT left the game, with their meshes, sounds and exporters. The garage has the Auroch Sturm (called Lambo in the files and in the notes below), two motorcycles and nine modelled cars. The file name `auroch` belongs to the Auroch Koloss, the SUV. IDs 0 to 6 are retired and never reused. Dated entries below that name the old cars are the record of what was tested then.
 
+## Police vehicle names, 29 December 2026
+
+Patrol and Sergeant share the Karsen Scout. The Lieutenant uses the Adler Blitz and the Captain the Stahl Vektor. The [approved body references and production notes](../../Assets/Vehicles/PoliceFleet/README.md) cover three white vehicles. All three use the [approved police livery](../../Assets/Vehicles/PoliceFleet/Livery.png) by default. The roof light bar is separate equipment.
+
 ## Private base meadow driving, 28 December 2026
 
 On the neighbourhood terrain, cars spend forward momentum on uphill support and encounter speed-dependent grass resistance while their wheels touch. The change leaves flight, motorcycles and paved streets alone. Trees and walls still block the chassis.
@@ -163,6 +167,9 @@ On 26 December 2026 the flat 1.50 s car / 1.20 s bike waits were replaced with p
 | 11 | Tartan Mulligan (Golf) | Compact (starter) | 1.00 s | `Assets/Vehicles/Audio/Engines/Tartan_Mulligan_KeyStart.wav` |
 | 18 | Ironhorn Goliath (Ram 3500) | Pickup | 1.10 s | `Assets/Vehicles/Audio/Engines/Ironhorn_Goliath_KeyStart.wav` |
 | 17 | Proxity Hauler (Proace City) | Van | 1.15 s | `Assets/Vehicles/Audio/Engines/Proxity_Hauler_KeyStart.wav` |
+| 19 | Karsen Scout | Police, compact | 1.00 s | `Assets/Vehicles/Audio/Engines/Karsen_Scout_KeyStart.wav` |
+| 20 | Adler Blitz | Police, sport sedan | 0.90 s | `Assets/Vehicles/Audio/Engines/Adler_Blitz_KeyStart.wav` |
+| 21 | Stahl Vektor | Police, sport sedan | 0.85 s | `Assets/Vehicles/Audio/Engines/Stahl_Vektor_KeyStart.wav` |
 
 Each `*_KeyStart.wav` trims only the starter motor cranking phase so combustion catches at the exact target time while preserving the initial key click, combustion transient and original pitch. Reimport cars with `Tools/Audio/import_key_start.py` and motorcycles with `Tools/Audio/import_bike_key_start.py` whenever any ignition time changes.
 

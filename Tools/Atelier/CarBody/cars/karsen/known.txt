@@ -1,0 +1,5 @@
+# Enlarged at the reported camera angles on the unmarked body.
+speck -214 -71 95 1.1 Upper outside edge of the tail light wrapping around the fixed quarter.
+speck 203 -62 75 1.1 Slim daylight strip on the forward lens, seen obliquely.
+speck -219 -61 95 1.1 Matching inner strip carried by the hatch lens.
+speck 73 -77 101 1.1 Front pane tip visible behind the door mirror stalk from ahead.

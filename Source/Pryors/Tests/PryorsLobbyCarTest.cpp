@@ -457,7 +457,7 @@ struct FPryorsLobbyCarProbe
                 // -LobbyCarLaps=0 or 1 drives half of the garage, so that two runs side by side share it.
                 int32 Half=INDEX_NONE,Index=0;
                 FParse::Value(FCommandLine::Get(),TEXT("LobbyCarLaps="),Half);
-                for (const int32 Each:APryorsCar::GarageCars) if (Each!=Model && (Half==INDEX_NONE || Index++%2==Half)) Laps.Add(Each);
+                for (const int32 Each:APryorsCar::GarageCars) if (APryorsCar::IsCivilianCar(Each) && Each!=Model && (Half==INDEX_NONE || Index++%2==Half)) Laps.Add(Each);
             }
             Next();
             return true;

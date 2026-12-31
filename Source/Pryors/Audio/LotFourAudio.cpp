@@ -22,9 +22,10 @@ namespace LotFourAudio
         {TEXT("Paint"),.14f,1250}, {TEXT("Wrench"),.14f,2000},
         {TEXT("Fire"),.14f,2400,true}, {TEXT("Stand"),.16f,1150}, {TEXT("Fall"),.16f,2200},
         {TEXT("HaulerOpen"),.021f,1600}, {TEXT("HaulerClose"),.024f,2000},
-        {TEXT("GoliathOpen"),.019f,1600}, {TEXT("GoliathClose"),.024f,2000}
+        {TEXT("GoliathOpen"),.019f,1600}, {TEXT("GoliathClose"),.024f,2000},
+        {TEXT("PoliceSiren"),.12f,20000,true}
     };
-    static_assert(UE_ARRAY_COUNT(Cues)==GoliathClose);
+    static_assert(UE_ARRAY_COUNT(Cues)==PoliceSiren);
 
 #if !UE_BUILD_SHIPPING
     static bool TraceEnabled()
@@ -37,7 +38,7 @@ namespace LotFourAudio
 
     static UAudioComponent* Start(AActor& Owner,int32 Event,const FVector& Point,USceneComponent* Parent)
     {
-        if (Event<1 || Event>GoliathClose || Point.ContainsNaN() || !PryorsSfx::CanPlay(Owner.GetWorld())) return nullptr;
+        if (Event<1 || Event>PoliceSiren || Point.ContainsNaN() || !PryorsSfx::CanPlay(Owner.GetWorld())) return nullptr;
         const FCue& Cue=Cues[Event-1];
         if (Cue.Continuous!=(Parent!=nullptr)) return nullptr;
         const FString Path=FString::Printf(TEXT("/Game/Pryors/Audio/TeamAndFleet/TF_%s.TF_%s"),Cue.Name,Cue.Name);
@@ -112,7 +113,7 @@ namespace LotFourAudio
 #if !UE_BUILD_SHIPPING
         if (TraceEnabled() && Component->Sound)
         {
-            for (int32 Id : {CarHorn,BikeHorn,Fire})
+            for (int32 Id : {CarHorn,BikeHorn,Fire,PoliceSiren})
                 if (Component->Sound->GetName().EndsWith(Cues[Id-1].Name))
                     UE_LOG(LogTemp,Display,TEXT("LOT4_AUDIO stop event=%d"),Id);
         }

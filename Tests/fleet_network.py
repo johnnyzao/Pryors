@@ -29,6 +29,7 @@ processes = {}
 # Garage ID: slug and shown name. The seats, doors and sizes come from the game.
 models = {
     7: ("lambo", "Auroch Sturm"), 11: ("tartan", "Tartan Mulligan"), 12: ("stern", "Stern Kanzler"),
+    19: ("karsen", "Karsen Scout"), 20: ("adler", "Adler Blitz"), 21: ("stahl", "Stahl Vektor"),
     16: ("rennard", "Rennard Blitz"), 17: ("proxity", "Proxity Hauler"), 18: ("ironhorn", "Ironhorn Goliath"),
 }
 speeds = {}

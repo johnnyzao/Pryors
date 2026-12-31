@@ -44,7 +44,7 @@ namespace PryorsAurochTest
     int32 Tested=Auroch;
     const TCHAR* Slug()
     {
-        static const TCHAR* Names[]={TEXT("auroch"),TEXT("tartan"),TEXT("stern"),TEXT("nightline"),TEXT("kouki"),TEXT("sopra"),TEXT("rennard"),TEXT("proxity"),TEXT("ironhorn")}; // from AurochVariant on
+        static const TCHAR* Names[]={TEXT("auroch"),TEXT("tartan"),TEXT("stern"),TEXT("nightline"),TEXT("kouki"),TEXT("sopra"),TEXT("rennard"),TEXT("proxity"),TEXT("ironhorn"),TEXT("karsen"),TEXT("adler"),TEXT("stahl")}; // from AurochVariant on
         static_assert(UE_ARRAY_COUNT(Names)==APryorsCar::LastGarageCar-Auroch+1);
         return Names[Tested-Auroch];
     }
@@ -54,6 +54,7 @@ namespace PryorsAurochTest
     TWeakObjectPtr<APryorsCar> Car;
     TWeakObjectPtr<ACameraActor> Camera;
     double Changed=0, Started=0;
+    int32 PlacementTurns=0;
     int32 Step=0, ComparedModel=INDEX_NONE, FramesAfterSpawn=0;
     uint8 Rolling=0;
     bool Done=false, LeftSteer=false, RightSteer=false, DriverDoor=false;
@@ -192,8 +193,22 @@ namespace PryorsAurochTest
         }
         else if (Step==2 && Age>.35)
         {
-            // Enter already put it on the ground. The preview stays under the point of the camera.
+            // A sign or another vehicle can occupy the initial aim point.
+            if (PC.Admin->Status==TEXT("No room here") && PlacementTurns<7)
+            {
+                ++PlacementTurns;
+                PC.SetControlRotation(FRotator(-10,PC.GetControlRotation().Yaw+45,0));
+                Step=5;
+                Changed=Now;
+                return;
+            }
             Next(Now);
+        }
+        else if (Step==5 && Age>.35)
+        {
+            Tap(PC,EKeys::Enter);
+            Step=2;
+            Changed=Now;
         }
         else if (Step==3 && Age>.8)
         {
@@ -205,7 +220,7 @@ namespace PryorsAurochTest
                     Next(Now);
                     return;
                 }
-            return Finish(false,TEXT("search and spawn produced no Auroch"));
+            return Finish(false,TEXT("search and placement did not produce the requested vehicle"));
         }
         else if (Step==4 && Age>.4) Finish(true,TEXT("K search and spawn"));
     }

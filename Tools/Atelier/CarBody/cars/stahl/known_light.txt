@@ -1,0 +1,98 @@
+# Places the look for holes may skip on the light Vektor. Each one was seen enlarged on 30 December 2026. kind x y z radius reason
+hole 194 -93 33 5 the ground seen between front tyre and wheel arch, in profile
+hole 194 -92 39 5 the same gap in front of the front tyre
+hole 188 -83 16 4 the same gap, at the foot of the bumper
+hole 116 -88 18 4 the same gap behind the front tyre, over the sill
+hole -164 -53 63 5 dark lining inside the rear wheel arch, dark on dark
+hole -162 -53 73 5 the same arch, above the tyre
+hole -99 -46 25 5 the same arch, seen through the spokes
+hole -220 -74 88 4 dark pocket of the tail lamp in profile
+hole -219 -72 91 4 dark pocket of the tail lamp, upper edge
+hole -222 -69 91 4 the same edge in profile
+hole -223 -70 87 4 dark pocket of the tail lamp in profile
+hole -226 -63 91 4 dark joint between the two halves of the tail lamp
+hole -228 -60 93 4 the same joint, where the shut line of the tailgate meets the lamp
+hole -228 -63 82 4 dark groove between two blocks of the tail lamp
+hole -224 -68 82 4 dark groove between two blocks of the tail lamp
+hole -184 -53 91 4 dark back of the tail lamp pocket from behind
+hole -220 -52 92 4 dark back of the tail lamp pocket in profile
+hole 215 -84 55 4 upper corner of the dark intake in the bumper
+speck -229 -59 91 4 dark joint between the two halves of the tail lamp
+speck -200 -78 89 4 front tip of the tail lamp pocket, from above
+speck -223 -70 84 4 block of the tail lamp under the long band, from above
+speck -234 -42 90 4 dark pocket over the band of the tail lamp
+speck -211 -76 81 4 lower edge of the tail lamp pocket
+speck -237 -34 87 4 inner tip of the tail lamp pocket
+speck -234 -51 84 4 white block of the tail lamp, from above
+speck -232 -55 85 4 block of the tail lamp, from above
+speck -236 -39 85 4 inner block of the tail lamp, from above
+speck -227 -63 84 4 dark groove between two blocks of the tail lamp
+speck 46 -80 110 4 mirror glass behind the painted shell
+speck 42 -88 110 4 painted shell over the edge of the mirror glass
+hole 126 -95 64 4 dark lining at the edge of the front wheel arch, dark on dark
+# The light car against the full one
+through 212 73 71 24 headlamp drawn again, with real depth behind a clear cover
+through 212 -73 71 24 headlamp drawn again, with real depth behind a clear cover
+through -213 75 91 6 tail lamp drawn again, bands in a pocket
+through -213 -75 91 6 tail lamp drawn again, bands in a pocket
+through -223 68 92 5 tail lamp drawn again, bands in a pocket
+through -223 -68 92 5 tail lamp drawn again, bands in a pocket
+through -233 51 91 6 tail lamp drawn again, bands in a pocket
+through -233 -51 91 6 tail lamp drawn again, bands in a pocket
+through -207 76 92 5 tail lamp drawn again, bands in a pocket
+through -220 72 93 4 tail lamp drawn again, bands in a pocket
+through -230 58 92 4 tail lamp drawn again, bands in a pocket
+through 231 45 71 4 inner tip of the headlamp drawn again
+through 107 46 97 5 lining behind the edge of the cowl, moved back a few millimetres
+through 99 57 97 5 lining behind the edge of the cowl, moved back a few millimetres
+through 114 39 85 4 lining behind the edge of the cowl, moved back a few millimetres
+through 72 64 111 6 lining behind the edge of the windscreen pillar, a slit between two dark sheets
+through 61 64 114 4 lining behind the edge of the windscreen pillar, a slit between two dark sheets
+through 52 60 121 5 lining behind the edge of the windscreen pillar, a slit between two dark sheets
+through 40 57 127 4 lining behind the edge of the windscreen pillar, a slit between two dark sheets
+through 88 65 101 4 lining behind the edge of the windscreen pillar, a slit between two dark sheets
+through -148 68 105 5 lining behind the edge of the rear quarter glass, dark on dark
+through -180 67 106 5 lining behind the edge of the rear quarter glass, dark on dark
+through -193 61 116 5 lining behind the edge of the rear quarter glass, dark on dark
+through -225 31 103 5 lining behind the edge of the tailgate glass, dark on dark
+through -237 66 48 4 lining of the rear bumper, moved back 2 cm so it stays under the paint
+through -228 60 72 4 lining of the rear bumper, moved back 2 cm so it stays under the paint
+through -103 42 72 5 side of the rear seat, simplified
+through -30 39 120 4 front headrest, simplified
+through -207 -76 92 5 tail lamp drawn again, bands in a pocket
+through -220 -72 93 4 tail lamp drawn again, bands in a pocket
+through -230 -58 92 4 tail lamp drawn again, bands in a pocket
+through 231 -45 71 4 inner tip of the headlamp drawn again
+through 107 -46 97 5 lining behind the edge of the cowl, moved back a few millimetres
+through 99 -57 97 5 lining behind the edge of the cowl, moved back a few millimetres
+through 114 -39 85 4 lining behind the edge of the cowl, moved back a few millimetres
+through 72 -64 111 6 lining behind the edge of the windscreen pillar, a slit between two dark sheets
+through 61 -64 114 4 lining behind the edge of the windscreen pillar, a slit between two dark sheets
+through 52 -60 121 5 lining behind the edge of the windscreen pillar, a slit between two dark sheets
+through 40 -57 127 4 lining behind the edge of the windscreen pillar, a slit between two dark sheets
+through 88 -65 101 4 lining behind the edge of the windscreen pillar, a slit between two dark sheets
+through -148 -68 105 5 lining behind the edge of the rear quarter glass, dark on dark
+through -180 -67 106 5 lining behind the edge of the rear quarter glass, dark on dark
+through -193 -61 116 5 lining behind the edge of the rear quarter glass, dark on dark
+through -225 -31 103 5 lining behind the edge of the tailgate glass, dark on dark
+through -237 -66 48 4 lining of the rear bumper, moved back 2 cm so it stays under the paint
+through -228 -60 72 4 lining of the rear bumper, moved back 2 cm so it stays under the paint
+through -103 -42 72 5 side of the rear seat, simplified
+through -30 -39 120 4 front headrest, simplified
+through -98 42 78 4 side of the rear seat, simplified
+through 80 67 105 4 lining behind the edge of the windscreen pillar, a slit between two dark sheets
+through 80 -67 105 4 lining behind the edge of the windscreen pillar, a slit between two dark sheets
+through 35 57 128 4 lining behind the edge of the windscreen pillar, a slit between two dark sheets
+through 35 -57 128 4 lining behind the edge of the windscreen pillar, a slit between two dark sheets
+through -228 64 87 4 white band of the tail lamp drawn again
+through -228 -64 87 4 white band of the tail lamp drawn again
+through 77 65 107 5 lining behind the edge of the windscreen pillar, compared with the full car on 30 December
+through 77 -65 107 5 lining behind the edge of the windscreen pillar, compared with the full car on 30 December
+through -155 68 105 5 lining behind the edge of the rear quarter glass, compared with the full car on 30 December
+through -155 -68 105 5 lining behind the edge of the rear quarter glass, compared with the full car on 30 December
+through -121 69 106 4 lining behind the edge of the rear quarter glass, compared with the full car on 30 December
+through -121 -69 106 4 lining behind the edge of the rear quarter glass, compared with the full car on 30 December
+hole 106 -4 100 3 dark lining against the dark edge of the cowl
+hole -108 -52 137 3 end of the seal at the top corner of the door, seen from the front only
+hole -227 -65 86 3 dark groove between two bands of the tail lamp in profile
+speck -219 -72 85 4 dark groove between two bands of the tail lamp

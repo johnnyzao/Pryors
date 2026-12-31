@@ -75,7 +75,8 @@ namespace
     };
     const FDrawnCar* DrawnCar(FName Model)
     {
-        static const FDrawnCar Cars[]={{"auroch",4},{"tartan",4},{"stern",4},{"nightline",2,116.f},{"kouki",2,117.f},{"sopra",2,113.7f},{"rennard",2,109.4f},{"proxity",4,0.f,true},{"ironhorn",4}};
+        static const FDrawnCar Cars[]={{"auroch",4},{"tartan",4},{"stern",4},{"nightline",2,116.f},{"kouki",2,117.f},{"sopra",2,113.7f},{"rennard",2,109.4f},{"proxity",4,0.f,true},{"ironhorn",4},
+            {"karsen",4},{"adler",4},{"stahl",4}};
         for (const auto& Car:Cars) if (Car.Slug==Model) return &Car;
         return nullptr;
     }
@@ -98,7 +99,7 @@ namespace
             if (Model=="Rear-1") return 16;
             if (Model=="Rear1") return 32;
             // A saloon keeps its rear window in the body and has no quarter panes there.
-            if (Model=="stern") return P.X < -100.f ? 2 : 1;
+            if (Model=="stern" || Model=="adler") return P.X < -100.f ? 2 : 1;
             if (Model=="ironhorn") return P.X < 0.f ? 2 : 1; // the cab ends in front of the bed
             if (const auto* Car=DrawnCar(Model))
             {
@@ -891,7 +892,8 @@ UStaticMesh* PryorsFleetMeshes::BuildSteering(int32 Variant,const TArray<FPart>&
     // Re-centre around the actual steering shaft, in unraised FVC space.
     static const FVector3f Centres[]={
         {},{},{},{},{},{},{}, // Retired IDs
-        {26.f,-35.f,71.f},{0,0,0},{0,0,0},{29.f,-37.f,106.f},{24.f,-35.f,97.f},{34.f,-37.f,93.f},{27.f,-35.f,90.f},{24.f,-34.5f,84.5f},{13.f,-34.5f,84.5f},{21.f,-34.5f,84.f},{61.f,-39.f,122.f},{84.f,-41.f,131.f}};
+        {26.f,-35.f,71.f},{0,0,0},{0,0,0},{29.f,-37.f,106.f},{24.f,-35.f,97.f},{34.f,-37.f,93.f},{27.f,-35.f,90.f},{24.f,-34.5f,84.5f},{13.f,-34.5f,84.5f},{21.f,-34.5f,84.f},{61.f,-39.f,122.f},{84.f,-41.f,131.f},
+        {34.f,-35.f,97.f},{34.f,-37.f,93.f},{32.f,-35.f,97.f}};
     static_assert(UE_ARRAY_COUNT(Centres)==UE_ARRAY_COUNT(Cache));
     TArray<FVector3f> Points=Wheel->Points;
     for (auto& P:Points) P-=Centres[Variant];

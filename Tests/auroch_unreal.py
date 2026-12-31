@@ -22,7 +22,9 @@ HOME = "/Game/Pryors/Maps/Menu?game=/Script/Pryors.PryorsHomeMode"
 BAY = "/Game/Pryors/Maps/PortoGaia?Profile=1"
 MARINA = "/Game/Pryors/Maps/Marina?Profile=1"
 ANGLES = ("front-left", "side", "rear-right", "front")
-CARS = {"auroch": (10, ("lambo", "tartan")), "tartan": (11, ("auroch", "lambo")), "stern": (12, ("auroch", "lambo")), "nightline": (13, ("auroch", "lambo")), "kouki": (14, ("auroch", "lambo")), "sopra": (15, ("auroch", "lambo")), "rennard": (16, ("auroch", "lambo")), "proxity": (17, ("auroch", "lambo")), "ironhorn": (18, ("auroch", "lambo"))}  # garage ID and the cars it is compared with
+CARS = {"auroch": (10, ("lambo", "tartan")), "tartan": (11, ("auroch", "lambo")), "stern": (12, ("auroch", "lambo")), "nightline": (13, ("auroch", "lambo")), "kouki": (14, ("auroch", "lambo")), "sopra": (15, ("auroch", "lambo")), "rennard": (16, ("auroch", "lambo")), "proxity": (17, ("auroch", "lambo")), "ironhorn": (18, ("auroch", "lambo")),
+        "karsen": (19, ("auroch", "lambo")), "adler": (20, ("auroch", "lambo")),
+        "stahl": (21, ("auroch", "lambo"))}  # garage ID and the cars it is compared with
 SHOTS = {
     "compare": {f"{model}-{view}" for model in ("auroch", "lambo", "tartan") for view in ANGLES},
     "details": {f"auroch-{view}" for view in (

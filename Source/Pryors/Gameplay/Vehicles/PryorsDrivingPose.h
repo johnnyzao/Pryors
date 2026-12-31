@@ -7,7 +7,7 @@
 namespace PryorsDrivingPose
 {
     // Vertical clearance from the driving anchor to the cushion, in cm.
-    inline constexpr double CushionDrop[]={0,0,0,0,0,0,0,11.2,13.,13.,14.6,13.1,13.6,13.1,12.75,12.75,12.75,13.6,13.6};
+    inline constexpr double CushionDrop[]={0,0,0,0,0,0,0,11.2,13.,13.,14.6,13.1,13.6,13.1,12.75,12.75,12.75,13.6,13.6,13.1,13.6,13.1};
 
     struct FFit
     {
@@ -29,7 +29,10 @@ namespace PryorsDrivingPose
         {-25,-34.5,39, 13,11.5,1.9, 71,-15}, // Sopra
         {-17,-34.5,37.5, 21,11,1.9, 71,-15}, // Rennard
         {24,-39,74.5, 61,49,1.9, 68,-27}, // Proxity
-        {46,-41,85, 84,58,1.9, 68,-27} // Ironhorn
+        {46,-41,85, 84,58,1.9, 68,-27}, // Ironhorn
+        {-2,-35,49.6, 34,24,1.9, 71,-18}, // Karsen
+        {-3,-37,46, 34,20,1.9, 68,-27}, // Adler
+        {-4,-35,49.6, 32,24,1.9, 71,-18} // Stahl
     };
 
     constexpr bool IsRider(int32 Model) { return Model==8 || Model==9; }
@@ -55,12 +58,12 @@ namespace PryorsDrivingPose
     // to the centre of the grip tube, before the cabin height adjustment.
     constexpr double Radius(int32 Model)
     {
-        constexpr double Cm[]={0,0,0,0,0,0,0,16.,37.03,37.03,16.3,16.3,16.3,16.3,16.3,16.3,16.3,16.3,16.3};
+        constexpr double Cm[]={0,0,0,0,0,0,0,16.,37.03,37.03,16.3,16.3,16.3,16.3,16.3,16.3,16.3,16.3,16.3,16.3,16.3,16.3};
         return Cm[Model];
     }
     constexpr double WheelTilt(int32 Model)
     {
-        constexpr double Degrees[]={0,0,0,0,0,0,0,-11.86,0.,0.,-22.,-22.,-22.,-22.,-22.,-22.,-22.,-22.,-22.};
+        constexpr double Degrees[]={0,0,0,0,0,0,0,-11.86,0.,0.,-22.,-22.,-22.,-22.,-22.,-22.,-22.,-22.,-22.,-22.,-22.,-22.};
         return Degrees[Model];
     }
     inline FQuat WheelRotation(int32 Model,double Input)

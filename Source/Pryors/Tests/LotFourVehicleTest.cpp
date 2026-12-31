@@ -18,7 +18,7 @@ struct FLotFourVehicleTest
     TWeakObjectPtr<AActor> Ramp;
     int32 Step=0;
     double Since=0.;
-    bool bPressed=false;
+    bool bPressed=false,bSirenPressed=false;
     int32 LastModel=0;
     const FVector Spot=FPryorsBlock::Origin+FVector(2094.,8175.,73.);
 
@@ -27,6 +27,13 @@ struct FLotFourVehicleTest
         auto* Vehicle=Me.Ride.Get();
         const int32 Model=Vehicle && Vehicle->Driver==&Me ? Vehicle->FleetIndex() : 0;
         if (LastModel!=Model) { LastModel=Model; Since=Now; }
+        const bool bSiren=Model==APryorsCar::KarsenVariant && Now-Since>2.2 && Now-Since<2.5;
+        if (bSiren!=bSirenPressed)
+        {
+            bSirenPressed=bSiren;
+            PC.InputKey(FInputKeyEventArgs::CreateSimulated(PryorsKeys::Get(EPryorsAction::Siren),
+                bSiren ? IE_Pressed : IE_Released,bSiren ? 1.f : 0.f));
+        }
         const bool bWanted=Now-Since>.5 && ((Model==APryorsCar::ProxityVariant && Now-Since<2.6) || Model==8);
         if (bWanted==bPressed) return;
         bPressed=bWanted;
@@ -196,6 +203,24 @@ struct FLotFourVehicleTest
         case 19:
             if (Age<1.) return;
             if (V->FireVoice.IsValid() || V->HornVoice.IsValid()) return Fail(TEXT("stuck loop"));
+            if (!Change(APryorsCar::KarsenVariant)) return Fail(TEXT("police car"));
+            V->SetOwner(nullptr); // The workshop left it with the host.
+            Seat(Guest,0);
+            Seat(Host,1);
+            Host.ServerVehicleSiren(V);
+            if (V->bSiren) return Fail(TEXT("passenger siren"));
+            break;
+        case 20:
+            // One press of the guest turns on the bar and the sound, and they stay without the key.
+            if (Age<4.) return;
+            if (V->Driver!=&Guest) return Fail(TEXT("police driver"));
+            if (!V->bSiren || !V->bBarLit || !V->SirenVoice.IsValid()) return Fail(TEXT("siren"));
+            Guest.Dismount(false);
+            Host.Dismount(true);
+            break;
+        case 21:
+            if (Age<1.) return;
+            if (V->bSiren || V->bBarLit || V->SirenVoice.IsValid()) return Fail(TEXT("siren without driver"));
             UE_LOG(LogTemp,Display,TEXT("LOT4_VEHICLE PASS"));
             Step=-1;
             return;

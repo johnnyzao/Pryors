@@ -140,6 +140,8 @@ public:
     double DriveReadyAt = 0;
     void TakeWheel(APryorsCharacter* NewDriver);
     void SetVehicleHorn(APryorsCharacter& Source,bool bHeld);
+    void ToggleSiren(APryorsCharacter& Source);
+    bool SirenOn() const { return bSiren; }
     FVector Boot() const { return GetActorLocation()-GetActorForwardVector()*BootDistance+FVector(0,0,IsMotorcycle() ? 82 : 45); }
     // +1 with the engine in the nose, -1 on mid-engined cars, which carry luggage in the nose.
     double EngineEnd() const { return BootDistance<0. ? -1. : 1.; }
@@ -210,8 +212,9 @@ public:
     static const TCHAR* FleetName(int32 Variant);
     // What kind of car it is, in words.
     static const TCHAR* FleetClass(int32 Variant);
-    static constexpr int32 FirstGarageCar=7, LastGarageCar=18, LamboVariant=7;
+    static constexpr int32 FirstGarageCar=7, LastGarageCar=21, LamboVariant=7;
     static constexpr int32 AurochVariant=10, TartanVariant=11, SternVariant=12, NightlineVariant=13, KoukiVariant=14, SopraVariant=15, RennardVariant=16, ProxityVariant=17, IronhornVariant=18;
+    static constexpr int32 KarsenVariant=19, AdlerVariant=20, StahlVariant=21;
     // What a new car is until someone picks another model.
     static constexpr int32 DefaultCar=TartanVariant;
     UPROPERTY(Replicated) bool bRearAccessLeft=false;
@@ -232,11 +235,17 @@ public:
     static constexpr int32 FirstSlidingPart=8;
     static constexpr bool IsFourWheeled(int32 Variant) { return Variant==LamboVariant || HasDoorParts(Variant); }
     // Stable travel and network IDs. Never reuse retired slots.
-    inline static constexpr int32 GarageCars[]={7,8,9,10,11,12,13,14,15,16,17,18};
+    inline static constexpr int32 GarageCars[]={7,8,9,10,11,12,13,14,15,16,17,18,19,20,21};
     static constexpr int32 GarageCount=UE_ARRAY_COUNT(GarageCars);
     static constexpr bool IsGarageCar(int32 Variant)
     {
         return Variant>=FirstGarageCar && Variant<=LastGarageCar;
+    }
+    // Police vehicles have stable fleet IDs but are unavailable in civilian selections.
+    static constexpr int32 CivilianCount=KarsenVariant-FirstGarageCar;
+    static constexpr bool IsCivilianCar(int32 Variant)
+    {
+        return IsGarageCar(Variant) && Variant<KarsenVariant;
     }
     static int32 GarageSelection(int32 Variant)
     {
@@ -249,6 +258,11 @@ public:
 private:
     UPROPERTY(Replicated) bool bHornActive=false;
     bool bLocalHorn=false;
+    // Flashing light bar and siren of a police car, together.
+    UPROPERTY(Replicated) bool bSiren=false;
+    bool bSirenKey=false,bBarLit=false;
+    double SirenNext=0.,RetrySirenAt=0.;
+    TWeakObjectPtr<UAudioComponent> SirenVoice;
     double HornRefreshAt=0.,HornExpires=0.,HornNextStart=0.;
     TWeakObjectPtr<APryorsCharacter> HornDriver;
     TWeakObjectPtr<UAudioComponent> HornVoice,FireVoice;
@@ -380,6 +394,7 @@ private:
     float MotorDistanceGain=-1.f;
     float AudioSlide=0.f;
     UPROPERTY() TObjectPtr<class UStaticMeshComponent> Bonnet;
+    UPROPERTY() TObjectPtr<class UStaticMeshComponent> LightBar; // Only on the police cars.
     UPROPERTY() TArray<TObjectPtr<class UStaticMeshComponent>> MotorParts;
     FVector HoodAnchors[5]{};
     FVector SlideAnchors[2]{}; // Closed position of the sliding doors.

@@ -22,7 +22,8 @@ namespace PryorsPassengerPose
             struct FRear { double X,Y,Z,Forward,Height; };
             constexpr FRear Rear[]={
                 {}, {}, {}, {}, {}, {}, {}, {}, {}, {}, {-97,39,61,49,-36},
-                {-92,34,52.6,49,-28}, {-92,39,48,49,-36}, {}, {}, {}, {}, {}, {-42,43,85,49,-36}
+                {-92,34,52.6,49,-28}, {-92,39,48,49,-36}, {}, {}, {}, {}, {}, {-42,43,85,49,-36},
+                {-82,34,52.6,49,-28}, {-92,39,48,49,-36}, {-84,34,52.6,49,-28}
             };
             const auto& R=Rear[Model];
             Pose.X=R.X;
@@ -38,7 +39,7 @@ namespace PryorsPassengerPose
     // independent of the front buckets and of the 1.2 cm test tolerance.
     constexpr double RearTop(int32 Model)
     {
-        constexpr double Drop[]={0.,0.,0.,0.,0.,0.,0.,0.,0.,0.,14.6,14.6,14.6,0.,0.,0.,0.,0.,13.};
+        constexpr double Drop[]={0.,0.,0.,0.,0.,0.,0.,0.,0.,0.,14.6,14.6,14.6,0.,0.,0.,0.,0.,13.,14.6,14.6,14.6};
         return Fit(Model,2).Z+PryorsDrivingPose::TorsoDrop(Model)-Drop[Model];
     }
 }

@@ -94,3 +94,24 @@ To check a source, sum `dot(cross(a, b), c) / 6` over its triangles, measured fr
 4. Fix the cause in the shared builder when any car could have it, gated by an option if an accepted car would change. Fix it in the car's own files when it is a matter of drawing.
 5. Rebuild level 0 only, zoom on the same place, and run the detector on the whole car. A cut that is too tight opens a notch somewhere else.
 6. Add the new cause to the table, and teach the detector to see it if it did not.
+
+
+### Comparing the source and fitted profile
+
+| Symptom | Cause to check | Prevention |
+|---|---|---|
+| An estate becomes a fastback, or a hatch takes the silhouette of another car | Donor shell dimensions replaced the measured roof and quarter panel | Inspect the original and the complete unmarked game body side by side before any skin. Verify the roof end, rear pillar, glass boundaries and hatch hinge against the same source. |
+| A second frame appears inside a window, or the sill has a block underneath | Pixels of the source glazing extend beyond the opening, or the cabin floor is below the local sill | Trim the glass surround with a dedicated swatch and keep the floor above the measured sill. Check both profiles and the rear angle. |
+| Wheel sectors disappear or the mirror vanishes at distance | Brake relief faces point towards the hub, or constant-colour mirror faces were classified as interior | Orient the wheel disc along its own axle. Protect the painted caps and folds when simplifying and check every distance level. |
+| A body-coloured stripe divides the tailgate glass, even with zero holes | Extend the aperture past the shared top and rear seam on both charts. Keep the floor liner inside the sill after raising its bottom. | Trace the glass over several columns across the chart boundary in Tests/police_fleet.py. Inspect the tailgate square on and both sill ends in profile. |
+| The pillar looks too wide or a door cut crosses a fixed quarter pane | The glass edges and door shut lines were drawn independently | Slice the fitted glass at three heights, compare the pillar to the source, then inspect the fixed pane with the rear door open. |
+| Body paint appears as teeth across the lower window frame | A generic length cutoff splits the drawn trim at the centre of a longer rear window | Keep the entire upper trim region when it contains only glass surrounds. Check the trim swatch on both sides of the centre line in Tests/police_fleet.py. |
+| A dark tip or sliver beside a lamp on a lid | The walls of the luggage or engine bay start 1.2 cm under the edge, but the skin steps back there | Start those walls well inside the skin with `inside_of`, as `under_edge` in `cars/karsen/fit.py` |
+| A short dark mark in the middle of a panel | A needle triangle is too thin for a pixel of the drawn texture | Close its short edge before simplifying: `without_slivers` in `cars/karsen/look.py` |
+| Pale shards in the grille or above the plate from far away | The far levels drop faces hidden behind slats and plates | Name them in `FAR_STAYS`, with the floor of the grille and its frame, and look at LOD2 and LOD3 from close |
+| Dark slivers along the doors, bonnet and boot lid in LOD2 and LOD3 | Every panel was reduced alone, so the two edges of one line bent differently, and small faces beside the edge were dropped | `FAR_SHUT`, `FAR_CABIN`, `FAR_WHEELS` and `far_fine` in `cars/adler/look.py`. `Tests/car_light.py` measures the lines and allows 1 cm |
+| Mirrors, handles or wheels fall apart in the far levels | They are small and share the tolerance of the whole body | Name mirrors and handles in `far_fine`, their glass in `FAR_MIRROR`, and keep `FAR_WHEELS` at .6 or less. Save on seats and plain panels instead |
+| Grey patches on the roof from far away | The roof and its lining, 2 to 3 cm apart, are simplified separately and cross | `FAR_ROOF` lowers the lining in the far levels. `Tests/car_light.py` lists every sheet that comes through the paint |
+| The mirror glass is half covered, or its sides stick out | The casing has a round back that passes the glass | Shorten the back of the casing along its slant, add a dark frame, and keep only the face of the glass that looks back. Look at it from behind, near and far |
+| A pale spot low inside the cabin, through the rear glass | The floor of a borrowed cabin ends short of the sill and the street shows. The full car has the same gap, so `see_through.py` stays silent | Join floor and sill with a dark box in `seats()` and run `Tests/car_floor.py` (police cars, floor 21 to 24 cm high) |
+| The lamp has a dent or a step round it | The lamp was a region of the measured surface with a depth of its own | Keep it flush in the shell, as a colour, and give it depth in `lamps.py` |

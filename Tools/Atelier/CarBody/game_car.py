@@ -157,6 +157,8 @@ def make_mesh(car, look, work):
     shut[shut] = L.boxed_in(m["p"][shut], m["p"][of(look.OUTSIDE)]) & ~L.lies_on(m["p"][shut], open_["p"])
     print("shut inside after", int(shut.sum()))
     m = L.take(m, ~shut)
+    if hasattr(look, "settle"):  # last touches on the light mesh: the light on single corners and sheets behind gaps, never the shape
+        m = look.settle(m, slots, parts)
     np.savez(work / "low.npz", **m, slots=slots, parts=parts, pivots=[pivots[p] for p in parts])
     kind = np.array([look.budget(parts[p], slots[s])[0] for p, s in zip(m["part"], m["slot"])])
     count = {str(k): int((kind == k).sum() + ((kind == k) & m["twin"]).sum()) for k in np.unique(kind)}
@@ -293,23 +295,42 @@ def make_files(car, look, work):
     m["back"] = np.zeros(len(m["p"]), bool)  # FAR_STAYS, as STAYS: what closes a grille or an arch from behind in the two far levels
     for part, slot in getattr(look, "FAR_STAYS", ()):
         m["back"] |= (m["part"] == parts.index(part)) & (m["slot"] == slots.index(slot))
+    m["skin"] = np.isin(m["slot"], [slots.index(s) for s in ("paint", "Bay121820") if s in slots]) & ~turning[m["part"]]  # paint and window frames
+    m["mirror"] = np.isin(m["slot"], [slots.index(s) for s in getattr(look, "FAR_MIRROR", ())])
+    m["cabin"] = np.isin(m["slot"], [slots.index(s) for s in look.CABIN if s in slots]) & ~turning[m["part"]]
     m["slot"] = np.array([names.index(s) if s in names else 0 for s in slots])[m["slot"]]
     levels = {"": m}
     for name, share, error, normal, cell, least in look.LEVELS:
         t = m
         if cell:  # far enough for the doors to be closed: only what shows from outside, through the glass
             # OPEN_FAR: moving parts of a load space that is also seen open from far away
-            t = L.take(m, L.cull(m, names, parts, cell, least, getattr(look, "OPEN_FAR", []), 48) | m["lamp"] | m["back"] | turning[m["part"]])
+            views = L.seen(m, names, parts, cell, getattr(look, "OPEN_FAR", []), 48)
+            shown = views >= least
+            if getattr(look, "FAR_SHUT", False):  # a small face of the skin dropped beside a seen one leaves a black tooth; seats and dashboard pay for it
+                shown = np.where(m["cabin"], views >= least * look.FAR_CABIN[name], shown | m["skin"] & L.beside(m, shown))
+            t = L.take(m, shown | m["lamp"] | m["back"] | turning[m["part"]])
             if getattr(look, "FAR_SINK", 0):  # a pale lining behind large flat sides comes through once both are coarse
                 L.sink(t, t["inner"], ~(t["inner"] | t["lamp"] | turning[t["part"]]), look.FAR_SINK)
+            if getattr(look, "FAR_ROOF", 0):  # the lining under the roof stands too far back for that, and still crossed the coarse roof
+                lining = t["inner"] & (t["part"] == parts.index("Body"))
+                t["p"][lining, :, 2] -= look.FAR_ROOF[1] * np.clip((t["p"][lining, :, 2] - look.FAR_ROOF[0]) / 6, 0, 1)
         # lamps and wheels show what a car is from far away
         jobs = [(t["lamp"] & (t["slot"] > 0), min(1, share * 4), error * .2, False, None), (t["lamp"], min(1, share * 3), error * .25, False, None)]
         if not cell:  # still near enough to look in: a sheet of the inside that loses its border opens a hole to the other side
             jobs += [(t["inner"] & (t["part"] == p), share, error * .6, True, None) for p in range(len(parts))]
+        # FAR_SHUT, far only: doors, bonnet and boot lid are reduced apart from the body, so their edges bent differently and black slivers opened along the shut lines
+        if cell and getattr(look, "FAR_SHUT", False):
+            t["edge"] = t["lamp"] | (t["slot"] == names.index("window")) & (t["part"] == parts.index("Body"))
+            t = shut_pins(t, t["skin"], look.FAR_SHUT[name])
+            t["p"] = t["p"] + t["n"] * t["mirror"][:, None, None]  # the coarse casing came through the mirror glass: it stands 1 cm out
+            fine = look.far_fine(t["p"].mean(1), t["part"], parts) & ~t["lamp"] & ~turning[t["part"]]  # mirrors and handles: small, and the first to fall apart
+            ids = np.unique(np.c_[t["p"].reshape(-1, 3).round(2), np.repeat(t["part"], 3)], axis=0, return_inverse=True)[1].reshape(-1, 3)
+            t["pin"] = t["pin"] | np.isin(ids, np.intersect1d(ids[fine], ids[~fine]))
+            jobs += [(fine & (t["part"] == p), min(1, share * 4), error * .25, False, None) for p in range(len(parts))]
         # PANES_APART, near only: glass that shares its edge with a flat frame let the frame slide over it, since neither had a border of its own
         if not cell and getattr(look, "PANES_APART", False):
             jobs += [((t["slot"] == names.index("window")) & (t["part"] == p), share, error * .4, False, None) for p in range(len(parts))]
-        jobs += [(t["part"] == p, share * (1.4 if turning[p] else 1), error * (.5 if turning[p] else 1), False, None) for p in range(len(parts))]
+        jobs += [(t["part"] == p, share * (1.4 if turning[p] else 1), error * ((look.FAR_WHEELS[name] if cell and hasattr(look, "FAR_WHEELS") else .5) if turning[p] else 1), False, None) for p in range(len(parts))]
         levels[name] = L.simplify(t, jobs, (normal, normal, normal, look.STRETCH * error ** .5, look.STRETCH * error ** .5), loose=True)
     out = work / "fleet"
     out.mkdir(exist_ok=True)
@@ -330,6 +351,57 @@ def make_files(car, look, work):
                 result[parts[i][len(mark):]] = (pivots[i], sections)
             write(out / f"{file}{name}.fvc", result)
         print(name or "LOD0", len(t["p"]), {parts[i]: int((t["part"] == i).sum()) for i in range(len(parts)) if (t["part"] == i).sum() > 30})
+
+
+def shut_pins(t, skin, bend, room=.5):
+    """Marks the corners of the skin along the edge of another panel, a lamp or a fixed pane, the same ones on both sides.
+    A corner stays free where the line without it moves less than bend centimetres."""
+    from scipy.sparse import coo_matrix
+    from scipy.sparse.csgraph import connected_components
+    from scipy.spatial import cKDTree
+    ids = np.flatnonzero(skin)
+    p, part = t["p"][ids].reshape(-1, 3), np.repeat(t["part"][ids], 3)
+    points, back = np.unique(np.c_[p.round(2), part], axis=0, return_inverse=True)
+    f = back.ravel().reshape(-1, 3)
+    edges = np.unique(np.sort(f[:, [0, 1, 1, 2, 2, 0]].reshape(-1, 2), 1), axis=0)
+    pairs = cKDTree(points[:, :3]).query_pairs(room, output_type="ndarray")
+    pairs = pairs[points[pairs[:, 0], 3] != points[pairs[:, 1], 3]]
+    held = np.zeros(len(points), bool)
+    held[pairs] = True
+    held |= np.isfinite(cKDTree(t["p"][t["edge"]].reshape(-1, 3)).query(points[:, :3], distance_upper_bound=.5)[0])
+    group = connected_components(coo_matrix((np.ones(len(pairs)), pairs.T), (len(points),) * 2), False)[1]
+    middle = np.array([np.bincount(group, points[:, k]) for k in range(3)]).T / np.bincount(group)[:, None]
+    near = {}
+    for a, b in group[edges[held[edges].all(1)]]:
+        if a != b:
+            near.setdefault(a, set()).add(b)
+            near.setdefault(b, set()).add(a)
+    free, under = set(), {}
+    for g in sorted(near, key=lambda g: tuple(middle[g])):
+        best = None
+        around = sorted(near[g])
+        for k, a in enumerate(around):
+            for b in around[k + 1:]:
+                gone = under.get(frozenset((a, g)), []) + under.get(frozenset((g, b)), []) + [g]
+                way, q = middle[b] - middle[a], middle[gone] - middle[a]
+                along = q @ way / max(way @ way, 1e-9)
+                off = np.linalg.norm(q - np.outer(np.clip(along, 0, 1), way), axis=1).max()
+                if off <= bend and 0 < along[-1] < 1 and (best is None or off < best[0]):
+                    best = off, a, b, gone
+        if best is None:
+            continue
+        _, a, b, gone = best
+        for c in around:
+            near[c].remove(g)
+            if c != a:  # the rest of the net closes over the corner that went
+                near[c].add(a), near[a].add(c)
+        under[frozenset((a, b))] = under.get(frozenset((a, b)), []) + gone
+        free.add(g)
+    held &= ~np.isin(group, list(free))
+    pin = np.zeros(t["p"].shape[:2], bool)
+    pin[ids] = held[f]
+    print("shut line corners held", int(held.sum()), "let go", len(free))
+    return dict(t, pin=pin)
 
 
 def make_named(car, look, work):

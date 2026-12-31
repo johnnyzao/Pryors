@@ -47,6 +47,16 @@ const ints=(...v)=>{const b=Buffer.alloc(4*v.length);v.forEach((x,i)=>b.writeInt
 const file=(magic,clips)=>{const head=Buffer.alloc(20);head.write(magic,0,'ascii');head.writeUInt32LE(1,4);head.writeUInt32LE(tracks,8);head.writeUInt32LE(clips.length,12);head.writeFloatLE(60,16);
  return Buffer.concat([head,...names.map(n=>{const b=Buffer.alloc(2+n.length);b.writeUInt16LE(n.length,0);b.write(n,2,'ascii');return b}),...clips])};
 const middle=(get,dur)=>{const c=C.contact(get,'L',dur);return c.a+c.n/2};
+// Jumps (29 December 2026): the face stays ahead and level, and with a long gun the trunk turns 45% less over the hips
+// and, running and sprinting, leans 75% less to the side. The legs are untouched. The arms of a long gun are the still hold of PryorsLeapHold.inl, one per weapon. The
+// standing jump brings the stand they go back to.
+const turned=(r,p,edit)=>{const Q=r.LQ.slice();names.forEach((b,k)=>Q[r.at[b]]=p.q[k]);const S=r.fk({L:Q,pelvis:p.p}),q=p.q.slice();for(const b of edit(S))q[names.indexOf(b)]=r.local(S,b);return{p:p.p,q}};
+const about=(v,deg)=>{const a=deg*Math.PI/360,s=Math.sin(a);return[v[0]*s,v[1]*s,v[2]*s,Math.cos(a)]},SPINE=['spine_01','spine_02','spine_03','spine_04','spine_05'];
+// Side tilt of a bone in degrees, and its level way ahead.
+const tilt=(r,S,b)=>Math.asin(Math.max(-1,Math.min(1,rot(r.basis(S,b),[1,0,0])[2])))*180/Math.PI,level=(r,S,b)=>{const x=rot(r.basis(S,b),[1,0,0]),n=Math.hypot(x[0],x[1]);return[-x[1]/n,x[0]/n,0]};
+const calm=(r,p,fast)=>turned(r,p,S=>{const q=mul(inv(r.basis(S,'pelvis')),r.basis(S,'spine_05')),t=2*Math.atan2(q[2]*Math.sign(q[3]||1),Math.abs(q[3]))*180/Math.PI;for(const b of SPINE)r.turn(S,b,about(unit(rot(r.basis(S,b),[0,0,1])),-t*.45/5));if(fast){const t=tilt(r,S,'spine_05'),a=level(r,S,'spine_05');for(const b of SPINE)r.turn(S,b,about(a,t*.75/5))}return SPINE});
+const ahead=(r,p)=>turned(r,p,S=>{const t=tilt(r,S,'head');r.turn(S,'neck_01',about(level(r,S,'head'),t*.5));r.turn(S,'head',about(level(r,S,'head'),tilt(r,S,'head')-t*.1));const yaw=()=>{const v=rot(r.basis(S,'head'),[0,1,0]);return Math.atan2(v[0],v[1])*180/Math.PI},y=yaw();r.turn(S,'neck_01',about([0,0,1],y*.5));r.turn(S,'head',about([0,0,1],yaw()-y*.1));return['neck_01','head']});
+const ARMS=['l','r'].flatMap(s=>['clavicle_','upperarm_','lowerarm_','hand_'].map(b=>names.indexOf(b+s)));
 const steps=[],leaps=[];
 [['f',''],['m','driver-']].forEach(([body,from],bi)=>{const r=C.rig(body),bones=C.bones(body),own=from&&C.rig(body,true),read=reader(r,bones,own),saved={},mine={},leg=x=>x.LP[x.at.calf_l].reduce((s,v)=>s+v*v,0)**.5+x.LP[x.at.foot_l].reduce((s,v)=>s+v*v,0)**.5,ratio=own?leg(r)/leg(own):1;
  // The strides in the phase of Stride.bin.
@@ -60,7 +70,7 @@ const steps=[],leaps=[];
    const legs=own&&cycle((mine[src]??=J(`steps-${body}-${src}.json`))[`${way},${gait},neu`]).F;if(legs&&legs.length!=n)throw Error('frames');
    let frames=F.map((f,i)=>{if(!lent)return read(f,legs?.[i]);const S=r.clone(empty[1].at(i/n-shift));bones.forEach((b,k)=>{const j=r.at[b];S.P[j]=f.slice(k*7,k*7+3);S.Q[j]=f.slice(k*7+3,k*7+7)});C.wear(r,S,C.joints(r,empty[1].at(i/n-shift)),'upper');C.grenade(r,S);return read(flat(r,S,bones),legs?.[i])});frames=apart(r,frames);
    steps.push(ints(bi,hi,pace,wi),reals(SPEED[pace]*ratio),samples(t=>{const x=fr(t/o.dur+shift)*n,i=Math.floor(x)%n;return between(frames[i],frames[(i+1)%n],x-Math.floor(x))},o.dur))}))});
- ['none','rifle','pistol'].forEach((hands,hi)=>{const all=J(`leap-${body}-${hands}.json`),up=own?J(`driver-leap-${body}-${hands}.json`):null;['idle','walk','run','sprint'].forEach((g,gi)=>{const o=all[g],F=o.pose.map((f,i)=>up?read(up[g].pose[Math.min(i,up[g].pose.length-1)],f):read(f));
+ ['none','rifle','pistol'].forEach((hands,hi)=>{const all=J(`leap-${body}-${hands}.json`),up=own?J(`driver-leap-${body}-${hands}.json`):null;['idle','walk','run','sprint'].forEach((g,gi)=>{const o=all[g],T=o.pose.map((f,i)=>up?read(up[g].pose[Math.min(i,up[g].pose.length-1)],f):read(f)),F=T.map(p=>{if(hands=='rifle'){if(g=='idle'){p={p:p.p,q:p.q.slice()};for(const k of ARMS)p.q[k]=T[T.length-1].q[k]}p=calm(r,p,gi>1)}return ahead(r,p)});
   leaps.push(ints(bi,hi,gi,+o.two),reals(o.air,g=='idle'?o.air+.13:o.t1,...o.phase),samples(t=>F[Math.round(t*60)],(F.length-1)/60))})})});
 // Header and samples were pushed apart.
 const pack=(a,k)=>Array.from({length:a.length/k},(_,i)=>Buffer.concat(a.slice(i*k,i*k+k)));

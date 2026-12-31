@@ -31,6 +31,18 @@ namespace
     {
         return {{(Front+Rear)*.5,0,(Bottom+Top)*.5-73}, {(Front-Rear)*.5,HalfWidth,(Top-Bottom)*.5}};
     }
+    const FPryorsCarShape Karsen[]={
+        Section(-190,190,91.45,16,95), Section(184,234.45,82,17,80), Section(-234.45,-184,83,18,102),
+        Section(-186,85,78,93,120), Section(-155,43,66,117,147)
+    };
+    const FPryorsCarShape Adler[]={
+        Section(-192,192,91.5,16,95), Section(184,235.5,82,17,82), Section(-235.5,-185,83,18,102),
+        Section(-176,90,78,93,119), Section(-135,35,66,117,144)
+    };
+    const FPryorsCarShape Stahl[]={
+        Section(-208,208,97.5,16,95), Section(201,250,89,17,80), Section(-250,-201,89,18,104),
+        Section(-216,90,83,93,121), Section(-204,41,71,118,146)
+    };
     const FPryorsCarShape Auroch[]={
         Section(-216,211,100.8,16,96), Section(205,255.6,92,17,82), Section(-255.6,-211,94,18,106),
         Section(-218,101,86,94,132), Section(-157,47,73,129,161)
@@ -95,6 +107,9 @@ namespace
         {TEXT("rennard"),TEXT("Rennard Blitz"),TEXT("foam"),PryorsDriving::VehicleClass::Supercar,-205.,Rennard},
         {TEXT("proxity"),TEXT("Proxity Hauler"),TEXT("foam"),PryorsDriving::VehicleClass::Van,228.,Proxity},
         {TEXT("ironhorn"),TEXT("Ironhorn Goliath"),TEXT("foam"),PryorsDriving::VehicleClass::OffRoad,255.,Ironhorn},
+        {TEXT("karsen"),TEXT("Karsen Scout"),TEXT("foam"),PryorsDriving::VehicleClass::Compact,234.45,Karsen},
+        {TEXT("adler"),TEXT("Adler Blitz"),TEXT("foam"),PryorsDriving::VehicleClass::SportSedan,235.5,Adler},
+        {TEXT("stahl"),TEXT("Stahl Vektor"),TEXT("foam"),PryorsDriving::VehicleClass::SportSedan,250.,Stahl},
     };
     static_assert(UE_ARRAY_COUNT(Variants)==APryorsCar::LastGarageCar+1);
     static_assert(UE_ARRAY_COUNT(PryorsFleetHeight::Profiles)==UE_ARRAY_COUNT(Variants));
@@ -229,7 +244,10 @@ TConstArrayView<APryorsCar::FSkin> APryorsCar::Skins()
         {TEXT("Slipstream"),TEXT("slipstream"),RennardVariant},
         {TEXT("Cherry Curl"),TEXT("cherrycurl"),SopraVariant},
         {TEXT("Regent"),TEXT("regent"),SternVariant},
-        {TEXT("PRYORS"),TEXT("pryorssturm"),LamboVariant}};
+        {TEXT("PRYORS"),TEXT("pryorssturm"),LamboVariant},
+        {TEXT("Police"),TEXT("policekarsen"),KarsenVariant},
+        {TEXT("Police"),TEXT("policeadler"),AdlerVariant},
+        {TEXT("Police"),TEXT("policestahl"),StahlVariant}};
     return List;
 }
 
@@ -240,7 +258,10 @@ int32 APryorsCar::FitSkin(int32 Index,int32 Variant)
 
 FName APryorsCar::SkinAsset(int32 Index,int32 Variant)
 {
-    const int32 Own=FitSkin(Index,Variant);
+    int32 Own=FitSkin(Index,Variant);
+    // A police car always wears its service livery, whoever puts it in the world.
+    if (!Own && IsGarageCar(Variant) && !IsCivilianCar(Variant))
+        Own=FMath::Max(0,Skins().IndexOfByPredicate([Variant](const FSkin& Entry) { return Entry.Variant==Variant; }));
     return Own ? FName(Skins()[Own].Asset) : FName();
 }
 
@@ -272,6 +293,14 @@ void APryorsCar::PaintPiece(UStaticMeshComponent* Piece,int32 Index)
     Piece->SetMaterial(Slot,Paint ? Paint : Mesh->GetMaterial(Slot));
 }
 
+// Roof light bar of the police cars, a part of its own above the approved body. At is the middle of its underside, from the road.
+static UStaticMesh* PoliceLightBar(int32 Variant,FVector& At)
+{
+    if (!APryorsCar::IsGarageCar(Variant) || APryorsCar::IsCivilianCar(Variant)) return nullptr;
+    At=FVector(-12,0,Variant==APryorsCar::KarsenVariant ? 148.1 : Variant==APryorsCar::AdlerVariant ? 144.3 : 144.8);
+    return LoadObject<UStaticMesh>(nullptr,TEXT("/Game/Pryors/Art/Vehicles/PoliceFleet/SM_PoliceLightBar.SM_PoliceLightBar"));
+}
+
 bool APryorsCar::Display(int32 Variant,USceneComponent& Parent,TArray<TObjectPtr<UStaticMeshComponent>>& Pieces,int32 Skin)
 {
     if (!IsGarageCar(Variant) || !FApp::CanEverRender()) return false;
@@ -293,6 +322,8 @@ bool APryorsCar::Display(int32 Variant,USceneComponent& Parent,TArray<TObjectPtr
     FName Drawing=SkinAsset(Skin,Variant);
     if (!Drawing.IsNone() && !PryorsFleetMeshes::LoadSkin(Entry.Slug,Drawing,Parts)) Drawing=FName();
     for (const auto& Part:Parts) Add(PryorsFleetMeshes::Build(*Part.Geometry,Part.Geometry->Points,Drawing),Part.Offset);
+    FVector Roof(0);
+    if (auto* Bar=PoliceLightBar(Variant,Roof)) Add(Bar,Roof);
     if (!IsFourWheeled(Variant)) return true;
     const FString Lid=FString(Entry.Slug)+TEXT("Bay");
     if (PryorsFleetMeshes::LoadRaised(Variant,*Lid,Entry.Paint,Bay))
@@ -540,6 +571,21 @@ bool APryorsCar::ApplyFleetVariant(int32 Variant)
         Piece->SetRelativeLocation(Origin);
         Piece->RegisterComponent();
         MotorParts.Add(Piece);
+    }
+    FVector Roof(0);
+    auto* Bar=bRender ? PoliceLightBar(Variant,Roof) : nullptr;
+    if (Bar && !LightBar)
+    {
+        LightBar=NewObject<UStaticMeshComponent>(this);
+        LightBar->SetupAttachment(Body);
+        LightBar->SetCollisionEnabled(ECollisionEnabled::NoCollision);
+        LightBar->SetCanEverAffectNavigation(false);
+        LightBar->RegisterComponent();
+    }
+    if (LightBar)
+    {
+        LightBar->SetStaticMesh(Bar);
+        LightBar->SetRelativeLocation(Roof+FVector(0,0,-14));
     }
     // Selection commits FleetVariant only after the new meshes are complete.
     if (FleetVariant==Variant) ApplyCoat();

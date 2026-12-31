@@ -23,10 +23,11 @@ struct FPryorsMotorGears
         // pulling through city speeds instead of compressing every gear into them.
         case 7: return {4,.26f,{.40f,.66f,.86f,1.f}};  // Lambo 60 / 99 / 129 km/h
         case 10: return {3,.29f,{.43f,.74f,1.f}};      // Auroch
-        case 11: case 14: return {3,.39f,{.44f,.76f,1.f}}; // Tartan, Kouki
-        case 12: return {3,.33f,{.42f,.73f,1.f}};      // Stern
+        case 19: case 11: case 14: return {3,.39f,{.44f,.76f,1.f}}; // Tartan, Kouki
+        case 20: case 12: return {3,.33f,{.42f,.73f,1.f}};      // Stern
         case 17: return {4,.44f,{.32f,.58f,.81f,1.f}}; // Proxity
         case 18: return {3,.38f,{.40f,.72f,1.f}};      // Ironhorn
+        case 21: return {4,.30f,{.38f,.64f,.85f,1.f}}; // Stahl
         default:return {4,.30f,{.38f,.64f,.85f,1.f}};
         }
     }

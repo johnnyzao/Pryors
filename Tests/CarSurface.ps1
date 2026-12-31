@@ -6,7 +6,7 @@ param([Parameter(Mandatory)][string]$Car,[int]$Coat=0,[int]$Skin=0,[switch]$Worn
     [ValidateSet('TestZone','PortoGaia','Marina')][string]$Map='TestZone')
 $ErrorActionPreference='Stop'
 $root=Split-Path $PSScriptRoot
-$ids=@{lambo=7;auroch=10;tartan=11;stern=12;nightline=13;kouki=14;sopra=15;rennard=16;proxity=17;ironhorn=18}
+$ids=@{lambo=7;auroch=10;tartan=11;stern=12;nightline=13;kouki=14;sopra=15;rennard=16;proxity=17;ironhorn=18;karsen=19;adler=20;stahl=21}
 if (!$ids.ContainsKey($Car)) { throw "Unknown car $Car" }
 function Invoke-Car([string]$Name,[string]$Extra,[int]$Fps) {
     $out=New-Item -ItemType Directory -Force "$root\output\car-$Name"; $log="$($out.FullName)\game.log"

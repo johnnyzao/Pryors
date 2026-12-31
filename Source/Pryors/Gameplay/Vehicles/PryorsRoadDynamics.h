@@ -45,9 +45,12 @@ namespace PryorsRoad
             Car(1.52f,0,.97f,1.03f,1.02f, .55f,-.10f,2,1.38f,5.25f, 2.31f,2.38f,.065f), // Sopra
             Car(1.54f,.36f,.99f,1.03f,1.02f, .43f,-.25f,2.03f,1.14f,4.65f, 2.52f,2.63f,.075f), // Rennard
             Car(1.60f,1,.82f,.90f,.94f, .40f,.10f,2.01f,1.85f,5.57f, 1.84f,1.93f,.050f), // Proxity
-            Car(1.74f,.35f,.82f,.84f,1.06f, .56f,-.10f,2.03f,1.96f,5.89f, 2.14f,2.23f,.055f) // Ironhorn
+            Car(1.74f,.35f,.82f,.84f,1.06f, .56f,-.10f,2.03f,1.96f,5.89f, 2.14f,2.23f,.055f), // Ironhorn
+            Car(1.54f,.65f,.92f,1.05f,1, .60f,-.20f,1.829f,1.47f,4.689f, 2.22f,2.33f,.060f), // Karsen
+            Car(1.56f,0,.94f,.95f,1.02f, .52f,-.12f,1.83f,1.44f,4.71f, 2.35f,2.48f,.065f), // Adler
+            Car(1.65f,.40f,.98f,1.03f,1.02f, .55f,-.15f,1.95f,1.46f,5.f, 2.45f,2.55f,.070f) // Stahl
         };
-        return fleet[id>=7 && id<=18 ? id-7 : 0];
+        return fleet[id>=7 && id<7+int(sizeof(fleet)/sizeof(fleet[0])) ? id-7 : 0];
     }
 
     inline float LockLimit(float u,float ratio,Profile car)

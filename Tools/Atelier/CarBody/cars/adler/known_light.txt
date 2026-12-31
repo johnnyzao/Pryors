@@ -1,0 +1,50 @@
+# Places the look for holes may skip on the light Blitz. Each one was seen enlarged on 30 December 2026. kind x y z radius reason
+hole -95 -51 25 6 dark lining inside the rear wheel arch, dark on dark
+hole -95 -47 38 6 the same arch
+hole -166 -55 29 6 the same arch, behind the tyre
+hole -166 -53 37 6 the same arch, behind the tyre
+hole -107 -50 66 6 the same arch, above the tyre
+hole -200 -79 88 4 dark lip of the tail lamp in profile
+hole -211 -74 84 5 dark pocket of the tail lamp in profile
+hole -214 -70 86 6 dark pocket of the tail lamp in profile
+hole -216 -65 89 4 the same pocket, beside the joint of the boot lid
+hole -208 -74 90 4 dark pocket of the tail lamp in profile
+hole -211 -71 92 4 dark pocket of the tail lamp in profile
+hole -198 -52 91 4 dark lip along the top of the tail lamp
+hole -181 -52 91 5 dark lip along the top of the tail lamp
+hole 231 -18 71 4 upper edge of the dark grille from above
+hole 208 -72 73 4 dark lip of the headlamp in profile
+hole 38 -59 126 3 inner corner of the windscreen frame, grazed from behind
+hole -235 -20 40 5 dark edge of the bumper strip in profile
+hole 209 -78 63 3 dark lip of the headlamp in profile
+speck 43 -99 103 3 edge of the mirror glass in its dark frame
+hole -207 -82 37 4 lower end of the dark slit in the bumper
+speck -203 -80 79 4 dark lip under the tail lamp
+speck 46 -86 107 4 mirror glass in its painted shell
+speck 222 -47 72 4 dark joint between bonnet, grille and headlamp
+speck -210 -74 84 4 dark groove between two bands of the tail lamp
+speck -226 -26 72 4 dark frame of the number plate from above
+speck -193 -78 92 4 dark lip along the top of the tail lamp
+speck -206 -76 87 4 white strip of the tail lamp from above
+speck -221 -60 80 4 dark lip under the tail lamp
+speck -225 -35 82 5 dark inner end of the tail lamp
+# The light car against the full one
+through 211 71 69 30 headlamp drawn again, with real depth behind a clear cover
+through 211 -71 69 30 headlamp drawn again, with real depth behind a clear cover
+through -212 72 88 16 tail lamp drawn again, bands in a pocket of 1.5 cm
+through -212 -72 88 16 tail lamp drawn again, bands in a pocket of 1.5 cm
+through -222 48 87 10 tail lamp drawn again, bands in a pocket of 1.5 cm
+through -222 -48 87 10 tail lamp drawn again, bands in a pocket of 1.5 cm
+through 90 0 100 14 edge of the cowl lining, moved back 6 mm
+through 88 45 100 12 edge of the cowl lining, moved back 6 mm
+through 88 -45 100 12 edge of the cowl lining, moved back 6 mm
+through 53 40 79 9 warning lights on the dashboard, a few millimetres simpler
+through -121 43 99 4 side of the rear seat, simplified
+through -124 32 120 4 top of the rear headrest, simplified
+through -124 -41 120 4 top of the rear headrest, simplified
+through -179 55 109 6 lining at the lower corner of the rear window, moved back 6 mm
+through -179 -55 109 6 lining at the lower corner of the rear window, moved back 6 mm
+through -29 71 108 4 lining of the middle pillar, moved back 6 mm
+through -29 -71 108 4 lining of the middle pillar, moved back 6 mm
+through 80 65 101 4 lining of the windscreen pillar, moved back 6 mm
+through 80 -65 101 4 lining of the windscreen pillar, moved back 6 mm

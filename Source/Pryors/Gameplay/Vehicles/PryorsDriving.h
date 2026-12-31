@@ -350,7 +350,10 @@ namespace PryorsDriving
             {125,8.9f,.212f,7.8f,.10f}, // Sopra: rear drive, the pace of the Nightline with a softer launch.
             {140,10.7f,.24f,8.9f,.04f}, // Rennard: all-wheel drive with the engine behind, just under the Sturm.
             {75,4.45f,.129f,4.45f,.14f}, // Proxity
-            {90,5.95f,.188f,5.95f,.235f} // Ironhorn
+            {90,5.95f,.188f,5.95f,.235f}, // Ironhorn
+            {105,7.6f,.215f,6.9f,.05f}, // Karsen
+            {120,8.35f,.205f,7.2f,.10f}, // Adler
+            {135,9.8f,.220f,8.3f,.06f} // Stahl
         };
         if (variant==11)
         {
@@ -392,7 +395,24 @@ namespace PryorsDriving
             car.Wheelbase=379.1f;
             car.Mass=2.1f;
         }
-        if (variant==7 || (variant>=10 && variant<=18))
+        if (variant==19)
+        {
+            car.Wheelbase=268.6f;
+            car.Mass=.98f;
+            car.YawInertia=1.25f;
+        }
+        if (variant==20)
+        {
+            car.Wheelbase=285.f;
+            car.Mass=1.16f;
+        }
+        if (variant==21)
+        {
+            car.Wheelbase=293.f;
+            car.Mass=1.4f;
+            car.FrontDrive=.40f;
+        }
+        if (variant==7 || (variant>=10 && variant<7+int(sizeof(road)/sizeof(road[0]))))
         {
             const auto spec=road[variant-7];
             if (!car.GearSpeed) car.GearSpeed=car.ForwardSpeed;

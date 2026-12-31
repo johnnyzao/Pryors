@@ -101,7 +101,7 @@ def build(data, zone, part, pivots, rules, out, slot=None):
         u, v = (q[f] for q in flat[k])
         box[k] = (u.min(), v.min(), u.max() - u.min() + GAP, v.max() - v.min() + GAP)
     # lugar de cada bocado, em cm: linhas de alto a baixo
-    rows = [["esquerda"], ["direita"], ["tejadilho", "capo"], ["tras", "frente", "roda"]]
+    rows = [["esquerda"], ["direita"], ["tejadilho", "capo"], [k for k in ("tras", "frente", "roda") if k in box]]  # wheels that keep their own look are not drawn
     place, at, wide = {}, 0, 0
     for row in rows:
         left = 0
@@ -169,7 +169,7 @@ def build(data, zone, part, pivots, rules, out, slot=None):
         U[f], V[f], which[f] = where[k][0][f], where[k][1][f], i
     (out / "fontes").mkdir(exist_ok=True)
     (out / "fontes/medidas.json").write_text(json.dumps(MEDIDAS | dict(quadros=QUADROS), indent=1), "utf8")
-    np.savez(out / "fontes/camada.npz", own=s.own, near=np.stack(s.nearest).astype("i2"), p=P.astype("f2"), n=N.astype("f2"), u=U, v=V, quadro=which, asa=(at_label == "asa") & s.own, espelho=np.char.startswith(at_label, "espelho") & s.own)
+    np.savez(out / "fontes/camada.npz", own=s.own, near=np.stack(s.nearest).astype("i2"), p=P.astype("f4"), n=N.astype("f2"), u=U, v=V, quadro=which, asa=(at_label == "asa") & s.own, espelho=np.char.startswith(at_label, "espelho") & s.own)
     np.savez_compressed(out / "fontes/folha.npz", p=p.astype("f4"), n=m.astype("f4"), uv0=data[..., 6:8].astype("f4"), zone=zone, part=part, label=label, uv=uv.astype("f4"))  # para Tools/Atelier/CarBody/skin.py
     print("folha ocupada", round(100 * s.own.mean()), "%")
     return uv
