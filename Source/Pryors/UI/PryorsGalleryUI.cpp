@@ -44,7 +44,7 @@ namespace GalleryUI
     FBox2f GarageTile(int32 Row)
     {
         constexpr int32 Rows=9;
-        const bool Pair=APryorsCar::GarageCount>Rows;
+        const bool Pair=APryorsCar::CivilianCount>Rows;
         const FVector2f At(PryorsMenu::Left+(Row/Rows)*192,192+(Row%Rows)*32);
         return FBox2f(At,At+FVector2f(Pair ? 186 : 378,29));
     }
@@ -241,7 +241,7 @@ int32 UPryorsGalleryUI::PaintMenu(const APryorsGallery& Player,const FGeometry& 
         {
             Pen.Heading(TEXT("Garage"),T*.12f,1,108);
             Text(X,161,13,TEXT("CHANGE VEHICLE"),Lime,FName("Bold"));
-            for (int32 GarageRow=0;GarageRow<APryorsCar::GarageCount;++GarageRow)
+            for (int32 GarageRow=0;GarageRow<APryorsCar::CivilianCount;++GarageRow)
             {
                 const int32 Variant=APryorsCar::GarageCars[GarageRow];
                 const FBox2f Tile=GalleryUI::GarageTile(GarageRow);
@@ -642,7 +642,7 @@ FReply UPryorsGalleryUI::NativeOnMouseButtonDown(const FGeometry& G,const FPoint
     {
         if (P->bGarageMenu)
         {
-            for (int32 GarageRow=0;GarageRow<APryorsCar::GarageCount;++GarageRow)
+            for (int32 GarageRow=0;GarageRow<APryorsCar::CivilianCount;++GarageRow)
             {
                 const int32 Variant=APryorsCar::GarageCars[GarageRow];
                 const FBox2f Tile=GalleryUI::GarageTile(GarageRow);

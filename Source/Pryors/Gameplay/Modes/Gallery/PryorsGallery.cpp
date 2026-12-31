@@ -126,6 +126,7 @@ void APryorsGallery::BeginPlay()
             OK=OK && Check(First) && !bGarageMenu;
             for (int32 Variant:APryorsCar::GarageCars)
             {
+                if (!APryorsCar::IsCivilianCar(Variant)) continue;
                 if (!OK || Variant==First) continue;
                 Action(Enter);
                 Action(Down);
@@ -135,7 +136,7 @@ void APryorsGallery::BeginPlay()
             if (GarageTest!=GarageCarIndex)
             {
                 Action(Enter);
-                for (int32 Step=GarageCarIndex;Step>GarageTest;--Step) if (APryorsCar::IsGarageCar(Step)) Action(EKeys::Up);
+                for (int32 Step=GarageCarIndex;Step>GarageTest;--Step) if (APryorsCar::IsCivilianCar(Step)) Action(EKeys::Up);
                 Action(Enter);
                 OK=OK && Check(GarageTest);
             }
@@ -324,8 +325,8 @@ void APryorsGallery::SwitchView(EGalleryView Next)
             FCString::Strifind(FCommandLine::Get(),TEXT("-PryorsBasementProbe=")) ||
             FCString::Strifind(FCommandLine::Get(),TEXT("-PryorsCrosshairProbe="));
         bMenuBootDone=bAutoSkip;
-        // A profile's first entry passes through the custody room before the opening.
-        if (!bMenuBootDone && !Intro && !Booking && FPryorsBooking::Wanted()) Booking=MakeShared<FPryorsBooking>(this);
+        // A new profile chooses a name before the painted wall.
+        if (!bMenuBootDone && !Intro && !Booking && FPryorsBooking::Wanted()) Booking=MakeShared<FPryorsBooking>();
         if (!Booking) StartOpening();
         if (!bBase)
         {
@@ -382,7 +383,7 @@ void APryorsGallery::StartOpening()
         Intro=GetWorld()->SpawnActor<APryorsIntro>(FVector(-40000,0,12000),FRotator::ZeroRotator);
         Intro->Frame(Lens->GetCameraComponent(),FVector2D(1280,720));
         Intro->Beat=[this]{ return Music ? Music->ToSixteenth() : -1.f; };
-        // After the custody room the character is already dressed.
+        // The basement can already be loading while the player types.
         if (Basement) Intro->Await(Basement,true);
     }
     if (!MenuAmbience && PryorsSfx::CanPlay(GetWorld())) PryorsSfx::ApplyStoredMaster(GetWorld());
@@ -610,12 +611,12 @@ void APryorsGallery::UpdateCamera(float Dt)
             Booking.Reset();
             StartOpening();
 #if !UE_BUILD_SHIPPING
-            // The probe also shows the hand-over to the coin of the menu opening, then closes the game.
+            // Capture the handover to the painted wall.
             FString Folder;
             if (FParse::Value(FCommandLine::Get(),TEXT("PryorsBookingProbe="),Folder))
             {
                 FTimerHandle Shot,Quit;
-                GetWorldTimerManager().SetTimer(Shot,FTimerDelegate::CreateLambda([Folder]{ FScreenshotRequest::RequestScreenshot(FPaths::Combine(Folder,TEXT("drum.png")),true,false); }),1.5f,false);
+                GetWorldTimerManager().SetTimer(Shot,FTimerDelegate::CreateLambda([Folder]{ FScreenshotRequest::RequestScreenshot(FPaths::Combine(Folder,TEXT("wall.png")),true,false); }),1.5f,false);
                 GetWorldTimerManager().SetTimer(Quit,FTimerDelegate::CreateLambda([]{ FPlatformMisc::RequestExit(false); }),3.f,false);
             }
 #endif

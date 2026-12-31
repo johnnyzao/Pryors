@@ -2,6 +2,270 @@
   "version": "0.0.1",
   "configurations": [
     {
+      "name": "vidros-arma-01",
+      "runtimeExecutable": "python",
+      "runtimeArgs": ["-m", "http.server", "8974", "--bind", "127.0.0.1", "--directory", "output/glass-weapon"],
+      "port": 8974
+    },
+    {
+      "name": "admin-ink-01",
+      "runtimeExecutable": "python",
+      "runtimeArgs": ["-m", "http.server", "8967", "--bind", "127.0.0.1", "--directory", "output/admin-ink"],
+      "port": 8967
+    },
+    {
+      "name": "armas-fora-do-corpo-01",
+      "runtimeExecutable": "python",
+      "runtimeArgs": ["-m", "http.server", "8963", "--bind", "127.0.0.1", "--directory", "output/sem-colisao"],
+      "port": 8963
+    },
+    {
+      "name": "maos-armas-01",
+      "runtimeExecutable": "python",
+      "runtimeArgs": ["-m", "http.server", "8939", "--bind", "127.0.0.1", "--directory", "output/grip-review"],
+      "port": 8939
+    },
+    {
+      "name": "sacar-guardar-01",
+      "runtimeExecutable": "python",
+      "runtimeArgs": ["-m", "http.server", "8937", "--bind", "127.0.0.1", "--directory", "output/draw-compare"],
+      "port": 8937
+    },
+    {
+      "name": "corrida-larga-01",
+      "runtimeExecutable": "python",
+      "runtimeArgs": ["-m", "http.server", "8976", "--bind", "127.0.0.1", "--directory", "output/run-stride"],
+      "port": 8976
+    },
+    {
+      "name": "passos-saltos-01",
+      "runtimeExecutable": "python",
+      "runtimeArgs": ["-m", "http.server", "8931", "--bind", "127.0.0.1", "--directory", "output/step-compare"],
+      "port": 8931
+    },
+    {
+      "name": "pipas-interacoes-01",
+      "runtimeExecutable": "python",
+      "runtimeArgs": ["-m", "http.server", "8903", "--bind", "127.0.0.1", "--directory", ".runtime/previews/pryors-pipas-interacoes-01"],
+      "port": 8903
+    },
+    {
+      "name": "pipas-fundo-01",
+      "runtimeExecutable": "python",
+      "runtimeArgs": ["-m", "http.server", "8902", "--bind", "127.0.0.1", "--directory", ".runtime/previews/pryors-pipas-fundo-01"],
+      "port": 8902
+    },
+    {
+      "name": "pryors-avisos-01",
+      "runtimeExecutable": "python",
+      "runtimeArgs": ["-m", "http.server", "8895", "--bind", "127.0.0.1", "--directory", ".runtime/previews/pryors-avisos-01"],
+      "port": 8895
+    },
+    {
+      "name": "pryors-entrada-01",
+      "runtimeExecutable": "python",
+      "runtimeArgs": ["-m", "http.server", "8883", "--bind", "127.0.0.1", "--directory", ".runtime/previews/pryors-entrada-01"],
+      "port": 8883
+    },
+    {
+      "name": "imagens-01",
+      "runtimeExecutable": "python",
+      "runtimeArgs": ["-m", "http.server", "8881", "--bind", "127.0.0.1", "--directory", ".runtime/previews/pryors-imagens-01"],
+      "port": 8881
+    },
+    {
+      "name": "cave-luzes",
+      "runtimeExecutable": "python",
+      "runtimeArgs": ["-m", "http.server", "8876", "--bind", "127.0.0.1", "--directory", ".runtime/previews/pryors-cave-luzes-01"],
+      "port": 8876
+    },
+    {
+      "name": "cave-sala",
+      "runtimeExecutable": "python",
+      "runtimeArgs": ["-m", "http.server", "8874", "--bind", "127.0.0.1", "--directory", ".runtime/previews/pryors-cave-sala-03"],
+      "port": 8874
+    },
+    {
+      "name": "bairro-campo",
+      "runtimeExecutable": "python",
+      "runtimeArgs": ["-m", "http.server", "8856", "--bind", "127.0.0.1", "--directory", "output/bairro"],
+      "port": 8856
+    },
+    {
+      "name": "bairro-som",
+      "runtimeExecutable": "python",
+      "runtimeArgs": ["-m", "http.server", "8859", "--bind", "127.0.0.1", "--directory", "output/bairro/som"],
+      "port": 8859
+    },
+    {
+      "name": "bairro-vegetacao",
+      "runtimeExecutable": "python",
+      "runtimeArgs": ["-m", "http.server", "8842", "--bind", "127.0.0.1", "--directory", "output/bairro/vegetacao"],
+      "port": 8842
+    },
+    {
+      "name": "bairro-piso",
+      "runtimeExecutable": "python",
+      "runtimeArgs": ["-m", "http.server", "8837", "--bind", "127.0.0.1", "--directory", "output/bairro/piso"],
+      "port": 8837
+    },
+    {
+      "name": "lobby-01",
+      "runtimeExecutable": "python",
+      "runtimeArgs": ["-m", "http.server", "8871", "--bind", "127.0.0.1", "--directory", ".runtime/previews/pryors-lobby-01"],
+      "port": 8871
+    },
+    {
+      "name": "servidor-01",
+      "runtimeExecutable": "python",
+      "runtimeArgs": ["-m", "http.server", "8869", "--bind", "127.0.0.1", "--directory", ".runtime/previews/pryors-servidor-01"],
+      "port": 8869
+    },
+    {
+      "name": "body-hit-preview",
+      "runtimeExecutable": "python",
+      "runtimeArgs": ["-m", "http.server", "8866", "--bind", "127.0.0.1", "--directory", "output/body-hit-preview"],
+      "port": 8866
+    },
+    {
+      "name": "ksum-01",
+      "runtimeExecutable": "python",
+      "runtimeArgs": ["-m", "http.server", "8868", "--bind", "127.0.0.1", "--directory", ".runtime/previews/pryors-ksum-01"],
+      "port": 8868
+    },
+    {
+      "name": "marca-nome-01",
+      "runtimeExecutable": "python",
+      "runtimeArgs": ["-m", "http.server", "8865", "--bind", "127.0.0.1", "--directory", ".runtime/previews/pryors-marca-nome-01"],
+      "port": 8865
+    },
+    {
+      "name": "cadastro-mochila-01",
+      "runtimeExecutable": "python",
+      "runtimeArgs": ["-m", "http.server", "8864", "--bind", "127.0.0.1", "--directory", ".runtime/previews/pryors-cadastro-mochila-01"],
+      "port": 8864
+    },
+    {
+      "name": "armario-som-01",
+      "runtimeExecutable": "python",
+      "runtimeArgs": ["-m", "http.server", "8863", "--bind", "127.0.0.1", "--directory", ".runtime/previews/pryors-armario-som-01"],
+      "port": 8863
+    },
+    {
+      "name": "armario-01",
+      "runtimeExecutable": "python",
+      "runtimeArgs": ["-m", "http.server", "8862", "--bind", "127.0.0.1", "--directory", ".runtime/previews/pryors-armario-01"],
+      "port": 8862
+    },
+    {
+      "name": "wipe-01",
+      "runtimeExecutable": "python",
+      "runtimeArgs": ["-m", "http.server", "8861", "--bind", "127.0.0.1", "--directory", ".runtime/previews/pryors-wipe-01"],
+      "port": 8861
+    },
+    {
+      "name": "bairro-muros",
+      "runtimeExecutable": "python",
+      "runtimeArgs": ["-m", "http.server", "8836", "--bind", "127.0.0.1", "--directory", "output/bairro"],
+      "port": 8836
+    },
+    {
+      "name": "bairro-street",
+      "runtimeExecutable": "python",
+      "runtimeArgs": ["-m", "http.server", "8831", "--bind", "127.0.0.1", "--directory", "output/bairro/street"],
+      "port": 8831
+    },
+    {
+      "name": "bairro-houses",
+      "runtimeExecutable": "python",
+      "runtimeArgs": ["-m", "http.server", "8832", "--bind", "127.0.0.1", "--directory", "output/bairro/houses"],
+      "port": 8832
+    },
+    {
+      "name": "bairro-security",
+      "runtimeExecutable": "python",
+      "runtimeArgs": ["-m", "http.server", "8833", "--bind", "127.0.0.1", "--directory", "output/bairro/security"],
+      "port": 8833
+    },
+    {
+      "name": "bairro-economy",
+      "runtimeExecutable": "python",
+      "runtimeArgs": ["-m", "http.server", "8834", "--bind", "127.0.0.1", "--directory", "output/bairro/economy"],
+      "port": 8834
+    },
+    {
+      "name": "knock-mark",
+      "runtimeExecutable": "python",
+      "runtimeArgs": ["-m", "http.server", "8821", "--bind", "127.0.0.1", "--directory", "output/knock-mark"],
+      "port": 8821
+    },
+    {
+      "name": "preview-knocked",
+      "runtimeExecutable": "python",
+      "runtimeArgs": ["-m", "http.server", "8816", "--bind", "127.0.0.1", "--directory", "output/preview-knocked-01"],
+      "port": 8816
+    },
+    {
+      "name": "loot-reveal",
+      "runtimeExecutable": "python",
+      "runtimeArgs": ["-m", "http.server", "8815", "--bind", "127.0.0.1", "--directory", "output/loot-reveal/preview"],
+      "port": 8815
+    },
+    {
+      "name": "preview-glass",
+      "runtimeExecutable": "python",
+      "runtimeArgs": ["-m", "http.server", "8814", "--bind", "127.0.0.1", "--directory", "output/preview_base"],
+      "port": 8814
+    },
+    {
+      "name": "preview-unlock",
+      "runtimeExecutable": "python",
+      "runtimeArgs": ["-m", "http.server", "8813", "--bind", "127.0.0.1", "--directory", "output/preview_base"],
+      "port": 8813
+    },
+    {
+      "name": "preview-base",
+      "runtimeExecutable": "python",
+      "runtimeArgs": ["-m", "http.server", "8797", "--bind", "127.0.0.1", "--directory", "output/preview_base"],
+      "port": 8797
+    },
+    {
+      "name": "guild-01",
+      "runtimeExecutable": "python",
+      "runtimeArgs": ["-m", "http.server", "8788", "--bind", "127.0.0.1", "--directory", ".runtime/previews/pryors-guild-01"],
+      "port": 8788
+    },
+    {
+      "name": "granada-gesto-01",
+      "runtimeExecutable": "python",
+      "runtimeArgs": ["-m", "http.server", "8763", "--bind", "127.0.0.1", "--directory", ".runtime/previews/pryors-granada-gesto-01"],
+      "port": 8763
+    },
+    {
+      "name": "prop-textures",
+      "runtimeExecutable": "python",
+      "runtimeArgs": ["-m", "http.server", "8790", "--bind", "127.0.0.1", "--directory", "output/prop-textures"],
+      "port": 8790
+    },
+    {
+      "name": "steel-props",
+      "runtimeExecutable": "python",
+      "runtimeArgs": ["-m", "http.server", "8792", "--bind", "127.0.0.1", "--directory", "output/steel-props"],
+      "port": 8792
+    },
+    {
+      "name": "testzone-town-2",
+      "runtimeExecutable": "python",
+      "runtimeArgs": ["-m", "http.server", "8901", "--bind", "127.0.0.1", "--directory", "output/testzone-town-2"],
+      "port": 8901
+    },
+    {
+      "name": "testzone-town",
+      "runtimeExecutable": "python",
+      "runtimeArgs": ["-m", "http.server", "8791", "--bind", "127.0.0.1", "--directory", "output/testzone-town"],
+      "port": 8791
+    },
+    {
       "name": "inventario-01",
       "runtimeExecutable": "python",
       "runtimeArgs": ["-m", "http.server", "8731", "--bind", "127.0.0.1", "--directory", ".runtime/previews/pryors-inventario-01"],
@@ -24,6 +288,328 @@
       "runtimeExecutable": "python",
       "runtimeArgs": ["-m", "http.server", "8733", "--bind", "127.0.0.1", "--directory", ".runtime/previews/pryors-tripo-femea-01"],
       "port": 8733
+    },
+    {
+      "name": "menu-01",
+      "runtimeExecutable": "python",
+      "runtimeArgs": ["-m", "http.server", "8735", "--bind", "127.0.0.1", "--directory", ".runtime/previews/pryors-menu-01"],
+      "port": 8735
+    },
+    {
+      "name": "menu-02",
+      "runtimeExecutable": "python",
+      "runtimeArgs": ["-m", "http.server", "8737", "--bind", "127.0.0.1", "--directory", ".runtime/previews/pryors-menu-02"],
+      "port": 8737
+    },
+    {
+      "name": "tags-01",
+      "runtimeExecutable": "python",
+      "runtimeArgs": ["-m", "http.server", "8736", "--bind", "127.0.0.1", "--directory", ".runtime/previews/pryors-tags-01"],
+      "port": 8736
+    },
+    {
+      "name": "kill-break-01",
+      "runtimeExecutable": "python",
+      "runtimeArgs": ["-m", "http.server", "8738", "--bind", "127.0.0.1", "--directory", "output/hud-kill-break/preview"],
+      "port": 8738
+    },
+    {
+      "name": "gaveteiro-01",
+      "runtimeExecutable": "python",
+      "runtimeArgs": ["-m", "http.server", "8741", "--bind", "127.0.0.1", "--directory", "output/mundo-leve/gaveteiro/preview"],
+      "port": 8741
+    },
+    {
+      "name": "gaveta-som-01",
+      "runtimeExecutable": "python",
+      "runtimeArgs": ["-m", "http.server", "8742", "--bind", "127.0.0.1", "--directory", "output/gaveta-som"],
+      "port": 8742
+    },
+    {
+      "name": "loot-01",
+      "runtimeExecutable": "python",
+      "runtimeArgs": ["-m", "http.server", "8743", "--bind", "127.0.0.1", "--directory", ".runtime/previews"],
+      "port": 8743
+    },
+    {
+      "name": "engine-choices",
+      "runtimeExecutable": "python",
+      "runtimeArgs": ["-m", "http.server", "8771", "--bind", "127.0.0.1", "--directory", "output/engine-choices"],
+      "port": 8771
+    },
+    {
+      "name": "mapa-01",
+      "runtimeExecutable": "python",
+      "runtimeArgs": ["-m", "http.server", "8744", "--bind", "127.0.0.1", "--directory", ".runtime/previews/pryors-mapa-01"],
+      "port": 8744
+    },
+    {
+      "name": "wardrobe-01",
+      "runtimeExecutable": "python",
+      "runtimeArgs": ["-m", "http.server", "8745", "--bind", "127.0.0.1", "--directory", ".runtime/previews/pryors-wardrobe-01"],
+      "port": 8745
+    },
+    {
+      "name": "wardrobe-02",
+      "runtimeExecutable": "python",
+      "runtimeArgs": ["-m", "http.server", "8752", "--bind", "127.0.0.1", "--directory", ".runtime/previews/pryors-wardrobe-02"],
+      "port": 8752
+    },
+    {
+      "name": "loja-01",
+      "runtimeExecutable": "python",
+      "runtimeArgs": ["-m", "http.server", "8797", "--bind", "127.0.0.1", "--directory", ".runtime/previews/pryors-loja-01"],
+      "port": 8797
+    },
+    {
+      "name": "cave-01",
+      "runtimeExecutable": "python",
+      "runtimeArgs": ["-m", "http.server", "8751", "--bind", "127.0.0.1", "--directory", ".runtime/previews"],
+      "port": 8751
+    },
+    {
+      "name": "telefone-01",
+      "runtimeExecutable": "python",
+      "runtimeArgs": ["-m", "http.server", "8746", "--bind", "127.0.0.1", "--directory", ".runtime/previews/pryors-telefone-01"],
+      "port": 8746
+    },
+    {
+      "name": "jornal-01",
+      "runtimeExecutable": "python",
+      "runtimeArgs": ["-m", "http.server", "8747", "--bind", "127.0.0.1", "--directory", ".runtime/previews/pryors-jornal-01"],
+      "port": 8747
+    },
+    {
+      "name": "cadastro-01",
+      "runtimeExecutable": "python",
+      "runtimeArgs": ["-m", "http.server", "8748", "--bind", "127.0.0.1", "--directory", ".runtime/previews/pryors-cadastro-01"],
+      "port": 8748
+    },
+    {
+      "name": "prateleira-01",
+      "runtimeExecutable": "python",
+      "runtimeArgs": ["-m", "http.server", "8749", "--bind", "127.0.0.1", "--directory", ".runtime/previews/pryors-prateleira-01"],
+      "port": 8749
+    },
+    {
+      "name": "moveis-01",
+      "runtimeExecutable": "python",
+      "runtimeArgs": ["-m", "http.server", "8781", "--bind", "127.0.0.1", "--directory", ".runtime/previews/pryors-moveis-01"],
+      "port": 8781
+    },
+    {
+      "name": "lojas-01",
+      "runtimeExecutable": "python",
+      "runtimeArgs": ["-m", "http.server", "8782", "--bind", "127.0.0.1", "--directory", ".runtime/previews/pryors-shop-furniture-01"],
+      "port": 8782
+    },
+    {
+      "name": "street-furniture-01",
+      "runtimeExecutable": "python",
+      "runtimeArgs": ["-m", "http.server", "8783", "--bind", "127.0.0.1", "--directory", ".runtime/previews/pryors-street-furniture-01"],
+      "port": 8783
+    },
+    {
+      "name": "range-props-01",
+      "runtimeExecutable": "python",
+      "runtimeArgs": ["-m", "http.server", "8784", "--bind", "127.0.0.1", "--directory", ".runtime/previews/pryors-range-props-01"],
+      "port": 8784
+    },
+    {
+      "name": "passos-01",
+      "runtimeExecutable": "python",
+      "runtimeArgs": ["-m", "http.server", "8785", "--bind", "127.0.0.1", "--directory", ".runtime/previews/pryors-passos-01"],
+      "port": 8785
+    },
+    {
+      "name": "entrada-03",
+      "runtimeExecutable": "python",
+      "runtimeArgs": ["-m", "http.server", "8793", "--bind", "127.0.0.1", "--directory", ".runtime/previews/pryors-entrada-03"],
+      "port": 8793
+    },
+    {
+      "name": "settings-01",
+      "runtimeExecutable": "python",
+      "runtimeArgs": ["-m", "http.server", "8794", "--bind", "127.0.0.1", "--directory", ".runtime/previews"],
+      "port": 8794
+    },
+    {
+      "name": "trilha-01",
+      "runtimeExecutable": "python",
+      "runtimeArgs": ["-m", "http.server", "8785", "--bind", "127.0.0.1", "--directory", ".runtime/previews/pryors-trilha-01"],
+      "port": 8785
+    },
+    {
+      "name": "entrada-04",
+      "runtimeExecutable": "python",
+      "runtimeArgs": ["-m", "http.server", "8796", "--bind", "127.0.0.1", "--directory", ".runtime/previews/pryors-entrada-04"],
+      "port": 8796
+    },
+    {
+      "name": "cave-andar-01",
+      "runtimeExecutable": "python",
+      "runtimeArgs": ["-m", "http.server", "8872", "--bind", "127.0.0.1", "--directory", ".runtime/previews/pryors-cave-andar-01"],
+      "port": 8872
+    },
+    {
+      "name": "lobby-02",
+      "runtimeExecutable": "python",
+      "runtimeArgs": ["-m", "http.server", "8873", "--bind", "127.0.0.1", "--directory", ".runtime/previews/pryors-lobby-02"],
+      "port": 8873
+    },
+    {
+      "name": "menu-03",
+      "runtimeExecutable": "python",
+      "runtimeArgs": ["-m", "http.server", "8875", "--bind", "127.0.0.1", "--directory", ".runtime/previews"],
+      "port": 8875
+    },
+    {
+      "name": "car-skins",
+      "runtimeExecutable": "python",
+      "runtimeArgs": ["-m", "http.server", "8898", "--bind", "127.0.0.1", "--directory", "output/car-skins-study"],
+      "port": 8898
+    },
+    {
+      "name": "car-skins-lambo",
+      "runtimeExecutable": "python",
+      "runtimeArgs": ["-m", "http.server", "8899", "--bind", "127.0.0.1", "--directory", "output/car-skins-lambo"],
+      "port": 8899
+    },
+    {
+      "name": "starter-auroch",
+      "runtimeExecutable": "python",
+      "runtimeArgs": [
+        "-m",
+        "http.server",
+        "8920",
+        "--bind",
+        "127.0.0.1",
+        "--directory",
+        "output/starter-skins/auroch"
+      ],
+      "port": 8920
+    },
+    {
+      "name": "starter-ironhorn",
+      "runtimeExecutable": "python",
+      "runtimeArgs": [
+        "-m",
+        "http.server",
+        "8921",
+        "--bind",
+        "127.0.0.1",
+        "--directory",
+        "output/starter-skins/ironhorn"
+      ],
+      "port": 8921
+    },
+    {
+      "name": "starter-kouki",
+      "runtimeExecutable": "python",
+      "runtimeArgs": [
+        "-m",
+        "http.server",
+        "8922",
+        "--bind",
+        "127.0.0.1",
+        "--directory",
+        "output/starter-skins/kouki"
+      ],
+      "port": 8922
+    },
+    {
+      "name": "starter-nightline",
+      "runtimeExecutable": "python",
+      "runtimeArgs": [
+        "-m",
+        "http.server",
+        "8923",
+        "--bind",
+        "127.0.0.1",
+        "--directory",
+        "output/starter-skins/nightline"
+      ],
+      "port": 8923
+    },
+    {
+      "name": "starter-proxity",
+      "runtimeExecutable": "python",
+      "runtimeArgs": [
+        "-m",
+        "http.server",
+        "8924",
+        "--bind",
+        "127.0.0.1",
+        "--directory",
+        "output/starter-skins/proxity"
+      ],
+      "port": 8924
+    },
+    {
+      "name": "starter-rennard",
+      "runtimeExecutable": "python",
+      "runtimeArgs": [
+        "-m",
+        "http.server",
+        "8925",
+        "--bind",
+        "127.0.0.1",
+        "--directory",
+        "output/starter-skins/rennard"
+      ],
+      "port": 8925
+    },
+    {
+      "name": "starter-sopra",
+      "runtimeExecutable": "python",
+      "runtimeArgs": [
+        "-m",
+        "http.server",
+        "8926",
+        "--bind",
+        "127.0.0.1",
+        "--directory",
+        "output/starter-skins/sopra"
+      ],
+      "port": 8926
+    },
+    {
+      "name": "starter-stern",
+      "runtimeExecutable": "python",
+      "runtimeArgs": [
+        "-m",
+        "http.server",
+        "8927",
+        "--bind",
+        "127.0.0.1",
+        "--directory",
+        "output/starter-skins/stern"
+      ],
+      "port": 8927
+    },
+    {
+      "name": "jump-compare",
+      "runtimeExecutable": "python",
+      "runtimeArgs": ["-m", "http.server", "8941", "--bind", "127.0.0.1", "--directory", "output/jump-compare"],
+      "port": 8941
+    },
+    {
+      "name": "loot-crouch",
+      "runtimeExecutable": "python",
+      "runtimeArgs": ["-m", "http.server", "8942", "--bind", "127.0.0.1", "--directory", "output/loot-crouch"],
+      "port": 8942
+    },
+    {
+      "name": "pipas-punhos",
+      "runtimeExecutable": "python",
+      "runtimeArgs": ["-m", "http.server", "8953", "--bind", "127.0.0.1", "--directory", "output/pipas-punhos"],
+      "port": 8953
+    },
+    {
+      "name": "pipas-ringue",
+      "runtimeExecutable": "python",
+      "runtimeArgs": ["-m", "http.server", "8954", "--bind", "127.0.0.1", "--directory", "output"],
+      "port": 8954
     }
   ]
 }

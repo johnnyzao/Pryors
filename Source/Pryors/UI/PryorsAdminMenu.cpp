@@ -626,7 +626,7 @@ void FPryorsAdminMenu::Apply(APryorsPlayerController& PC, APryorsCharacter& Runn
             else
             {
                 Status.Reset();
-                State->Block->Shop.DeliverCar(PC,Entry.Index-1);
+                State->Block->Shop.DeliverCar(PC,Entry.Index-1,INDEX_NONE,false,0,true);
             }
             return;
         }

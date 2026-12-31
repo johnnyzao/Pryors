@@ -232,7 +232,7 @@ private:
     // The basement with the player's character behind the menu.
     UPROPERTY() TObjectPtr<class APryorsMenuScene> Basement;
     void UpdateBasement();
-    // First-entry cinematic (UI/PryorsBooking.cpp). It plays before the menu opening and hands over to it.
+    // Missing profile names are collected before the painted opening.
     TSharedPtr<class FPryorsBooking> Booking;
     void StartOpening();
     UPROPERTY(Transient) TObjectPtr<class UTexture2D> TideSheet;
