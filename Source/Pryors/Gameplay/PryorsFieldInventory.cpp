@@ -2804,7 +2804,7 @@ void APryorsPlayerController::ServerFieldUse_Implementation(int32 ItemId,double 
         return;
     }
     if (!Supplies(Item->Kind)) return;
-    if (Item->Kind==PryorsTrade::RepairKit && (FieldAuthorityMode || !FieldShortcuts.Contains(ItemId))) return;
+    if (Item->Kind==PryorsTrade::RepairKit && FieldAuthorityMode) return;
     if (Item->bPersonal && !GetWorld()->GetGameState<APryorsGameState>()->Block)
     {
         ProcessTrade(Item->Kind,false,true,ItemId);

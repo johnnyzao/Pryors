@@ -92,7 +92,7 @@ void APryorsPlayerController::ServerTrade_Implementation(int32 Id,bool Store,boo
 
 void APryorsPlayerController::ProcessTrade(int32 Id,bool Store,bool Use,int32 ItemId)
 {
-    if (Use && Id==PryorsTrade::RepairKit && (!ItemId || !FieldShortcuts.Contains(ItemId))) return;
+    if (Use && Id==PryorsTrade::RepairKit && !ItemId) return;
     using namespace PryorsTrade;
     const auto* GS=GetWorld()->GetGameState<APryorsGameState>();
     auto* P=Cast<APryorsCharacter>(GetPawn());

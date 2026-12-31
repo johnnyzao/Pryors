@@ -357,7 +357,7 @@ def exercise_consumables(probe, capture):
     select(18)
     assert finish(18, probe.tap("Enter"))["cocaine"]
     probe.run("repairkitcar")
-    # The repair kit only works from the hotbar.
+    # Keep the hotbar route covered alongside the inventory card in repairkit.py.
     select(13)
     probe.tap("Three")
     probe.tap("Escape")

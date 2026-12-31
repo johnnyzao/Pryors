@@ -514,8 +514,7 @@ PryorsFieldInventoryUI::FView APryorsPlayerController::FieldView() const
         else if (Equipped) V.PrimaryAction=TEXT("Store");
         else if (V.bSelectedEquippable) V.PrimaryAction=TEXT("Equip");
         else if (IsUtility(Selected->Kind) || PryorsTrade::FieldSupply(Selected->Kind)) V.PrimaryAction=TEXT("Use##item");
-        else if (Selected->Kind>=PryorsTrade::FirstStock && Selected->Kind<PryorsTrade::Count &&
-            Selected->Kind!=PryorsTrade::RepairKit) V.PrimaryAction=TEXT("Use##item");
+        else if (Selected->Kind>=PryorsTrade::FirstStock && Selected->Kind<PryorsTrade::Count) V.PrimaryAction=TEXT("Use##item");
         if ((V.Mode==EMode::Player || V.Mode==EMode::ArenaSafe) && Selected->Kind!=Case &&
             (V.bSelectedBound || ((!IsWeapon(Selected->Kind) || Equipped) && FreeShortcut(FieldShortcuts,Selected->Kind)!=INDEX_NONE)))
             V.SecondaryAction=V.bSelectedBound ? TEXT("Remove shortcut") : TEXT("Create shortcut");
@@ -861,7 +860,6 @@ void APryorsPlayerController::FieldButton(int32 Action)
     }
     else
     {
-        if (Item->Kind==PryorsTrade::RepairKit) return;
         const bool Throw=IsUtility(Item->Kind);
         SelectFieldItem(FieldSelected);
         if (Throw) CloseFieldInventory();
@@ -1095,13 +1093,9 @@ void APryorsPlayerController::ClickFieldItem(uint8 FromZone,int32 Id,int32 Cell)
 void APryorsPlayerController::SelectFieldItem(int32 Id)
 {
     const auto* Item=FindCarried(Id);
-    if (Item && Item->Kind==PryorsTrade::RepairKit)
-    {
-        if (!FieldOpen() && !Applying && FieldShortcuts.Contains(Id)) ServerFieldUse(Id);
-        return;
-    }
+    if (Item && Item->Kind==PryorsTrade::RepairKit && Applying) return;
     // Every supply is used at once, without a second click. The selected weapon stays selected and comes back after the use.
-    if (Item && Item->Kind>PryorsTrade::RepairKit && (Item->Kind<PryorsTrade::Count || PryorsTrade::FieldSupply(Item->Kind)) && FieldOpen()) CloseFieldInventory();
+    if (Item && Item->Kind>=PryorsTrade::RepairKit && (Item->Kind<PryorsTrade::Count || PryorsTrade::FieldSupply(Item->Kind)) && FieldOpen()) CloseFieldInventory();
     const auto* UserPawn=Cast<APryorsCharacter>(GetPawn());
     ServerFieldUse(Id,UserPawn && UserPawn->ReloadUntil>UserPawn->Clock() ? UserPawn->ReloadUntil : 0.);
 }

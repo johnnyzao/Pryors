@@ -25,6 +25,26 @@ with open(out/'stdout.log','wb') as stdout:
         probe.run("state", timeout=200)
         probe.until(lambda s: s["ready"] and not s["view"], "inventory ready", 20)
         time.sleep(2)
+        probe.run("supply 13")
+
+        def use_from_pack():
+            opened = probe.tap("B")
+            assert opened["view"] == 1 and opened["supply"] and not opened["hot3"], opened
+            card = probe.press("pack", opened["cell"], "right")
+            assert card["card"], card
+            used = probe.press("card", 0, "left")
+            assert not used["view"], used
+            return used
+
+        refused = use_from_pack()
+        assert not refused["applying"] and refused["stock"] == 1, refused
+        probe.run("repairkitcar")
+        started = use_from_pack()
+        assert started["applying"] == 13 and started["integrity"] == 45, started
+        done = probe.until(lambda s: not s["applying"], "inventory repair finished", 12)
+        assert done["integrity"] == 100 and not done["stock"], done
+        print("PASS inventory repair without shortcut, no car and nearby damaged car", flush=True)
+
         probe.run("repairkitcar")
         probe.run("supply 13")
         state = probe.tap("B")
