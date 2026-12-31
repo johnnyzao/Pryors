@@ -196,3 +196,7 @@ Renders made in **Blender EEVEE**, not in Unreal: **provisional** until light, m
 2. Decompress the meshopt: `npx -y @gltf-transform/cli@4 copy MX7_Tripo_LowPoly16k.glb low.glb` (the glTF importer of Blender 4.5 does not read EXT_meshopt).
 3. Blender 4.5.15 on the command line: rotate −90° in Z, scale to 0.82 m, centre; then scale ×0.927 (0.76 m), merge duplicates, decimate to 17 000 delimited by UVs, cut the magazine at z = −0.074·s, close holes, rotate 180° and set the pivot at (0.0268, 0, −0.002)·s. The scripts are in `Scripts/` (`stage1.py`, `stage2.py`, `export.py`, `rough.py`, `render.py`, `audio_prep.py`, `section.py`). They have absolute paths of this PC and expected the working folder `output/MX7-1218/` (already cleaned): adjust them before running them again. `audio_prep.py` needs `07-MX7.wav` extracted from the Direto 06 ZIP into `output/MX7-1218/ref/`.
 4. Renders: `blender -b --python Scripts/render.py -- MX7.blend <saída> spin` and `... actions` (EEVEE, 1400×700, WebP with transparency).
+
+## Thin MX7
+
+To regenerate from 541db2e6, copy the Slim scripts to output/armas-finas/MX7/. Run build.py with Python, then split_fit.py in Blender background mode for the handle and open bodies. Use export/ and Slim/export/. Four reload clips retain the approved timing.

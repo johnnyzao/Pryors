@@ -38,7 +38,7 @@ namespace WeaponDesigns
         {TEXT("KA47"),TEXT("KA-47"),TEXT("Wood and steel"),TEXT("ochre"),1.16f,.21f,21,{1,0,0},{7,-3,7.9},
             TEXT("/Game/Pryors/Equipment/Weapons/KA47/SM_KA47")},
         // MX7: the pivot is the palm on the grip, as in the MK4-A.
-        {TEXT("MX7"),TEXT("MX7"),TEXT("Light alloy and black"),TEXT("light"),.72f,.13f,19,{0,0,0},{-1,-2.95,7},
+        {TEXT("MX7"),TEXT("MX7"),TEXT("Light alloy and black"),TEXT("light"),.72f,.13f,19,{0,0,0},{-1,-2.183,5.95},
             TEXT("/Game/Pryors/Equipment/Weapons/MX7/SM_MX7")},
         // GR-12: the pivot is the palm on the grip, as in the MK4-A.
         {TEXT("GR12"),TEXT("GR-12"),TEXT("Light alloy and black"),TEXT("light"),1.37f,.25f,18,{0,0,0},{6,-2.232,6.375},
@@ -47,7 +47,7 @@ namespace WeaponDesigns
         {TEXT("VX9"),TEXT("VX-9"),TEXT("Gunmetal and black"),TEXT("light"),.78f,.14f,20,{0,0,0},{12,-3.2,6},
             TEXT("/Game/Pryors/Equipment/Weapons/VX9/SM_VX9")},
         // Desert Hawk: the heavy pistol. The pivot is the palm on the grip, as in the PX9-S.
-        {TEXT("DesertHawk"),TEXT("Desert Hawk"),TEXT("Brushed steel and rubber"),TEXT("coral"),1.2f,.24f,18,{0,0,0},{7,-2.9,5},
+        {TEXT("DesertHawk"),TEXT("Desert Hawk"),TEXT("Brushed steel and rubber"),TEXT("coral"),1.2f,.24f,18,{0,0,0},{7,-2.581,4.45},
             TEXT("/Game/Pryors/Equipment/Weapons/DesertHawk/SM_DesertHawk")},
         // TestZone trials follow all persisted designs.
         {TEXT("R38"),TEXT("R-38"),TEXT("Walnut and steel"),TEXT("coral"),1.2f,.24f,18,{0,0,0},{0,0,0},

@@ -225,3 +225,7 @@ I validated it in Chrome: no console errors, audio active, the reload goes throu
 5. **Inner box of the magazine** without UVs or detail. The cutaway and the Unreal light have not been checked yet.
 6. **Anatomy:** the harness uses its own key poses and not the real compact clips. The final validation has to be done in Unreal, in first and third person, on the Lean and Slim bodies.
 7. **Weapon sight:** no sight marking or defined aiming point. The PX9S aim will have to be adjusted to the rear sight and front sight of the DesertHawk (rear sight at Z 15.8 cm, front sight at the muzzle).
+
+## Thin DesertHawk
+
+To regenerate from 541db2e6, copy the Slim scripts to output/armas-finas/DesertHawk/. Run build.py in Blender background mode with Levels/levels.blend. Only the overlapping strap sides and their welded duplicates move outward by 0.000545 cm. Use export/. Four reload clips retain the approved timing.

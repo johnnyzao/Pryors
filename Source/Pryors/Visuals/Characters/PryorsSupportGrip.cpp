@@ -46,7 +46,7 @@ namespace
         // an empty entry (A=0) leaves the support hand free.
         static const FSupportGrip Grips[]={{33.3,2.,10.,.05,11.492,2.664,3.196,30.},{},{36.,52.,28.,-.16,-.31859,2.57025,2.384,0.,2.,0.},
             {33.,6.,10.,.55,5.42,2.232,2.805,30.},
-            {31.,3.,10.,0.,4.96,2.17,2.6,30.},{17.,-10.,10.,0.,6.85,3.14,3.1,30.},{36.,20.,60.,0.,9.7325,2.448,4.25,0.},
+            {31.,3.,10.,0.,4.96,2.17,2.6,30.},{17.,-10.,10.,0.,5.8225,2.3236,2.915,30.},{36.,20.,60.,0.,9.7325,2.448,4.25,0.},
             {35.,3.,10.,0.,11.65,2.97,2.87,30.},
             {},{}, // Desert Hawk and R-38 use the two-hand pistol hold.
             // T-45 in the upright grip frame (X up). The hand wraps around the walnut.
@@ -477,6 +477,7 @@ bool PryorsSupportGrip::Apply(TArrayView<FTransform> Pose,const FReferenceSkelet
     if (Design==2 && bRaven) { G.X=35.96; G.Y=0.; G.Z=-.18859; }
     if (Design==3 && bRaven) { G.Y=.46; G.Z=5.65; }
     if (bRight && (Design==0 || Design==2 || Design==3)) G.Y=-G.Y;
+    if (Design==5 && bRaven) G.B=2.635;
     // Raven's thinner palm needs less clearance below the KA-47 handguard.
     if (Design==4 && bRaven) G.B=1.9;
     // The thin handguard leaves Hush's fingertips no room: the box opens on their side only.
@@ -571,10 +572,10 @@ namespace
         {{3.5,-1.832,-.5224},33.,{5.,-3.8},{{2.,1.},{12.,11.},{19.,25.}}}, // R-880
         {{3.124561893,.566944471,.75},9.,{4.9,.8},{{-18.,2.},{-25.,-3.},{-21.,-12.}}}, // AWX, the middle finger under the guard
         {{.6,-.65,2.75},19.,{5.1,.7},{{-3.,-1.},{2.,1.},{-18.,-12.}}}, // KA-47
-        {{.2,-.4,1.5},18.,{4.6,3.2},{{-2.,1.},{-23.,5.},{-10.,-5.}}}, // MX7
+        {{.5,-.69813992,1.42112275},18.,{4.6,3.2},{{-2.,1.},{-23.,5.},{-10.,-5.}}}, // MX7
         {{1.31,-.745,2.52},16.,{7.4,2.6},{{-1.,0.},{-2.,3.},{-16.,-6.}}}, // GR-12
         {{.9,.2,2.1},15.,{7.3,3.2},{{-5.,3.},{-22.,13.},{-13.,-11.}}}, // VX-9
-        {{0.,0.,0.},8.,{4.5,1.9},{}}}; // DesertHawk
+        {{0.,0.,-.209},8.,{4.5,1.9},{}}}; // DesertHawk
     static_assert(UE_ARRAY_COUNT(FiringFits)==WeaponDesigns::StandardCount);
     // Trigger faces on the frozen trial meshes, X and Z in game cm.
     constexpr double TrialTriggers[][2]={{6.38,1.},{6.54,2.},{6.77,5.5},{8.16,3.8}};

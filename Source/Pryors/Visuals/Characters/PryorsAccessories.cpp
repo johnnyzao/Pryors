@@ -52,8 +52,8 @@ namespace PryorsAccessories
     struct FLayout { double Crown, BaseX, BaseZ, TipZ, Scale, Recess; };
     static constexpr FLayout Layout[Models]={
         {10.8,18.,-7.1,11.407,.40,3.2}, {7,1.6,-9,6.4,.31,1.25}, {15.,-14.,-11.,2.92236,.38,.6},
-        {16.,16.1,-1.,7.65,.38,8.1}, {6,18.3,-7.1,5.44,.41,1.8}, {-2.5,2.,-12.2,6.5,.36,4.8}, {11.,20.,-11.6,9.18,.38,4.},
-        {11.,11.5,-7.5,10.9,.38,4.3}, {2.9,0,-6.5,7.1,.36,.5}};
+        {16.,16.1,-1.,7.65,.38,8.1}, {6,18.3,-7.1,5.44,.41,1.8}, {-2.5,2.,-12.2,5.525,.36,4.8}, {11.,20.,-11.6,9.18,.38,4.},
+        {11.,11.5,-7.5,10.9,.38,4.3}, {2.9,0,-6.5,6.4525,.36,.5}};
     static FVector DetailScale(int32 Model,int32 Option)
     {
         // Some of the original silhouettes have sculpted detail in the same space.
@@ -105,6 +105,8 @@ namespace PryorsAccessories
         if (WeaponDesigns::IsTrial(Model))
             return Display.GetComponentTransform().TransformPosition(Trials[Model-Models].Port);
         if (Model<0 || Model>=Models) return Display.GetComponentLocation();
+        if (Model==5) return Display.GetComponentTransform().TransformPosition(FVector(-2.5,1.85,5.525));
+        if (Model==8) return Display.GetComponentTransform().TransformPosition(FVector(2.9,2.225,6.319));
         if (Model==2) return Display.GetComponentTransform().TransformPosition(FVector(15.,2.05,2.9394));
         return Display.GetComponentTransform().TransformPosition(FVector(Layout[Model].Crown,Model==0 ? 1.814 : Model==3 ? 1.7944 : Model==6 ? 1.8 : 2.5,Layout[Model].TipZ));
     }
