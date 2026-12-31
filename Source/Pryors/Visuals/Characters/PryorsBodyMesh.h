@@ -222,7 +222,7 @@ public:
     virtual void FinalizeBoneTransform() override;
 
 private:
-    void ApplyAim(TArrayView<FTransform> Pose,const FReferenceSkeleton& Ref,float Weight) const;
+    void ApplyAim(TArrayView<FTransform> Pose,const FReferenceSkeleton& Ref,float Weight,float Upper);
     bool SampleShootPose(const FReferenceSkeleton& Ref);
     void KeepLowTorso(TArrayView<FTransform> Pose,const FReferenceSkeleton& Ref,TArrayView<const FTransform> Rest,double Weight,int32 Design);
     void ApplyShootPose(TArrayView<FTransform> Pose,const FReferenceSkeleton& Ref);
@@ -388,10 +388,16 @@ private:
     float ShootTarget=0;
     // Where the sights started from when they last changed direction, and how long ago.
     float ShootFrom=0, ShootAge=10, ShootGoal=0;
+    // The bend that puts the barrel on the view: as last raised, as last applied, and what is left of it when raised halfway.
+    double AimBend=0., AimBent=0., AimSlack=0.;
+    float AimBendAt=1.f, AimSlackFrom=0.f;
+    bool bAimWasDown=false;
     // How far in the weapon is beside an obstacle, 0 to 1. Negative while it is not drawn in.
     double DrawRise=-1.;
     // How loose the support arm hangs there, and whether it has let go.
     float WallFree=0;
+    // How free the hands are for the open elbows of a raised pistol.
+    float PistolFree=0;
     bool bWallLoose=false;
     bool bFacingReady=false, bStrafing=true;
     float LegYaw=0;

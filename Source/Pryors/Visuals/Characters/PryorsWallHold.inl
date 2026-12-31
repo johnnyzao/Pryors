@@ -1,5 +1,5 @@
 // Included by PryorsBodyMesh.cpp. A raised weapon beside an obstacle: drawn in across the chest with the muzzle low and both
-// arms down. On a long gun the support hand lets go when its arm would have to twist, and takes hold again further out.
+// arms down. The support hand lets go when its arm would have to twist, and takes hold again further out.
 // It is the pose only: the shot, its line and the trigger never read it. Tests/wall_pose.py runs this text over recorded aims.
 namespace PryorsWallHold
 {
@@ -16,6 +16,8 @@ namespace PryorsWallHold
     constexpr double Ease[]={.60,.86}, EaseLB6[]={.60,.49};
     // It takes hold again only this much further out, so it never hesitates at the edge.
     constexpr double Gap=.12, Seconds=.4;
+    // A pistol lets go with this much room ahead of the chest, where the MK4-A does at level, and takes hold again from the second.
+    constexpr double PistolRoom[2][2]={{54.5,62.25},{46.,55.7}};   // Standing, crouched
     // The loose arm, from the shoulder and from the elbow: out, ahead, up.
     constexpr double Hang[2][2][3]={{{.28,-.10,-1.},{.13,.20,-1.}},{{.42,.10,-1.},{.22,.45,-1.}}};
     // How much of the grip stays in the loose fingers.
@@ -82,7 +84,7 @@ void UPryorsBodyMesh::DrawIn(TArrayView<FTransform> Pose,const FReferenceSkeleto
     const FVector Goal=FMath::Lerp(From,Hold,S);
     // It dips about the shoulders, then turns across the body.
     const FQuat Held=FQuat(FVector::UpVector,Arm.Side*Across*S)*FQuat(FVector::ForwardVector,Aim(S)-Pitch)*Pose[Wrist].GetRotation();
-    // A pistol has no handguard to find again: the free hand keeps its place on the grip.
+    // Keep the fitted grip of a pistol underneath the loose arm, for its return.
     const bool bCup=bPistol && Pose.IsValidIndex(Palm);
     const FTransform Cup=bCup ? Pose[Palm].GetRelativeTransform(Pose[Wrist]) : FTransform::Identity;
     FBendMemory Bend;
@@ -103,7 +105,12 @@ double UPryorsBodyMesh::WallLoose(int32 Design,bool bMay)
     using namespace PryorsWallHold;
     const double In=FMath::Max(0.,DrawRise)*FMath::SmoothStep(0.,1.,double(ShootWeight))*AimWeight;
     const double Limit=EaseAt(Design,FMath::Clamp(double(CrouchUpper),0.,1.),FMath::DegreesToRadians(double(AimPitch)));
-    bWallLoose=bMay && In>(bWallLoose ? Limit-Gap : Limit);
+    if (WeaponDesigns::IsPistol(Design))
+    {
+        const double Room=FMath::Lerp(PistolRoom[0][bWallLoose],PistolRoom[1][bWallLoose],FMath::Clamp(double(CrouchUpper),0.,1.));
+        bWallLoose=bMay && ShootTarget>0.f && ShootWeight*AimWeight>.5f && SightRoom<SightReach && SightRoom<Room;
+    }
+    else bWallLoose=bMay && In>(bWallLoose ? Limit-Gap : Limit);
     // The weapon goes down at once when the aim is let go, and the hand has to be on it.
     WallFree=FMath::FInterpConstantTo(WallFree,bWallLoose ? 1.f : 0.f,PoseDelta,float(!bWallLoose && ShootTarget<=0.f ? 2./Seconds : 1./Seconds));
     return FMath::SmoothStep(0.,1.,double(WallFree));

@@ -30,6 +30,7 @@ FILES = {
     f"{CODE}/PryorsCarryLimits.inl": "how far the carried weapon may turn",
     f"{CODE}/PryorsRifleHold.inl": "hold of each long gun over the strides",
     f"{CODE}/PryorsLeapHold.inl": "still hold of the sprint and the jump",
+    f"{CODE}/PryorsPistolHold.inl": "how far a raised pistol is held out and how open its elbows are",
     f"{CODE}/PryorsWeaponRoom.inl": "room each weapon keeps from the body",
     f"{PEOPLE}/SK_Model_F.uasset": "Raven's body and clothes",
     f"{PEOPLE}/SK_Model_M.uasset": "Hush's body and clothes",

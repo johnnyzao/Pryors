@@ -90,7 +90,7 @@ int main(int,char** Args)
             for (FTransform& Bone:Other) Bone=FTransform((Quarter*Bone.Q).GetNormalized(),Quarter.RotateVector(Bone.T));
             Body.HangArm(Other,Ref,true,1.,90.);
             TArray<FTransform> Held=Pose;
-            const double Loose=Body.WallLoose(Body.Owner.Design,bLong && bMay);
+            const double Loose=Body.WallLoose(Body.Owner.Design,bMay);
             Body.HangArm(Pose,Ref,false,Loose,0.);
             Put(FMath::Max(0.,Body.DrawRise)); Put(Loose); Put(Body.bWallLoose);
             for (const char* Name:{"upperarm_r","lowerarm_r","hand_r"})

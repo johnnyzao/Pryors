@@ -2,8 +2,8 @@
 
 python Tests/wall_pose.py
 Walks up to a wall and back with the 13 weapons, both bodies, standing and crouched, level and 35 degrees up and down.
-The weapon goes across the chest with the muzzle low and the arms down. On a long gun the left hand lets go before its arm
-twists and takes hold again further out. Approved by the player on 30 December 2026.
+The weapon goes across the chest with the muzzle low and the arms down. The left hand lets go before its arm twists and takes
+hold again further out. Approved by the player on 30 December 2026, and for the pistols on 31 December 2026.
 """
 import lzma
 import struct
@@ -156,9 +156,6 @@ def check(case, bones):
     need(np.abs(pose[-1] - pose[0]).max() < .02, "the aim does not come back whole")
     need(np.abs(np.linalg.norm(at("hand_l") - at("lowerarm_l"), axis=1) / np.linalg.norm(at("hand_l") - at("lowerarm_l"), axis=1)[0] - 1).max() < .01, "the forearm stretches")
 
-    if not long_gun:
-        need(loose.max() == 0, "a pistol lets go")
-        return faults, said
     need(loose[still].min() == 1, "the left hand never lets go")
     need(np.diff(off.astype(int)).clip(0).sum() == 1, "the left hand hesitates")
     if off.any():
@@ -182,7 +179,7 @@ def check(case, bones):
 def main():
     found = cases()
     # The support hand comes back for its work on the weapon, and with the sights down.
-    work = [dict(case, may=(np.arange(len(case["room"])) < 95).astype(float)) for case in found if case["pitch"] == 0 and case["design"] not in PISTOLS]
+    work = [dict(case, may=(np.arange(len(case["room"])) < 95).astype(float)) for case in found if case["pitch"] == 0]
     lower = [dict(case, shoot=np.clip((95 - np.arange(len(case["room"]))) / 12, 0, 1)) for case in found if case["pitch"] == 0]
     bones, failures, worst = run(found + work + lower), [], {}
     for case in found:

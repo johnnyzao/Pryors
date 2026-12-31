@@ -50,7 +50,7 @@ The **Palma** (plate, 2.0 s) and the **Ombro** (medic kit, 5.0 and 5.5 s) are th
   - `python Tests/arm_layers.py`: the last layers of `FinalizeBoneTransform` over recorded strides. The weapon, the hands and the elbows must be where they were approved, frame by frame, on both shoulders, without spinning or shaking.
   - `python Tests/hand_before_weapon.py`: the free hand never takes a long gun that is still upright from the sprint, through jumps, long falls, stops and crouches in any order.
   - `python Tests/weapon_swap.py`: a weapon swapped for another goes away exactly like the same weapon put away, and the elbow neither twists nor jumps, for all 13 weapons, both bodies and both shoulders, from standing to the sprint, also with the keys pressed over and over.
-  - `python Tests/wall_pose.py`: a raised weapon beside a wall goes across the chest without a jump, the left hand lets go of a long gun before its arm twists and takes hold again further out, for the 13 weapons and both bodies.
+  - `python Tests/wall_pose.py`: a raised weapon beside a wall goes across the chest without a jump, the left hand lets go before its arm twists and takes hold again further out, for the 13 weapons and both bodies.
   - `python Tests/approved_motion.py`: the clips, the tables of holds and the bodies are the approved ones.
   - `Tests/stride.py`, `steps.py`, `smash.py`, `unlock.py` and `revive_motion.py` check each clip on its own.
 - A failure names the weapon, the body, the pace and the moment. If the change was not meant, undo it. If it was, show it to the player first and only then run the same test with `--approve`, in the commit of the change. Never approve to make a test pass.

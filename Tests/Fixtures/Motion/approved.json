@@ -11,6 +11,7 @@
  "Content/Pryors/Motion/Downed": "85ac83cd5096890c52646fb051c32637a1ffd52b3f0603d313035f376a9b9e94",
  "Source/Pryors/Visuals/Characters/PryorsCarryHands.inl": "408687f8c4808a93c6b767b54dc53f5fe20e45985d06f2eb21e92b20180b959c",
  "Source/Pryors/Visuals/Characters/PryorsCarryLimits.inl": "464b3a68826d2b54a21697fd4b8108f11c27d5c5211e9931a944465730d57bb2",
+ "Source/Pryors/Visuals/Characters/PryorsPistolHold.inl": "4a8cc220f606c51903bc1f191be0d14ff3c4e36fdad0138277e31e57018377c1",
  "Source/Pryors/Visuals/Characters/PryorsRifleHold.inl": "0b122d59666a495830f3002a6668e2c48a280f0b7531f08984cb3202338b4273",
  "Source/Pryors/Visuals/Characters/PryorsLeapHold.inl": "ea979dbbe2923bf9b07959a3e8373f251ccb99bd44d6a810c77c0c2a810566a1",
  "Source/Pryors/Visuals/Characters/PryorsWeaponRoom.inl": "db5af7a95154583ca1dc3753ed993f9869ca06d503f682bd90747128e708caf6",

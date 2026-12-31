@@ -2251,7 +2251,7 @@ void UPryorsBodyMesh::PlaceHeldModel(TArrayView<const FTransform> Pose,const FRe
     Model->SetRelativeTransform(Hold);
 }
 
-void UPryorsBodyMesh::ApplyAim(TArrayView<FTransform> Pose,const FReferenceSkeleton& Ref,float Weight) const
+void UPryorsBodyMesh::ApplyAim(TArrayView<FTransform> Pose,const FReferenceSkeleton& Ref,float Weight,float Upper)
 {
     // HandGrip_R is a socket on the current bodies and a bone on older rigs.
     static const FName GripName(TEXT("HandGrip_R"));
@@ -2261,7 +2261,11 @@ void UPryorsBodyMesh::ApplyAim(TArrayView<FTransform> Pose,const FReferenceSkele
     const FQuat Hold=Socket ? Socket->GetSocketLocalTransform().GetRotation()*AimGrip : AimGrip;
     // Component space: +Y faces the runner's front, X is lateral and Z is up.
     const FVector Barrel=(Pose[Grip].GetRotation()*Hold).RotateVector(FVector::ForwardVector).GetSafeNormal();
-    if (Barrel.Y<.2) return;
+    // Going down, the bend of the raised pose fades with the pose. Following the barrel down would lean the chest back.
+    const bool bDown=HandGesture.Initialized && ShootGoal<=0.f && ShootWeight>0.f;
+    const float Linear=FMath::Lerp(1.f,ShootWeight,Upper);
+    if (Barrel.Y<.2 && !bDown) return;
+    Weight*=float(FMath::SmoothStep(.2,.6,Barrel.Y));
     // Correct the lateral bias of the held pose before mirroring. Move both
     // arm chains together, leaving the head, camera and damage volumes alone.
     const double Blend=FMath::SmoothStep(.35,1.,double(ShootWeight))*AimWeight*Weight;
@@ -2283,7 +2287,20 @@ void UPryorsBodyMesh::ApplyAim(TArrayView<FTransform> Pose,const FReferenceSkele
     // A turn about X changes only the elevation inside the sagittal plane.
     const double Current=FMath::Atan2(Barrel.Z,Align.RotateVector(Barrel).Y);
     const double Target=FMath::Atan2(Rise,FMath::Sqrt(FMath::Max(0.,Plane*Plane-Rise*Rise)));
-    const double Correction=FMath::Clamp(Target-Current,-FMath::DegreesToRadians(82.),FMath::DegreesToRadians(82.))*AimWeight*Weight;
+    double Correction=FMath::Clamp(Target-Current,-FMath::DegreesToRadians(82.),FMath::DegreesToRadians(82.))*Weight;
+    if (ShootWeight<=0.f) { AimBend=AimSlack=0.; AimBendAt=1.f; }
+    else if (bDown) Correction=FMath::Lerp(Correction,AimBend*Linear/FMath::Max(AimBendAt,.01f),double(Upper));
+    else
+    {
+        // Raised again halfway down, it leaves from where the chest is.
+        if (bAimWasDown) { AimSlack=AimBent-Correction; AimSlackFrom=ShootWeight; }
+        Correction+=AimSlack*(1.-FMath::Clamp(double(ShootWeight-AimSlackFrom)/FMath::Max(1.-AimSlackFrom,.01),0.,1.));
+        AimBend=Correction;
+        AimBendAt=Linear;
+    }
+    bAimWasDown=bDown;
+    AimBent=Correction;
+    Correction*=AimWeight;
     // The chest kicks up briefly after each shot, on top of the aim correction below.
     const int32 Chest=Ref.FindBoneIndex(TEXT("spine_05"));
     if (ShootRecoil>0.f && Pose.IsValidIndex(Chest))
@@ -2306,6 +2323,7 @@ void UPryorsBodyMesh::ApplyAim(TArrayView<FTransform> Pose,const FReferenceSkele
 
 // DrawIn, WallLoose and HangArm: a raised weapon beside an obstacle.
 #include "PryorsWallHold.inl"
+#include "PryorsPistolHold.inl"
 
 void UPryorsBodyMesh::TickComponent(float DeltaTime,ELevelTick TickType,FActorComponentTickFunction* TickFunction)
 {
@@ -2836,7 +2854,7 @@ void UPryorsBodyMesh::FinalizeBoneTransform()
                     FMath::DegreesToRadians(-6.*Posture*ShootWeight)),Pose[Root].GetLocation());
         }
         // A lowered weapon is not on the line of fire: correct the pitch only as the sights come up.
-        if (AimWeight>0.f) ApplyAim(GetEditableComponentSpaceTransforms(),Mesh->GetRefSkeleton(),float(FMath::Lerp(1.,double(ShootWeight),Upper)));
+        if (AimWeight>0.f) ApplyAim(GetEditableComponentSpaceTransforms(),Mesh->GetRefSkeleton(),float(FMath::Lerp(1.,FMath::SmoothStep(.35,1.,double(ShootWeight)),Upper)),float(Upper));
         if (LowRestPose.Num()) KeepLowTorso(GetEditableComponentSpaceTransforms(),Mesh->GetRefSkeleton(),LowRestPose,LowTorso,Runner->Utility ? INDEX_NONE : int32(Runner->DesignIndex()));
         if (!Runner->Utility)
             FreeStock<FBendMemory>(GetEditableComponentSpaceTransforms(),Mesh->GetRefSkeleton(),StockHoldValues(int32(Runner->DesignIndex())),FMath::SmoothStep(0.,1.,double(ShootWeight))*FMath::SmoothStep(0.,1.,double(CarryWeight)),CrouchUpper,CrouchUpperRaw,FMath::SmoothStep(0.,1.,double(StockPassing)),AimPitch,LowSlide);
@@ -4307,15 +4325,21 @@ void UPryorsBodyMesh::FinalizeBoneTransform()
             Held->SetRelativeLocationAndRotation(Moved.GetLocation(),Moved.GetRotation());
         }
     }
-    // Beside an obstacle the support hand lets go of a long gun when its arm would twist. It comes back for its work on it.
+    // The elbows of a raised pistol open. Beside an obstacle the support hand lets go before its arm twists, and comes back for its work.
     if (bNeedToFlipSpaceBaseBuffers && IsInGameThread() && Mesh && Runner)
     {
-        const bool bMay=bHolding && PryorsSupportGrip::HasHandguard(Runner->DesignIndex()) && !Runner->Utility && !bLoot &&
+        const bool bPistol=WeaponDesigns::IsPistol(Runner->DesignIndex());
+        const bool bMay=bHolding && (bPistol || PryorsSupportGrip::HasHandguard(Runner->DesignIndex())) && !Runner->Utility && !bLoot &&
             !HandGesture.Moving && !WorkingBolt() && !HandlingShells() && !ClosingPump() && !Runner->LockerMoving() &&
             !PryorsDrink::Active(*Runner) && !PryorsUnlock::Active(*Runner) && !PryorsHackGesture::Active(*Runner) &&
             !PryorsSmash::Active(*Runner) && !PryorsReload::Running(Runner->ReloadUntil,Runner->Clock(),Runner->DesignIndex());
-        const double Loose=WallLoose(Runner->DesignIndex(),bMay)*FMath::SmoothStep(.25,1.,FMath::Abs(1.-2.*MirrorWeight));
-        if (Loose>0. && bHolding)
+        const double Settling=FMath::SmoothStep(.25,1.,FMath::Abs(1.-2.*MirrorWeight));
+        const double Loose=WallLoose(Runner->DesignIndex(),bMay)*Settling;
+        // Work for the hands, a reload for one, closes them over a moment and not in one frame.
+        PistolFree=FMath::FInterpConstantTo(PistolFree,bPistol && bMay && Runner->OnFootNow() && !Runner->HandsTaken() && !Runner->HasCase() ? 1.f : 0.f,PoseDelta,6.f);
+        const double Open=bPistol && bHolding ? FMath::SmoothStep(0.,1.,double(PistolFree))*FMath::SmoothStep(.5,1.,double(ShootWeight))*
+            AimWeight*Settling*(1.-FMath::SmoothStep(0.,.5,DrawRise)) : 0.;
+        if (Loose>0. || Open>0.)
         {
             auto& Settled=GetEditableComponentSpaceTransforms();
             // The limits of the next frame start from the arms underneath.
@@ -4324,7 +4348,21 @@ void UPryorsBodyMesh::FinalizeBoneTransform()
                 UnderGesture=Settled;
                 UnderWeapon=HeldModel.IsValid() ? HeldModel->GetRelativeTransform().GetRotation() : FQuat::Identity;
             }
-            HangArm(Settled,Mesh->GetRefSkeleton(),MirrorWeight>.5f,Loose,LastTurned);
+            const auto& Ref=Mesh->GetRefSkeleton();
+            const int32 Fist=Ref.FindBoneIndex(Arms[MirrorWeight<=.5f ? 1 : 0].End);
+            if (USceneComponent* Held=HeldModel.Get(); Open>0. && Held && Settled.IsValidIndex(Fist))
+            {
+                // The held model hangs from the hand, or was placed over the pose. Then it goes with the hand.
+                const bool bPlaced=Held->GetAttachParent()==this && Held->GetAttachSocketName()==NAME_None;
+                const FTransform Before=Settled[Fist], Weapon=bPlaced ? Held->GetRelativeTransform() : Held->GetRelativeTransform()*Before;
+                PryorsPistolHold::Open(Settled,Ref,Weapon.GetRotation().RotateVector(FVector::ForwardVector).GetSafeNormal(),MirrorWeight<=.5f,Open);
+                if (bPlaced)
+                {
+                    const FTransform Moved=Weapon.GetRelativeTransform(Before)*Settled[Fist];
+                    Held->SetRelativeLocationAndRotation(Moved.GetLocation(),Moved.GetRotation());
+                }
+            }
+            HangArm(Settled,Ref,MirrorWeight>.5f,Loose,LastTurned);
         }
     }
     // Whatever the layers above did with the weapon, an elbow only bends.
