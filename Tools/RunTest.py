@@ -6,6 +6,9 @@
 reached the test waits its turn, in order of arrival. Windows the user plays in
 do not count. The exit code is the test's own.
 
+While the root or a copy compiles, one test runs at a time, whatever its -n. The
+compiler needs the memory. Tests already open carry on.
+
 Wait for the target editor build before joining the machine queue. Pass
 --editor-root for a wrapper targeting a copy, or --standalone for a wrapper
 that does not use a Pryors editor. Both still use the same test slots.
@@ -16,6 +19,7 @@ import sqlite3
 from pathlib import Path
 
 LIMIT = 4
+BUILDING_LIMIT = 1
 ROOT = Path(__file__).resolve().parents[1]
 
 
@@ -103,6 +107,12 @@ def editor_building(root):
     return not stopped(int(owner), marker_ns=stamp)
 
 
+def compiling(root):
+    """Any build of the root or of its copies, whichever editor this test opens."""
+    main = root.parents[2] if root.parent.name == 'copies' and root.parents[1].name == 'output' else root
+    return any(editor_building(place) for place in (main, *(p for p in main.glob('output/copies/[0-9]*') if p.is_dir())))
+
+
 def tickets(folder):
     """Live requests, oldest first. Windows refuses to delete a ticket its owner holds open."""
     found = []
@@ -159,6 +169,7 @@ def main():
     target.add_argument('--standalone', action='store_true', help='Test runs independently of the editor build')
     parser.add_argument('--limit', type=int, default=LIMIT, help=argparse.SUPPRESS)
     parser.add_argument('--folder', type=Path, default=Path(tempfile.gettempdir()) / 'Pryors-TestQueue', help=argparse.SUPPRESS)
+    parser.add_argument('--builds', type=Path, help=argparse.SUPPRESS)
     parser.add_argument('--no-scan', action='store_true', help=argparse.SUPPRESS)
     parser.add_argument('command', nargs=argparse.REMAINDER)
     args = parser.parse_args()
@@ -203,6 +214,7 @@ def queued(args, run, root):
     n = args.limit if args.exclusive else min(args.n, args.limit)
     args.folder.mkdir(parents=True, exist_ok=True)
     arrival = getattr(args, 'arrival_ns', None) or time.time_ns()
+    builds = getattr(args, 'builds', None) or (None if args.no_scan else ROOT)
     mine = args.folder / f'{arrival}-{os.getpid()}.json'
     with open(mine, 'x', encoding='utf-8') as ticket:
         def write(running):
@@ -221,12 +233,15 @@ def queued(args, run, root):
             ahead = [t for name, t in live if name < mine.name and not t['running']]
             busy = sum(t['n'] for _, t in live if t['running'])
             low_memory = False
-            if not ahead and busy + n <= args.limit:
+            limit = min(BUILDING_LIMIT, args.limit) if builds and compiling(builds) else args.limit
+            # A test above the limit fits only when nothing else is open.
+            fits = lambda open_now: not open_now or open_now + n <= limit
+            if not ahead and fits(busy):
                 stray = 0 if args.no_scan else outside({t['pid'] for _, t in live})
                 busy += stray
-                if busy + n <= args.limit:
+                if fits(busy):
                     low_memory = busy > 0 and not args.no_scan and memory_tight()
-                if busy + n <= args.limit and not low_memory:
+                if fits(busy) and not low_memory:
                     # An older request may have returned during the process scan.
                     with admission(args.folder):
                         if editor_building(root):
@@ -234,12 +249,14 @@ def queued(args, run, root):
                         current = tickets(args.folder)
                         if any(name < mine.name and not t['running'] for name, t in current):
                             continue
-                        if sum(t['n'] for _, t in current if t['running']) + stray + n > args.limit:
+                        if not fits(sum(t['n'] for _, t in current if t['running']) + stray):
                             continue
                         write(True)
                     code = subprocess.call(command(run), env={**os.environ, 'PRYORS_IN_QUEUE': '1'})
                     break
-            state = f'Queue: {busy} of {args.limit} test Unreals open, {len(ahead)} ahead. Waiting for {n}.'
+            state = f'Queue: {busy} of {limit} test Unreals open, {len(ahead)} ahead. Waiting for {n}.'
+            if limit < args.limit:
+                state += ' A build is compiling: one test at a time.'
             if low_memory:
                 state += ' Low memory. Waiting for headroom or a solo run.'
             if state != told:

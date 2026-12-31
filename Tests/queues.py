@@ -8,14 +8,14 @@ env = {k: v for k, v in os.environ.items() if k != 'PRYORS_IN_QUEUE'}
 runs = []
 
 
-def ask(name, n, seconds, code=0, exclusive=False, peer=None):
+def ask(name, n, seconds, code=0, exclusive=False, peer=None, builds=None):
     rendezvous = ("deadline=time.monotonic()+45\n"
                   f"while not (p.parent/'{peer}.txt').exists() and time.monotonic()<deadline: time.sleep(.05)\n"
                   if peer else "")
     body = (f"import time,sys;from pathlib import Path;p=Path(r'{work}')/'{name}.txt';"
             f"p.write_text(str(time.time()))\n{rendezvous}"
             f"time.sleep({seconds});p.write_text(p.read_text()+' '+str(time.time()));sys.exit({code})")
-    run = subprocess.Popen([sys.executable, root / 'Tools/RunTest.py', '-n', str(n), *(['--exclusive'] if exclusive else []), '--no-scan', '--folder', work / 'queue',
+    run = subprocess.Popen([sys.executable, root / 'Tools/RunTest.py', '-n', str(n), *(['--exclusive'] if exclusive else []), *(['--builds', builds] if builds else []), '--no-scan', '--folder', work / 'queue',
                             '--', sys.executable, '-c', body], env=env, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
     runs.append(run)
     # Process launch order need not match ticket order on a busy build machine.
@@ -48,6 +48,22 @@ def queue():
     time.sleep(0.5)
     killed.kill()
     assert ask('f', 4, 0).wait(10) == 0, 'a killed session kept its turn'
+
+
+def building():
+    # A copy that compiles leaves one test at a time, also for the tests of other editors.
+    pending = work / 'busy/output/copies/2/Intermediate/PryorsEditor.pending'
+    pending.parent.mkdir(parents=True)
+    pending.write_text(str(os.getpid()))
+    first, wide, last = (ask(name, n, 1, builds=work / 'busy') for name, n in (('g', 1), ('h', 2), ('i', 1)))
+    assert [r.wait(60) for r in (first, wide, last)] == [0, 0, 0]
+    g, h, i = map(span, 'ghi')
+    assert g[1] <= h[0] and h[1] <= i[0], f'one test at a time while a copy compiles: {g=} {h=} {i=}'
+    pending.unlink()
+    together = ask('j', 1, 1, peer='k', builds=work / 'busy'), ask('k', 1, 1, peer='j', builds=work / 'busy')
+    assert [r.wait(60) for r in together] == [0, 0]
+    j, k = map(span, 'jk')
+    assert max(j[0], k[0]) < min(j[1], k[1]), 'the full limit comes back after the build'
 
 
 def copies():
@@ -96,7 +112,7 @@ def hook():
 
 try:
     work.mkdir(parents=True)
-    for check in queue, copies, hook:
+    for check in queue, building, copies, hook:
         check()
         print(check.__name__, 'PASS')
 finally:

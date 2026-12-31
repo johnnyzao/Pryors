@@ -36,7 +36,7 @@ def check(work):
     assert RunTest.editor_root(['Tests/AlphaNet.ps1', '-Executable', 'Pryors.exe']) is None
     assert RunTest.editor_root(['UnrealEditor-Cmd.exe', 'WeaponLab.uproject']) is None
     assert RunTest.editor_root(['UnrealEditor.exe', str(copy / 'Pryors.uproject')]) == copy
-    args = Namespace(n=1, limit=4, exclusive=True, folder=queue, no_scan=False)
+    args = Namespace(n=1, limit=4, exclusive=True, folder=queue, builds=queue, no_scan=False)
 
     def start_build(_owners):
         marker.write_text(str(os.getpid()))
