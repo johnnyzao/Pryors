@@ -27,7 +27,7 @@ public class Pryors : ModuleRules
             System.IO.Path.Combine(ModuleDirectory, "Online"),
         });
         PrivateDependencyModuleNames.AddRange(new[] { "RenderCore", "RHI", "GeometryCore", "GeometryFramework", "HTTP", "Json",
-            // The first-entry cinematic plays Content/Movies/Booking.mp4 through Electra (UI/PryorsBooking.cpp).
+            // The Pipas drive-in plays its film through Electra (Visuals/PryorsFilm.cpp).
             "Media", "MediaAssets",
             // Keeps the loading page on screen while a level loads (UI/PryorsLoading.cpp).
             "MoviePlayer" });

@@ -1,6 +1,6 @@
 [CmdletBinding()]
 param(
-    [switch]$DebugGame,[switch]$City,[switch]$Marina,[switch]$Reload,[switch]$KillFeed,
+    [switch]$DebugGame,[switch]$City,[switch]$Marina,[switch]$Reload,[switch]$KillFeed,[switch]$MapOnly,
     [Parameter(Mandatory)][string]$CaptureDirectory,
     [int]$Width=1280,[int]$Height=720,
     [string]$EngineRoot=$env:UE_ROOT
@@ -143,7 +143,8 @@ try {
     # The city starts with its own weapons.
     $ammo,$gun=if ($City) {30,4} else {30,0}
     # The same two chart points cover a larger area in the city than in TestZone.
-    $east,$west=if ($City) {'-4[67]..,56[67]..','-4[67]..,23[34]..'} else {'1[789]..,34...','-[56]...,34...'}
+    # Porto spans 2040 m. The probe clicks at (56%,40%) and (30%,40%).
+    $east,$west=if ($City) {'15[4-8]..,12[0-4]..','15[4-8]..,-40[6-9]..'} else {'1[789]..,34...','-[56]...,34...'}
     Send-HUD 'map on'
     Wait-HUD 'PRYORS_HUD map=1 tab=0 settings=0'
     Send-HUD 'haze point'
@@ -157,6 +158,7 @@ try {
     Send-HUD 'map off'
     Wait-HUD "PRYORS_HUD map=0 .*count=1 own=1 xy=$west ammo=$ammo"
     Save-HUD 'Marker'
+    if ($MapOnly) { Write-Output "Map PASS ${Width}x$Height"; return }
     Send-HUD 'tab on'
     Wait-HUD 'PRYORS_HUD map=0 tab=1 settings=0'
     Save-HUD 'Classificacoes'

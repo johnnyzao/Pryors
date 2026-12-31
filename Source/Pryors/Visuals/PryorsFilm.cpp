@@ -14,7 +14,7 @@
 
 namespace
 {
-    // One decoder per yard, independent of the booking intro and other PIE worlds.
+    // One decoder per yard, independent of other PIE worlds.
     struct FProjection
     {
         TWeakObjectPtr<UStaticMeshComponent> Panel;

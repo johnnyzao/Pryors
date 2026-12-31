@@ -69,6 +69,14 @@ struct FPryorsScopeTest
         Owner.Impact(FVector_NetQuantize10(Point),FVector_NetQuantizeNormal(-FVector::ForwardVector),
             Surface[Sample],false,Sample>=5 && Sample<=8,Sample==7,Sample==8);
     }
+    static bool CheckSightProfiles(APryorsCharacter& Runner)
+    {
+        const FString Previous=Runner.SightProfile;
+        Runner.UpdateSightPreference(TEXT("OtherTestPlayer"),false);
+        const bool Clean=!Runner.bPreferIron;
+        Runner.UpdateSightPreference(Previous,false);
+        return Clean && Runner.bPreferIron;
+    }
     static void Stop(APryorsCharacter& Runner) { Runner.StopFire(); }
     static void Press(APryorsCharacter& Runner) { Runner.StartFire(); }
     static void Release(APryorsCharacter& Runner) { Runner.ReleaseFire(); }
@@ -179,6 +187,67 @@ namespace PryorsWalkthrough
         static TWeakObjectPtr<ACameraActor> RearLens;
         const bool AllBoots=FParse::Param(FCommandLine::Get(),TEXT("FleetBootCheck"));
         static double StandingZ=0.;
+        if (FParse::Param(FCommandLine::Get(),TEXT("IronTest")))
+        {
+            if (Age<.55) return;
+            UE_LOG(LogTemp,Display,TEXT("PRYORS_PERSPECTIVE iron step=%d model=%d alpha=%.2f aim=%.2f fov=%.2f distance=%.1f"),
+                Step,Runner.DesignIndex(),Runner.IronAlpha,Runner.Aim,View.FOV,Distance);
+            auto* Controller=Cast<APryorsPlayerController>(&PC);
+            const auto Equip=[&](int32 Model){ return Controller && Controller->EquipTestZoneItem(Runner,Model); };
+            if (Step==3 || Step==4 || Step==8 || Step==9)
+                FScreenshotRequest::RequestScreenshot(FPaths::ProjectSavedDir()/FString::Printf(TEXT("Iron%d.png"),Step),true,false);
+            const auto SavedIron=[](bool Expected)
+            {
+                FConfigFile Saved;
+                Saved.Read(FConfigCacheIni::GetDestIniFilename(TEXT("GameUserSettings"),nullptr,*FPaths::GeneratedConfigDir()));
+                bool Value=false;
+                return Saved.GetBool(PryorsSettings::Section,TEXT("IronSight_Local"),Value) && Value==Expected;
+            };
+            const auto Iron=[&](){ return Runner.IsIronAiming() && Runner.IronAlpha>.99f && FMath::Abs(View.FOV-58.f)<.2f; };
+            switch (Step)
+            {
+            case 0:
+                PlaceBox(Start-FVector(0,0,118),FVector(30000,900,20));
+                Runner.StartLife(Start,FRotator::ZeroRotator);
+                PC.SetControlRotation(FRotator::ZeroRotator);
+                if (!Equip(0)) return Finish(false);
+                break;
+            case 1: Key(EKeys::Z,true); break;
+            case 2: Key(EKeys::Z,false); Key(EKeys::RightMouseButton,true); break;
+            case 3:
+                if (!AimsOverShoulder() || Runner.IsIronAiming()) return Finish(false);
+                Key(EKeys::Z,true); break;
+            case 4:
+                if (!Iron() || !SavedIron(true) || !FPryorsScopeTest::CheckSightProfiles(Runner)) return Finish(false);
+                Key(EKeys::Z,false);
+                AmmoBefore=Runner.Ammo();
+                Key(EKeys::LeftMouseButton,true); break;
+            case 5:
+                Key(EKeys::LeftMouseButton,false);
+                if (Runner.Ammo()>=AmmoBefore || !Iron()) return Finish(false);
+                Key(EKeys::RightMouseButton,false); break;
+            case 6:
+                if (Runner.IronAlpha>.01f || Runner.Aim>.01f || Distance<ThirdNear) return Finish(false);
+                {
+                    int32 SecondModel=5;
+                    FParse::Value(FCommandLine::Get(),TEXT("IronModel="),SecondModel);
+                    if (!Equip(SecondModel)) return Finish(false);
+                }
+                break;
+            case 7: Key(EKeys::RightMouseButton,true); break;
+            case 8:
+                if (Runner.DesignIndex()>=9 || Runner.DesignIndex()==1 || Runner.DesignIndex()==8)
+                    return Finish(AimsOverShoulder() && !Runner.IsIronAiming() && SavedIron(true));
+                if (!Iron()) return Finish(false);
+                Key(EKeys::Z,true); break;
+            case 9:
+                if (!AimsOverShoulder() || !SavedIron(false)) return Finish(false);
+                Key(EKeys::Z,false); Key(EKeys::RightMouseButton,false); break;
+            case 10: Key(EKeys::RightMouseButton,true); break;
+            case 11: return Finish(AimsOverShoulder() && !Runner.IsIronAiming());
+            }
+            return Next();
+        }
         if (FParse::Param(FCommandLine::Get(),TEXT("ShoulderRoom")))
         {
             // Back up to the inside of the terrace entrance, looking at the kitchen.

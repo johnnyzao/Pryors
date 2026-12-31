@@ -428,7 +428,7 @@ void APryorsGallery::LeaveGarage()
 
 bool APryorsGallery::ChooseGarageCar(int32 Variant)
 {
-    if (!bBase || !APryorsCar::IsGarageCar(Variant)) return false;
+    if (!bBase || !APryorsCar::IsCivilianCar(Variant)) return false;
     if (!GarageCar.IsValid() || !GarageCar->SelectFleetCar(Variant))
     {
         Status=TEXT("Could not load the car.");
@@ -451,7 +451,7 @@ void APryorsGallery::BaseAction(FKey Key)
         if (Key==EKeys::Escape) bGarageMenu=false;
         if (Key==EKeys::Up || Key==EKeys::Down)
         {
-            constexpr int32 Count=APryorsCar::GarageCount;
+            constexpr int32 Count=APryorsCar::CivilianCount;
             const int32 Step=Key==EKeys::Down ? 1 : -1;
             for (int32 I=0;I<Count;++I)
                 if (APryorsCar::GarageCars[I]==GarageFocus)

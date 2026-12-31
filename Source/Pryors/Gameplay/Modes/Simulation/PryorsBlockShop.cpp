@@ -150,7 +150,7 @@ void FPryorsBlockShop::BeginCarDraw(APryorsPlayerController& PC)
 {
     DrawCars.Reset();
     for (int32 Id:APryorsCar::GarageCars)
-        if (APryorsCar::IsFourWheeled(Id)) DrawCars.Add(Id);
+        if (APryorsCar::IsCivilianCar(Id) && APryorsCar::IsFourWheeled(Id)) DrawCars.Add(Id);
     if (DrawCars.IsEmpty())
     {
         SetView(PC,EView::Closed);
@@ -193,7 +193,7 @@ void FPryorsBlockShop::TickCarDraw(APryorsPlayerController& PC,float Delta)
 
 int32 FPryorsBlockShop::SkinOn(int32 CarRow) const
 {
-    if (CarRow<0 || CarRow>=APryorsCar::GarageCount) return 0;
+    if (CarRow<0 || CarRow>=APryorsCar::CivilianCount) return 0;
     const int32 Model=APryorsCar::GarageCars[CarRow];
     return CarRow==Shown && ShownSkin>=0 ? PryorsSC::WearableSkin(ShownSkin,Model) : UPryorsConnection::CarSkin(Model);
 }
@@ -202,14 +202,14 @@ void FPryorsBlockShop::BuyCar(APryorsPlayerController& PC)
 {
     if (PryorsArena::Active(PC.GetWorld()))
     {
-        if (Row>=0 && Row<APryorsCar::GarageCount)
+        if (Row>=0 && Row<APryorsCar::CivilianCount)
         {
             SetView(PC,EView::Closed);
             PC.ServerArena(PryorsArena::Drive,APryorsCar::GarageCars[Row]);
         }
         return;
     }
-    if (!PC.AdminMode() || !bLab || Row<0 || Row>=APryorsCar::GarageCount) return;
+    if (!PC.AdminMode() || !bLab || Row<0 || Row>=APryorsCar::CivilianCount) return;
     const int32 Model=APryorsCar::GarageCars[Row];
     const bool bShowroom=View==EView::Showroom;
     SetView(PC,EView::Closed);
@@ -220,10 +220,10 @@ void FPryorsBlockShop::BuyCar(APryorsPlayerController& PC)
     else PC.ServerTestZoneCar(Model,Coat,false,Skin);
 }
 
-void FPryorsBlockShop::DeliverCar(APryorsPlayerController& PC,int32 Model,int32 Coat,bool bStartDriving,int32 Skin)
+void FPryorsBlockShop::DeliverCar(APryorsPlayerController& PC,int32 Model,int32 Coat,bool bStartDriving,int32 Skin,bool bAdminCatalogue)
 {
     auto* World=PC.GetWorld();
-    if (!PC.HasAuthority() || APryorsHomeMode::Raiding(World) || PC.bAwaitingGarage || !PC.AdminMode() || !bLab || !APryorsCar::IsGarageCar(Model) ||
+    if (!PC.HasAuthority() || APryorsHomeMode::Raiding(World) || PC.bAwaitingGarage || !PC.AdminMode() || !bLab || !APryorsCar::IsGarageCar(Model) || (!APryorsCar::IsCivilianCar(Model) && !bAdminCatalogue) ||
         (bStartDriving && !APryorsCar::IsFourWheeled(Model))) return;
     // In Pipas a car only comes from the machine by the snack bar.
     if (const auto* State=World->GetGameState<APryorsGameState>(); State && State->bLobby) return;
@@ -236,13 +236,13 @@ void FPryorsBlockShop::DeliverCar(APryorsPlayerController& PC,int32 Model,int32 
     {
         const auto Token=++NextOrder;
         PendingCars.Add(&PC,Token);
-        World->GetTimerManager().SetTimerForNextTick(FTimerDelegate::CreateWeakLambda(&PC,[World,&PC,Token,Model,Coat,bStartDriving,Skin]
+        World->GetTimerManager().SetTimerForNextTick(FTimerDelegate::CreateWeakLambda(&PC,[World,&PC,Token,Model,Coat,bStartDriving,Skin,bAdminCatalogue]
         {
             if (PC.GetWorld()!=World) return;
             auto* State=World->GetGameState<APryorsGameState>();
             if (!State || !State->Block) return;
             auto& Shop=State->Block->Shop;
-            if (Shop.PendingCars.FindRef(&PC)==Token) Shop.DeliverCar(PC,Model,Coat,bStartDriving,Skin);
+            if (Shop.PendingCars.FindRef(&PC)==Token) Shop.DeliverCar(PC,Model,Coat,bStartDriving,Skin,bAdminCatalogue);
         }));
         return;
     }
@@ -503,7 +503,7 @@ bool FPryorsBlockShop::Input(APryorsPlayerController& PC,const FKey& Key)
                 Value=Next;
                 PryorsSfx::Menu(&PC,PryorsSfx::EMenu::Move);
             };
-            constexpr int32 Cars=APryorsCar::GarageCount;
+            constexpr int32 Cars=APryorsCar::CivilianCount;
             const int32 Coats=APryorsCar::Coats().Num();
             const auto Step=[&](int32 By) { Pick(Row,(Row+Cars+By)%Cars); };
             // The colours first, then the drawings made for this car. A picked colour takes the drawing off.
@@ -545,7 +545,7 @@ bool FPryorsBlockShop::Input(APryorsPlayerController& PC,const FKey& Key)
         }
         if (View==EView::Cars)
         {
-            constexpr int32 Count=APryorsCar::GarageCount;
+            constexpr int32 Count=APryorsCar::CivilianCount;
             if (Key==EKeys::Escape || PryorsKeys::Is(EPryorsAction::Use,Key)) SetView(PC,EView::Closed);
             else if (Browse(PC,Key,Row,Count)) return true;
             else if (Key==EKeys::Enter) BuyCar(PC);
@@ -673,14 +673,14 @@ void FPryorsBlockShop::Page(const APryorsPlayerController& PC,PryorsStore::FPage
     {
         const bool bArena=PryorsArena::Active(PC.GetWorld());
         Out.Hints.Add({TEXT("Enter"),bArena ? TEXT("Enter with car") : TEXT("Spawn")});
-        if (Row>=0 && Row<APryorsCar::GarageCount) PryorsFleetMeshes::PrepareGarageCar(APryorsCar::GarageCars[Row]);
+        if (Row>=0 && Row<APryorsCar::CivilianCount) PryorsFleetMeshes::PrepareGarageCar(APryorsCar::GarageCars[Row]);
         Out.Title=TEXT("Choose a car");
         Out.Corner=bArena ? TEXT("FFA") : TEXT("TestZone");
         Out.Note=bArena ? TEXT("Enter with car") : TEXT("Delivered to the first free spot.");
         static const TCHAR* Models[]={TEXT("Sports car"),TEXT("Motorcycle"),TEXT("Motorcycle"),TEXT("SUV"),TEXT("Hot hatch"),TEXT("Sedan"),TEXT("Sports car"),TEXT("Sports car"),TEXT("Sports car"),TEXT("Sports car"),TEXT("Van"),TEXT("Pickup")};
-        static_assert(UE_ARRAY_COUNT(Models)==APryorsCar::GarageCount);
+        static_assert(UE_ARRAY_COUNT(Models)==APryorsCar::CivilianCount);
         for (int32 I:APryorsCar::GarageCars)
-            Out.Cards.Add({PryorsStudio::Car(I+1),APryorsCar::FleetName(I),Models[I-APryorsCar::FirstGarageCar]});
+            if (APryorsCar::IsCivilianCar(I)) Out.Cards.Add({PryorsStudio::Car(I+1),APryorsCar::FleetName(I),Models[I-APryorsCar::FirstGarageCar]});
         Out.Action=[bArena](int32) { return FString(bArena ? TEXT("Enter with car") : TEXT("Spawn")); };
         Out.Hints.Add({FString(TEXT("Esc")),TEXT("Close")});
         return;

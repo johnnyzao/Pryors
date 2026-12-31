@@ -4,6 +4,7 @@
 #include "TextureResource.h"
 #include "PryorsPlayerState.h"
 #include "PryorsMaps.h"
+#include "PryorsCity.h"
 #include "PryorsHUDPen.h"
 #include "PryorsChart.h"
 #include "PryorsHeistMap.h"
@@ -25,7 +26,7 @@ namespace PryorsHUDCanvas
     {
         const double X=Position.X*.01,Y=FMath::Abs(Position.Y)*.01;
         if (PryorsMaps::IsTwin(World))
-            return Position.Y>50000 && X<-440 ? TEXT("Middle Island") : Position.Y>51000 ? TEXT("Gaia") : TEXT("Porto");
+            return Position.Y>0 ? TEXT("Gaia") : TEXT("Porto");
         if (PryorsMaps::IsMarina(World))
         {
             // Marina plan axes, turned 19.65 degrees from the world.
@@ -374,8 +375,17 @@ namespace PryorsHUDCanvas
                 }
                 else
                 {
-                    Mark(20,445,90,TEXT("Dock"),EMapIcon::Luggage); Mark(-175,600,90,TEXT("Dock"),EMapIcon::Luggage);
-                    Mark(180,190,88,TEXT("Porto")); Mark(230,780,85,TEXT("Gaia")); Mark(-590,640,135,TEXT("Middle Island"));
+                    Mark(390,-430,88,TEXT("Porto"));
+                    Mark(390,430,85,TEXT("Gaia"));
+                    const auto* World=Player.GetWorld();
+                    for (int32 I=0;I<PryorsMaps::Counters(World);++I)
+                    {
+                        const auto At=PryorsMaps::Quay(World,I).TransformPosition(PryorsCity::Exchange);
+                        const auto Q=Chart.Project(At);
+                        // Keep the sale pin clear above the counter and point back to it.
+                        B.Line(Q.X,Q.Y,Q.X,Q.Y+18,Paper,2);
+                        Place((Q.X-L)/W,(Q.Y+33-T)/H,76,TEXT("Dock"),EMapIcon::Luggage);
+                    }
                 }
             }
             else

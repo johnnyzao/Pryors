@@ -111,7 +111,8 @@ class FPryorsGameModule final : public FDefaultGameModuleImpl
             auto* Mesh=Cast<UStaticMesh>(Object);
             if (!Mesh) return;
             const auto Path=Mesh->GetPathName();
-            if (Path==TEXT("/Engine/BasicShapes/Cube.Cube"))
+            if (Path==TEXT("/Engine/BasicShapes/Cube.Cube") ||
+                Path==TEXT("/Game/Pryors/Equipment/Weapons/MX7/SM_MX7.SM_MX7"))
                 Mesh->bAllowCPUAccess=true;
         });
     }

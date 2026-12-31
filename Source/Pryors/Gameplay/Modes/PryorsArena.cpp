@@ -185,8 +185,8 @@ void APryorsPlayerController::ServerArena_Implementation(int32 Action,int32 Sele
         if (Action!=Drive && Action!=Walk) return;
         if (RoomKit==INDEX_NONE) { CityNotice(TEXT("Choose a kit first"),true); return; }
         const int32 Model=Action==Drive ? Selection : INDEX_NONE;
-        if (Action==Drive && !APryorsCar::IsGarageCar(Model)) return;
-        if (!ArenaLife.Select({RoomKit,Model},PryorsCombatKits::Count,APryorsCar::IsGarageCar(Model))) return;
+        if (Action==Drive && !APryorsCar::IsCivilianCar(Model)) return;
+        if (!ArenaLife.Select({RoomKit,Model},PryorsCombatKits::Count,APryorsCar::IsCivilianCar(Model))) return;
         if (Action==Drive && !PryorsFleetMeshes::PrepareGarageCar(Model))
         {
             if (!Shop.PendingCars.Contains(this))

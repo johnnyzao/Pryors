@@ -92,7 +92,7 @@ void APryorsTurntable::Tick(float Dt)
     if (!bNear && !bWatched) return;
     if (!Disc->GetStaticMesh() && FPackageName::DoesPackageExist(TEXT("/Game/Pryors/Art/Town/SM_Room_Disc")))
         Disc->SetStaticMesh(LoadObject<UStaticMesh>(nullptr,TEXT("/Game/Pryors/Art/Town/SM_Room_Disc.SM_Room_Disc")));
-    if (Shop.Shown>=0 && Shop.Shown<APryorsCar::GarageCount) Park(APryorsCar::GarageCars[Shop.Shown],Shop.SkinOn(Shop.Shown));
+    if (Shop.Shown>=0 && Shop.Shown<APryorsCar::CivilianCount) Park(APryorsCar::GarageCars[Shop.Shown],Shop.SkinOn(Shop.Shown));
     if (Coat!=Shop.ShownCoat)
     {
         Coat=Shop.ShownCoat;
@@ -169,13 +169,13 @@ namespace PryorsTurntable
         float SkinX(int32 Count) { return 640-SkinW*Count*.5f; }
         bool In(FVector2D P,float X,float Y,float W,float H) { return P.X>=X && P.Y>=Y && P.X<X+W && P.Y<Y+H; }
         // The motorcycles have a single colour.
-        bool Painted(int32 Row) { return Row>=0 && Row<APryorsCar::GarageCount && APryorsCar::IsFourWheeled(APryorsCar::GarageCars[Row]); }
+        bool Painted(int32 Row) { return Row>=0 && Row<APryorsCar::CivilianCount && APryorsCar::IsFourWheeled(APryorsCar::GarageCars[Row]); }
     }
 
     TArray<int32,TInlineAllocator<4>> Skins(int32 Row)
     {
         TArray<int32,TInlineAllocator<4>> Out;
-        if (Row<0 || Row>=APryorsCar::GarageCount) return Out;
+        if (Row<0 || Row>=APryorsCar::CivilianCount) return Out;
         for (int32 I=1;I<APryorsCar::Skins().Num();++I) if (PryorsSC::WearableSkin(I,APryorsCar::GarageCars[Row])) Out.Add(I);
         return Out;
     }
@@ -199,7 +199,7 @@ namespace PryorsTurntable
         using namespace PryorsHUDCanvas;
         FHUDPen B{{Board}};
         B.Scale=FMath::Min(B.Canvas.SizeX/1280.f,B.Canvas.SizeY/720.f);
-        if (B.Scale<=0 || Shop.Row<0 || Shop.Row>=APryorsCar::GarageCount) return;
+        if (B.Scale<=0 || Shop.Row<0 || Shop.Row>=APryorsCar::CivilianCount) return;
         // The frame of the menus is centred on the screen, whatever its shape.
         const float X0=(B.Canvas.SizeX/B.Scale-1280)*.5f,Y0=(B.Canvas.SizeY/B.Scale-720)*.5f;
         const auto Over=Under(PryorsStore::Pointer(PC),Shop.Row);

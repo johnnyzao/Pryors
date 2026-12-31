@@ -512,7 +512,7 @@ FString UPryorsGuild::TravelName() const
 
 void UPryorsGuild::SyncAlias()
 {
-    // The account follows the name signed on the opening board, once per session: a taken name keeps the old alias.
+    // Sync the profile name once per session. A taken name keeps the old alias.
     static FString Tried;
     const FString Signed=FPryorsBooking::StoredName();
     if (!Registered() || bBusy || Signed==Alias || Signed==Tried || PryorsPlayerName::Clean(Signed,0)!=Signed) return;

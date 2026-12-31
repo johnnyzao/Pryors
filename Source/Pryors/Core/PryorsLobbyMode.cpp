@@ -169,7 +169,7 @@ void APryorsLobbyMode::RequestCar(APryorsPlayerController& PC,int32 RequestedMod
 {
     if (!HasAuthority() || Away.Contains(&PC)) return;
     const TWeakObjectPtr<APryorsPlayerController> Key(&PC);
-    const int32 Model=APryorsCar::GarageSelection(RequestedModel);
+    const int32 Model=APryorsCar::IsCivilianCar(RequestedModel) ? RequestedModel : APryorsCar::DefaultCar;
     const int32 Coat=APryorsCar::Coats().IsValidIndex(RequestedCoat) ? RequestedCoat : 0;
     const int32 Skin=PryorsSC::WearableSkin(RequestedSkin,Model,PC.IsLocalController());
     PendingCars.Remove(Key);

@@ -105,7 +105,7 @@ public:
 
     // Travel options for the squad's visit to the Bay: ?Profile, ?PryorsName, ?Squad and ?Player.
     FString TravelOptions() const;
-    // The name every room shows on the nametag and the kill feed: the one signed on the opening board,
+    // The name every room shows on the nametag and the kill feed: the one chosen on first entry,
     // then the account alias, then the Windows name. Always 3 to 14 of [A-Za-z0-9_-].
     FString TravelName() const;
 

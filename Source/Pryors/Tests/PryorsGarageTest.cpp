@@ -128,6 +128,7 @@ FAutoConsoleCommand GarageTest(TEXT("Pryors.TestGarages"),TEXT("Check the select
                 if (Door>=0) PryorsNeighbourhood::TurnDoor(*World,Door,1,false);
                 for (int32 Model:APryorsCar::GarageCars)
                 {
+                    if (!APryorsCar::IsCivilianCar(Model)) continue;
                     ++Total;
                     Passed+=DriveBay(*World,*Driver,Door,Bay,Model);
                 }

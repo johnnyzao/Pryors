@@ -21,6 +21,62 @@
 
 namespace
 {
+    // Review surveyed locations with the ordinary on-foot camera. Do not
+    // replace the view target or change the player's shoulder, zoom or FOV.
+    struct FPortoFootReview
+    {
+        FString Folder;
+        TArray<FString> Stops;
+        int32 Index=0;
+        bool WaitingForFrame=false;
+        FVector Expected=FVector::ZeroVector;
+        FTimerHandle Timer;
+
+        void Tick(UWorld& World)
+        {
+            if (FScreenshotRequest::IsScreenshotRequested()) return;
+            auto* PC=World.GetFirstPlayerController();
+            auto* P=PC ? Cast<APryorsCharacter>(PC->GetPawn()) : nullptr;
+            if (!P || !World.GetGameViewport()) return;
+            if (Index>=Stops.Num())
+            {
+                UE_LOG(LogTemp,Display,TEXT("PORTO_FOOT done=%d"),Index);
+                World.GetTimerManager().ClearTimer(Timer);
+                FPlatformMisc::RequestExit(false);
+                return;
+            }
+            if (WaitingForFrame)
+            {
+                const FVector Actual=P->GetActorLocation();
+                UE_LOG(LogTemp,Display,TEXT("PORTO_FOOT index=%d distance=%.1f at=%s"),Index,
+                    FVector::Distance(Expected,Actual),*Actual.ToString());
+                FScreenshotRequest::RequestScreenshot(Folder/FString::Printf(TEXT("%03d.png"),Index),false,false);
+                ++Index;
+                WaitingForFrame=false;
+                return;
+            }
+            const FString& Row=Stops[Index];
+            float Pitch=0,Yaw=0;
+            if (!Expected.InitFromString(Row) || !FParse::Value(*Row,TEXT("Yaw="),Yaw) ||
+                !FParse::Value(*Row,TEXT("Pitch="),Pitch))
+            {
+                UE_LOG(LogTemp,Error,TEXT("PORTO_FOOT invalid=%d"),Index);
+                ++Index;
+                return;
+            }
+            FHitResult Floor;
+            const FVector Search(0,0,95);
+            FCollisionQueryParams Query(SCENE_QUERY_STAT(PortoFootFloor),false,P);
+            if (World.LineTraceSingleByChannel(Floor,Expected+Search,Expected-Search,ECC_Pawn,Query))
+                Expected.Z=Floor.ImpactPoint.Z;
+            Expected.Z+=105;
+            P->SetActorLocationAndRotation(Expected,FRotator(0,Yaw,0),false,nullptr,ETeleportType::TeleportPhysics);
+            PC->SetControlRotation(FRotator(Pitch,Yaw,0));
+            if (auto* HUD=PC->GetHUD()) HUD->bShowHUD=false;
+            WaitingForFrame=true;
+        }
+    };
+
     // Standalone test only. Place the fixture once, then use normal player input.
     struct FBayCrossing
     {
@@ -101,6 +157,15 @@ void PryorsBayTest::Run(UWorld& World)
 {
     PryorsCityAudit::Run(World);
     FString Dir;
+    if (World.GetNetMode()==NM_Standalone && FParse::Value(FCommandLine::Get(),TEXT("PortoFootReview="),Dir))
+    {
+        auto Review=MakeShared<FPortoFootReview>();
+        Review->Folder=Dir;
+        FFileHelper::LoadFileToStringArray(Review->Stops,*(Dir/TEXT("poses.txt")));
+        World.GetTimerManager().SetTimer(Review->Timer,FTimerDelegate::CreateWeakLambda(&World,
+            [&World,Review](){ Review->Tick(World); }),1.65f,true,4.f);
+        return;
+    }
     if (World.GetNetMode()==NM_Standalone && FParse::Value(FCommandLine::Get(),TEXT("BayCrossing="),Dir))
     {
         TArray<FString> Lines;

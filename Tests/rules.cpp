@@ -91,6 +91,13 @@ extern "C" int RunTests()
         CHECK(rennard.Wheelbase==245.f && rennard.Launch<lambo.Launch && rennard.ForwardSpeed<lambo.ForwardSpeed);
         CHECK(rennard.FrontDrive>0.f && rennard.FrontDrive<.5f);
         CHECK(proxity.Wheelbase==297.5f && proxity.FrontDrive==1.f);
+        constexpr auto karsen=FleetProfile(VehicleClass::Compact,19);
+        constexpr auto adler=FleetProfile(VehicleClass::SportSedan,20);
+        constexpr auto stahl=FleetProfile(VehicleClass::SportSedan,21);
+        CHECK(karsen.Wheelbase==268.6f && karsen.FrontDrive==tartan.FrontDrive);
+        CHECK(adler.Wheelbase==285.f && adler.FrontDrive==stern.FrontDrive);
+        CHECK(stahl.Wheelbase==293.f && stahl.FrontDrive==.40f);
+        CHECK(karsen.ForwardSpeed<adler.ForwardSpeed && adler.ForwardSpeed<stahl.ForwardSpeed);
         CHECK(ironhorn.Wheelbase==379.1f && ironhorn.Mass==2.1f && ironhorn.Mass<Profile(VehicleClass::OffRoad).Mass);
     }
     // Same 75 km/h entry: compare yaw build-up and sustained pace across the fleet.
