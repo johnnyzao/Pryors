@@ -104,6 +104,11 @@ function Test-Turn {
     $script:ticket=New-Ticket
     $false
 }
+function Test-CodeError {
+    # An error in the code, not a compiler that broke or ran out of memory.
+    (Test-Path -LiteralPath $log) -and
+        (Select-String -LiteralPath $log -Pattern '\.(cpp|h|inl)\(\d+(,\d+)?\): (fatal )?error (?!C(1001|1002|1060|1063|1069|1076|1083|1090|1102|1201|3859):)C\d+' -Quiet)
+}
 function Test-KnownError {
     if ($Force) { return $false }
     & python $errors check --project $Project --store $failures | Out-Host
@@ -210,7 +215,21 @@ try {
                 $pending=Join-Path $bulkRoot 'Intermediate/PryorsEditor.pending'
                 [IO.File]::WriteAllText($pending,[string]$PID)
             }
-            for ($attempt=1; $attempt -le 2; $attempt++) {
+            # The recently edited files alone, so a mistake stops everybody after a minute and not after the whole build.
+            $broken=$false
+            $first=@(if ($standard) { & python $errors first --project $Project --store $failures })
+            if ($first.Count) {
+                Write-Host "Compiling the $($first.Count) recently edited files first."
+                Wait-StartGap
+                if (Test-Path -LiteralPath $log) { Remove-Item -LiteralPath $log }
+                $started=[DateTime]::UtcNow.Ticks
+                & $dotnet.FullName $ubt $Target Win64 $Configuration "-Project=$Project" -NoMutex -NoHotReloadFromIDE -NoEngineChanges "-MaxParallelActions=$Actions" "-Log=$log" @compileArgs @($first | ForEach-Object { "-SingleFile=$_" }) | Out-Host
+                $code=$LASTEXITCODE
+                # Anything but an error in the code is left to the full build.
+                $broken=$code -and (Test-CodeError)
+                if ($broken) { Write-Host 'Stopped here: the edited files do not compile. The rest was not built.' }
+            }
+            for ($attempt=1; $attempt -le 2 -and !$broken; $attempt++) {
                 if ($verify) { $before=@(Get-PryorsSourceState $bulkRoot) }
                 for ($try=1; $try -le 3; $try++) {
                     Wait-StartGap
@@ -225,6 +244,8 @@ try {
                     }
                     # A real compile error ends with a Result line. Without one, the tool itself crashed.
                     if (!$code -or ((Test-Path -LiteralPath $log) -and (Select-String -LiteralPath $log -Pattern '^Result:' -Quiet))) { break }
+                    # A build monitor may stop the build at its first error. Trying again would only repeat it.
+                    if (Test-CodeError) { Write-Host 'Stopped at an error in the code.'; break }
                     if ($try -lt 3) { Write-Host "UnrealBuildTool stopped before finishing (exit $code). Trying again." }
                 }
                 if ($code -or !$verify) { break }

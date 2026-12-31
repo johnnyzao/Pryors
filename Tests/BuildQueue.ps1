@@ -58,17 +58,33 @@ public static class Fake {
         using (var m = new Mutex(false, "Local\\Pryors-Build-Test-Trace")) { m.WaitOne(); File.AppendAllText(path, text + "\r\n"); m.ReleaseMutex(); }
     }
     public static int Main(string[] args) {
-        string dir = null, log = null;
+        string dir = null, log = null; var only = new System.Collections.Generic.List<string>();
         foreach (var a in args) {
             if (a.StartsWith("-Project=")) dir = Path.GetDirectoryName(a.Substring(9));
             if (a.StartsWith("-Log=")) log = a.Substring(5);
+            if (a.StartsWith("-SingleFile=")) only.Add(Path.GetFullPath(a.Substring(12)));
         }
         string trace = Path.Combine(Path.GetDirectoryName(dir), "trace.txt"), copy = Path.GetFileName(dir);
         string source = File.ReadAllText(Path.Combine(dir, "source.txt")); int id = Process.GetCurrentProcess().Id;
+        if (only.Count > 0) {
+            string wrong = "";
+            foreach (var file in only) if (File.ReadAllText(file).Contains("BAD"))
+                wrong += " Compile [x64] " + Path.GetFileName(file) + ": Exited with error code 2 . The build will fail.\r\n" + file + "(3,5): error C4459: hidden name\r\n";
+            only.Sort();
+            Say(trace, "first|" + copy + "|" + string.Join(",", only.ConvertAll(Path.GetFileName)) + "|" + DateTime.UtcNow.Ticks + "|" + id);
+            File.WriteAllText(log, wrong == "" ? "Result: Succeeded" : wrong + "Result: Failed");
+            return wrong == "" ? 0 : 6;
+        }
         string crash = Path.Combine(dir, "crash.txt");
         if (File.Exists(Path.Combine(dir, "no-log.txt"))) {
             Console.Error.WriteLine("Simulated failure before logging");
             return 159;
+        }
+        if (File.Exists(Path.Combine(dir, "monitor.txt"))) {
+            Say(trace, "start|" + copy + "|monitor|" + DateTime.UtcNow.Ticks + "|" + id);
+            File.WriteAllText(log, Path.Combine(dir, "Source", "Fake.cpp") + "(3,5): error C4456: hidden name\r\n");
+            Say(trace, "end|" + copy + "|monitor|" + DateTime.UtcNow.Ticks + "|" + id);
+            return 1;
         }
         if (File.Exists(crash)) { File.Delete(crash); return 159; }
         Say(trace, "start|" + copy + "|" + source + "|" + DateTime.UtcNow.Ticks + "|" + id);
@@ -201,6 +217,28 @@ public static class Fake {
             $events[-2].Kind -eq 'start' -and $events[-1].Kind -eq 'end' -and $events[-2].Id -eq $events[-1].Id) "Force attempt $attempt exit $($forced.ExitCode): $(Get-Content -Raw $forced.Out) $(Get-Content -Raw $forced.Err)"
     }
     Confirm (((Get-Content "$trace.limit" | Select-Object -Unique) -join ',') -eq '3') 'The limit of errors did not reach the compiler.'
+
+    # In a long build the edited files compile first, and a mistake there spares the rest.
+    New-Copy early
+    $obj="$fixture/early/Intermediate/Build/Win64/x64/UnrealEditor/Development/Pryors"
+    Set-Content "$fixture/early/Source/Wide.h" 'int Wide;'
+    foreach ($n in 1..45) { Set-Content "$fixture/early/Source/Part$n.cpp" '#include "Wide.h"'; Set-Content "$obj/Part$n.cpp.obj" 'object' }
+    Start-Sleep -Milliseconds 1100
+    Set-Content "$fixture/early/Source/Wide.h" 'int Wider;'
+    Set-Content "$fixture/early/Source/Part7.cpp" "#include `"Wide.h`"`nBAD"
+    $early=Start-Build early; Wait-Run $early
+    $firsts=@(Read-Trace | Where-Object { $_.Copy -eq 'early' -and $_.Kind -eq 'first' })
+    Confirm ($early.ExitCode -eq 6 -and (Get-Starts early) -eq 0) "A mistake in an edited file did not stop the build early: $(Get-Content -Raw $early.Out) $(Get-Content -Raw $early.Err)"
+    Confirm ($firsts.Count -eq 1 -and $firsts[0].Source -eq 'Part7.cpp') "Unexpected first files: $($firsts.Source)"
+    Set-Content "$fixture/early/Source/Part7.cpp" '#include "Wide.h"'
+    $early=Start-Build early; Wait-Run $early
+    Confirm ($early.ExitCode -eq 0 -and (Get-Starts early) -eq 1) "The full build did not follow: $(Get-Content -Raw $early.Out) $(Get-Content -Raw $early.Err)"
+
+    # A monitor that stops the build at its first error leaves no result line. It is not tried again.
+    New-Copy watched
+    Set-Content "$fixture/watched/monitor.txt" ''
+    $watched=Start-Build watched; Wait-Run $watched
+    Confirm ($watched.ExitCode -eq 1 -and (Get-Starts watched) -eq 1) "A build stopped at an error was repeated: $(Get-Content -Raw $watched.Out)"
 
     # One slot: the root passes ahead, the others keep their order, and a killed one loses its place.
     'i','j','k','l','m' | ForEach-Object { New-Copy $_ }
