@@ -215,21 +215,7 @@ try {
                 $pending=Join-Path $bulkRoot 'Intermediate/PryorsEditor.pending'
                 [IO.File]::WriteAllText($pending,[string]$PID)
             }
-            # The recently edited files alone, so a mistake stops everybody after a minute and not after the whole build.
-            $broken=$false
-            $first=@(if ($standard) { & python $errors first --project $Project --store $failures })
-            if ($first.Count) {
-                Write-Host "Compiling the $($first.Count) recently edited files first."
-                Wait-StartGap
-                if (Test-Path -LiteralPath $log) { Remove-Item -LiteralPath $log }
-                $started=[DateTime]::UtcNow.Ticks
-                & $dotnet.FullName $ubt $Target Win64 $Configuration "-Project=$Project" -NoMutex -NoHotReloadFromIDE -NoEngineChanges "-MaxParallelActions=$Actions" "-Log=$log" @compileArgs @($first | ForEach-Object { "-SingleFile=$_" }) | Out-Host
-                $code=$LASTEXITCODE
-                # Anything but an error in the code is left to the full build.
-                $broken=$code -and (Test-CodeError)
-                if ($broken) { Write-Host 'Stopped here: the edited files do not compile. The rest was not built.' }
-            }
-            for ($attempt=1; $attempt -le 2 -and !$broken; $attempt++) {
+            for ($attempt=1; $attempt -le 2; $attempt++) {
                 if ($verify) { $before=@(Get-PryorsSourceState $bulkRoot) }
                 for ($try=1; $try -le 3; $try++) {
                     Wait-StartGap

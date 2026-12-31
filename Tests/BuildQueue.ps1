@@ -58,23 +58,13 @@ public static class Fake {
         using (var m = new Mutex(false, "Local\\Pryors-Build-Test-Trace")) { m.WaitOne(); File.AppendAllText(path, text + "\r\n"); m.ReleaseMutex(); }
     }
     public static int Main(string[] args) {
-        string dir = null, log = null; var only = new System.Collections.Generic.List<string>();
+        string dir = null, log = null;
         foreach (var a in args) {
             if (a.StartsWith("-Project=")) dir = Path.GetDirectoryName(a.Substring(9));
             if (a.StartsWith("-Log=")) log = a.Substring(5);
-            if (a.StartsWith("-SingleFile=")) only.Add(Path.GetFullPath(a.Substring(12)));
         }
         string trace = Path.Combine(Path.GetDirectoryName(dir), "trace.txt"), copy = Path.GetFileName(dir);
         string source = File.ReadAllText(Path.Combine(dir, "source.txt")); int id = Process.GetCurrentProcess().Id;
-        if (only.Count > 0) {
-            string wrong = "";
-            foreach (var file in only) if (File.ReadAllText(file).Contains("BAD"))
-                wrong += " Compile [x64] " + Path.GetFileName(file) + ": Exited with error code 2 . The build will fail.\r\n" + file + "(3,5): error C4459: hidden name\r\n";
-            only.Sort();
-            Say(trace, "first|" + copy + "|" + string.Join(",", only.ConvertAll(Path.GetFileName)) + "|" + DateTime.UtcNow.Ticks + "|" + id);
-            File.WriteAllText(log, wrong == "" ? "Result: Succeeded" : wrong + "Result: Failed");
-            return wrong == "" ? 0 : 6;
-        }
         string crash = Path.Combine(dir, "crash.txt");
         if (File.Exists(Path.Combine(dir, "no-log.txt"))) {
             Console.Error.WriteLine("Simulated failure before logging");
@@ -217,22 +207,6 @@ public static class Fake {
             $events[-2].Kind -eq 'start' -and $events[-1].Kind -eq 'end' -and $events[-2].Id -eq $events[-1].Id) "Force attempt $attempt exit $($forced.ExitCode): $(Get-Content -Raw $forced.Out) $(Get-Content -Raw $forced.Err)"
     }
     Confirm (((Get-Content "$trace.limit" | Select-Object -Unique) -join ',') -eq '3') 'The limit of errors did not reach the compiler.'
-
-    # In a long build the edited files compile first, and a mistake there spares the rest.
-    New-Copy early
-    $obj="$fixture/early/Intermediate/Build/Win64/x64/UnrealEditor/Development/Pryors"
-    Set-Content "$fixture/early/Source/Wide.h" 'int Wide;'
-    foreach ($n in 1..45) { Set-Content "$fixture/early/Source/Part$n.cpp" '#include "Wide.h"'; Set-Content "$obj/Part$n.cpp.obj" 'object' }
-    Start-Sleep -Milliseconds 1100
-    Set-Content "$fixture/early/Source/Wide.h" 'int Wider;'
-    Set-Content "$fixture/early/Source/Part7.cpp" "#include `"Wide.h`"`nBAD"
-    $early=Start-Build early; Wait-Run $early
-    $firsts=@(Read-Trace | Where-Object { $_.Copy -eq 'early' -and $_.Kind -eq 'first' })
-    Confirm ($early.ExitCode -eq 6 -and (Get-Starts early) -eq 0) "A mistake in an edited file did not stop the build early: $(Get-Content -Raw $early.Out) $(Get-Content -Raw $early.Err)"
-    Confirm ($firsts.Count -eq 1 -and $firsts[0].Source -eq 'Part7.cpp') "Unexpected first files: $($firsts.Source)"
-    Set-Content "$fixture/early/Source/Part7.cpp" '#include "Wide.h"'
-    $early=Start-Build early; Wait-Run $early
-    Confirm ($early.ExitCode -eq 0 -and (Get-Starts early) -eq 1) "The full build did not follow: $(Get-Content -Raw $early.Out) $(Get-Content -Raw $early.Err)"
 
     # A monitor that stops the build at its first error leaves no result line. It is not tried again.
     New-Copy watched

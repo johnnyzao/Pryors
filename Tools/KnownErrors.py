@@ -3,7 +3,6 @@
     python Tools/KnownErrors.py record --project <uproject> --store <folder> --log <build log> --started <UTC ticks>
     python Tools/KnownErrors.py check  --project <uproject> --store <folder>      exit 3 when it would fail
     python Tools/KnownErrors.py clear  --project <uproject> --store <folder>      after a build that passed
-    python Tools/KnownErrors.py first  --project <uproject> --store <folder>      the few files to compile before the rest
 
 Every .cpp compiles on its own (bUseUnity is false). Its result depends on itself, the project headers
 it includes and the build rules, so the same contents always give the same error.
@@ -12,7 +11,6 @@ import argparse, hashlib, json, re, sys, time
 from pathlib import Path
 
 KEEP_HOURS = 24
-FIRST_FROM, FIRST_MOST = 40, 24
 INCLUDE = re.compile(rb'^[ \t]*#[ \t]*include[ \t]*["<]([^">]+)[">]', re.M)
 FAILED = re.compile(r'Compile \[x64\] (\S+\.cpp): Exited with error code 2 ')
 ERROR = re.compile(r'^\s*(.+?\.(?:cpp|h|inl))\(\d+(?:,\d+)?\): (?:fatal )?error (C\d+): ')
@@ -92,54 +90,20 @@ def record(sources, store, log, started):
             print(f'Remembered: {file.name}')
 
 
-def first(sources, objects):
-    """The recently edited files, so a mistake shows before the long build and not somewhere along it.
-
-    An edited .cpp stands for itself. An edited header or .inl gets one .cpp that reads it."""
-    stale, edited = [], {}
-    for path in (p for found in sources.names.values() for p in found if p.suffix == '.cpp'):
-        obj = objects / f'{path.name}.obj'
-        built = obj.stat().st_mtime if obj.is_file() else 0
-        newer = {p: p.stat().st_mtime for p in sources.needs(path) if p.stat().st_mtime > built}
-        if newer:
-            stale.append((path, newer))
-            # Without an object nothing says which header is new, so only the .cpp counts.
-            edited.update(newer if built else {path: path.stat().st_mtime})
-    picked = {path for path, newer in stale if path in newer}
-    seen = {p for path, newer in stale if path in picked for p in newer}
-    for file in sorted(set(edited) - seen, key=edited.get, reverse=True):
-        if file.suffix == '.cs' or file in seen:
-            continue
-        readers = [(path.stem != file.stem, len(sources.needs(path)), path, newer) for path, newer in stale if file in newer]
-        _, _, path, newer = min(readers, key=lambda one: one[:2])
-        picked.add(path)
-        seen.update(newer)
-    # A short build finds its own errors soon enough. So does one where almost everything was edited.
-    if len(stale) < FIRST_FROM or len(picked) * 2 > len(stale):
-        return []
-    newest = {path: max(newer.values()) for path, newer in stale}
-    return sorted(picked, key=newest.get, reverse=True)[:FIRST_MOST]
-
-
 def main():
     parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
-    parser.add_argument('action', choices=('check', 'record', 'clear', 'first'))
+    parser.add_argument('action', choices=('check', 'record', 'clear'))
     parser.add_argument('--project', type=Path, required=True)
     parser.add_argument('--store', type=Path, required=True)
     parser.add_argument('--log', type=Path)
     parser.add_argument('--started', type=int, default=0)
     args = parser.parse_args()
     sys.stdout.reconfigure(encoding='utf-8', errors='replace')
-    if args.action in ('check', 'clear') and not any(args.store.glob('*.json')):
+    if args.action != 'record' and not any(args.store.glob('*.json')):
         return 0
     sources = Sources(args.project.resolve())
     if args.action == 'record':
         record(sources, args.store, args.log, args.started)
-        return 0
-    if args.action == 'first':
-        project = args.project.resolve().parent
-        for path in first(sources, project / 'Intermediate/Build/Win64/x64/UnrealEditor/Development/Pryors'):
-            print(path)
         return 0
     same = list(matching(sources, args.store))
     if args.action == 'clear':
