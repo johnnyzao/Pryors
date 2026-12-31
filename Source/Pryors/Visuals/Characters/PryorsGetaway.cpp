@@ -59,7 +59,7 @@ bool FPryorsGetaway::Bind(UStaticMeshComponent& Model,UStaticMeshComponent& Body
     Drop->SetOnlyOwnerSee(Model.bOnlyOwnerSee);
     Drop->SetOwnerNoSee(Model.bOwnerNoSee);
     Drop->SetVisibility(Model.GetVisibleFlag());
-    Drop->SetRelativeLocation(FVector(-21.7,0,-5.5));
+    Drop->SetRelativeLocation(FVector(-21.7,.02,-4.36));
     Drop->RegisterComponent();
     Reel=Drop;
     return true;

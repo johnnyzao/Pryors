@@ -1,6 +1,7 @@
 // The magazine shares its local origin with the intact and split KA-47.
 // GLB X,Y,Z metres = Unreal X,Z,Y centimetres / 100.
-float2 axis = float2(350.,25.) - Position.xz * 10.;
+// The thin magazine is 13% shorter in height from 2 cm above the pivot down. The arc is still the one of the film.
+float2 axis = float2(350.,25.) - float2(Position.x,2.+(Position.z-2.)/.87)*10.;
 float a = atan2(axis.y,axis.x);
 float v = (a-.045)/.896;
 float u = (230.9-3.1*a+3.2*(1.-smoothstep(0.,.26,a))-length(axis))/68.;
@@ -9,7 +10,9 @@ float mask = smoothstep(.015,.057,u)*(1.-smoothstep(.95,.991,u)) *
 float frameIndex = clamp(floor(Exposure+.5),0.,30.);
 bool reverse = Position.y < 0.;
 float tile = frameIndex + (reverse && frameIndex>0. ? 30. : 0.);
-float2 uv = saturate(float2(u,v));
+// Cut the exposure at both ends instead of squeezing it.
+float w = .5+(v-.5)*.87;
+float2 uv = saturate(float2(u,w));
 bool counting = Phase>=.73 && Phase<.995;
 float dial = 0., ExposureWedge = 0.;
 if (counting) {
@@ -26,9 +29,9 @@ float2 filmUV=(origin+(uv*float2(240.,488.)+float2(8.,12.))/float2(256.,512.))*.
 float3 printColor=Texture2DSample(Atlas,AtlasSampler,filmUV).rgb;
 float edge = min(u,1.-u);
 float hole = (1.-smoothstep(.021,.029,abs(edge-.077))) *
-    (1.-smoothstep(.19,.235,abs(frac(v*16.+Impulse*.84)-.5)));
+    (1.-smoothstep(.19,.235,abs(frac(w*16.+Impulse*.84)-.5)));
 float burnEnd = 1.096-.526*pow(frameIndex/30.,1.56)+.049*sin(8.*u)+.021*sin(21.*u)+.009*cos(64.*u);
-hole*=1.-smoothstep(burnEnd-.008,burnEnd+.008,v);
+hole*=1.-smoothstep(burnEnd-.008,burnEnd+.008,w);
 printColor=lerp(printColor,float3(.878,.554,.257),hole);
 if(counting) printColor *= 1.+(ExposureWedge>0.?.44:.33)*ExposureWedge;
 float sweep=(v-1.+Reflection)*9.;

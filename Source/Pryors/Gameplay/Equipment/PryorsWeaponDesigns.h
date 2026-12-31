@@ -35,7 +35,7 @@ namespace WeaponDesigns
         {TEXT("AWX"),TEXT("AWX"),TEXT("Olive green"),TEXT("cyan"),1.28f,.27f,39,{0,0,0},{12,-3.3,5},
             TEXT("/Game/Pryors/Equipment/Weapons/AWX/SM_AWX")},
         // KA-47: the pivot is on the grip axis; one centimetre forward keeps the hand off the magazine.
-        {TEXT("KA47"),TEXT("KA-47"),TEXT("Wood and steel"),TEXT("ochre"),1.16f,.21f,21,{1,0,0},{7,-4.2,9},
+        {TEXT("KA47"),TEXT("KA-47"),TEXT("Wood and steel"),TEXT("ochre"),1.16f,.21f,21,{1,0,0},{7,-3,7.9},
             TEXT("/Game/Pryors/Equipment/Weapons/KA47/SM_KA47")},
         // MX7: the pivot is the palm on the grip, as in the MK4-A.
         {TEXT("MX7"),TEXT("MX7"),TEXT("Light alloy and black"),TEXT("mint"),.72f,.13f,19,{0,0,0},{-1,-2.95,7},

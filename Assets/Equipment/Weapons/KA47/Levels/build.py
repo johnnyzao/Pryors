@@ -3,7 +3,8 @@ blender -b <Base/final.blend> --python-exit-code 1 -P build.py -- <Levels folder
 L0 Standard, L1 Enhanced, L2 Masterwork: whole gun, _Fixed without magazine and, for L2, its own _Piece.
 Slot 0 keeps the approved sheet, so a finish still covers the gun. Slot 1 is the sheet of the new parts."""
 import bpy, bmesh, math, os, sys, numpy as np
-sys.path.insert(0, os.path.abspath(os.path.dirname(os.path.abspath(__file__)) + '/../../../../../.agents/skills/pryors-weapons/scripts')); import skin_uv
+ROOT = os.path.abspath(__file__).replace('\\', '/').split('/Assets/')[0]; sys.path.insert(0, ROOT + '/.agents/skills/pryors-weapons/scripts'); import skin_uv
+sys.path.insert(0, ROOT + '/Assets/Equipment/Weapons/KA47/Slim'); import slim   # the thin shape, last of all
 from mathutils import Vector
 OUT = os.path.abspath(sys.argv[sys.argv.index('--') + 1]); sc = bpy.context.scene
 NEAR = [True, False, False, False]; ROUND = [24, 14, 10, 6]
@@ -18,7 +19,7 @@ def sheet(name, folder, tag):
     n.links.new(r.outputs[1], b.inputs['Roughness']); n.links.new(r.outputs[2], b.inputs['Metallic'])
     k = n.nodes.new('ShaderNodeNormalMap'); n.links.new(tex('Normal', 'Non-Color').outputs[0], k.inputs[1]); n.links.new(k.outputs[0], b.inputs['Normal']); return m
 for m in bpy.data.materials: m.name = 'base_' + m.name
-GUN = sheet('M_KA47', OUT + '/../Base/textures', 'KA47'); NEW = sheet('M_KA47_Parts', OUT + '/textures', 'KA47_Parts')
+GUN = sheet('M_KA47', ROOT + '/Assets/Equipment/Weapons/KA47/Base/textures', 'KA47'); NEW = sheet('M_KA47_Parts', ROOT + '/Assets/Equipment/Weapons/KA47/Levels/textures', 'KA47_Parts')
 TMP = [bpy.data.materials.new('tmp_' + k) for k in NAMES]
 
 def make(verts, faces, kind, bevel, L, tool=None):
@@ -162,6 +163,14 @@ for L in range(4):
         for o in q: skin_uv.apply(o, skin, k)
     for o in [gun, straight] + sum(new.values(), []): o.data.uv_layers[0].name = 'UVMap'
     for o in (gun, straight): skin_uv.empty(o)
+    slim.gun(gun, L); slim.gun(straight, L)
+    for k, q in new.items():
+        for o in q: slim.part(o, k)
+    base = [join([gun, straight], f'SM_KA47_LOD{L}'), join([gun], f'SM_KA47_Fixed_LOD{L}'), join([straight], f'SM_KA47_Piece_LOD{L}')]; made += base
+    for o in base:
+        report[o.name] = len(o.data.polygons)
+        bpy.ops.object.select_all(action='DESELECT'); o.select_set(True); bpy.context.view_layer.objects.active = o
+        bpy.ops.export_scene.fbx(filepath=f'{OUT}/../Base/export/{o.name}.fbx', use_selection=True, axis_forward='-Y', axis_up='Z', bake_anim=False, mesh_smooth_type='FACE', use_tspace=False, add_leaf_bones=False, path_mode='STRIP')
     fixed = [[gun], [gun] + new['sight'] + new['stop'] + new['brake'], [gun] + new['sight'] + new['stop'] + new['silencer'] + new['guides']]
     want = {}
     for i in range(3): want[f'_L{i}'] = fixed[i] + ([straight] if i < 2 else new['magazine']); want[f'_L{i}_Fixed'] = fixed[i]

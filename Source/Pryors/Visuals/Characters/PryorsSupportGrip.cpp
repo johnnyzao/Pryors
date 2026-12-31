@@ -46,7 +46,7 @@ namespace
         // an empty entry (A=0) leaves the support hand free.
         static const FSupportGrip Grips[]={{33.3,2.,10.,.09,13.52,3.7,3.76,30.},{},{36.,52.,28.,0.,-.2,3.45,3.2,0.,2.,0.},
             {33.,6.,10.,0.,6.6,3.1,3.3,30.},
-            {31.,3.,10.,0.,5.52,3.01,3.1,30.},{17.,-10.,10.,0.,6.85,3.14,3.1,30.},{36.,20.,60.,0.,11.45,3.4,5.,0.},
+            {31.,3.,10.,0.,4.96,2.17,2.6,30.},{17.,-10.,10.,0.,6.85,3.14,3.1,30.},{36.,20.,60.,0.,11.45,3.4,5.,0.},
             {35.,3.,10.,0.,11.65,2.97,2.87,30.},
             {},{}, // Desert Hawk and R-38 use the two-hand pistol hold.
             // T-45 in the upright grip frame (X up). The hand wraps around the walnut.
@@ -475,7 +475,9 @@ bool PryorsSupportGrip::Apply(TArrayView<FTransform> Pose,const FReferenceSkelet
     FSupportGrip G;
     if (Weight<=0. || !Grip(Design,G)) return false;
     // Raven's thinner palm needs less clearance below the KA-47 handguard.
-    if (Design==4 && bRaven) G.B=2.25;
+    if (Design==4 && bRaven) G.B=1.9;
+    // The thin handguard leaves Hush's fingertips no room: the box opens on their side only.
+    if (Design==4 && !bRaven) { G.Y+=bRight ? -.3 : .3; G.A+=.3; }
     // Carried low across the body, the hand sits further out and turns with the forearm, on the elbow's own side
     // (approved 2026-12-28 on the KA-47). The GR-12 is held from the side and the T-45 by its upright grip already.
     if (Carried>0. && HasHandguard(Design) && Design!=6 && Design!=PryorsTrialFit::T45)
@@ -565,7 +567,7 @@ namespace
         {{0.,0.,0.},8.,{7.9,1.6},{}}, // PX9-S
         {{3.5,-1.4,-.7},33.,{5.,-3.8},{{2.,1.},{12.,11.},{19.,25.}}}, // R-880
         {{2.7,0.,.2},9.,{4.9,.8},{{-18.,2.},{-25.,-3.},{-21.,-12.}}}, // AWX, the middle finger under the guard
-        {{.9,-.5,2.6},19.,{5.1,.7},{{-3.,-1.},{2.,1.},{-18.,-12.}}}, // KA-47
+        {{.6,-.65,2.75},19.,{5.1,.7},{{-3.,-1.},{2.,1.},{-18.,-12.}}}, // KA-47
         {{.2,-.4,1.5},18.,{4.6,3.2},{{-2.,1.},{-23.,5.},{-10.,-5.}}}, // MX7
         {{1.7,-.5,2.6},16.,{7.4,2.6},{{-1.,0.},{-2.,3.},{-16.,-6.}}}, // GR-12
         {{.9,.2,2.1},15.,{7.3,3.2},{{-5.,3.},{-22.,13.},{-13.,-11.}}}, // VX-9

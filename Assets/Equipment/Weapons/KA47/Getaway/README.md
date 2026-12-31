@@ -9,9 +9,13 @@ The player approved the Collection study on 27 December 2026. [Concept](Concept.
 - `T_GetawayFilm` is a 2048 × 4096 sRGB BC7 atlas. Its 8 × 8 grid runs left to right from the top. Each cell has 240 × 488 active pixels with a repeated border of eight horizontal and twelve vertical pixels. Cell 0 is the approved still. Cells 1–30 are the forward exposures, 31–60 the opposite face, and 61–63 the countdown. The two sides share the same burn edge while the animated car faces the viewer correctly on either side.
 - The scalar `Frame` is 30 minus the loaded rounds, clamped to 0–30. Freeze this value on the outgoing magazine. `ReloadPhase` is 1 at rest. The leader runs from 0.73 through 0.995 of the reload. `Strike` is the squared remaining fraction of a 142 ms pulse. `Glint` decays linearly over 334 ms at seating. The shader advances the perforations, rotates the countdown sector and sweeps a reflection along the film.
 
+## Thin KA-47
+
+Since 31 December 2026 the weapon is thinner ([shape](../Slim/shape.py)). The car on the stock was fitted again with [skins.py](../Slim/skins.py), which bends the approved sheets, and the film cuts 13% of each exposure at its ends instead of squeezing it. `bake.cjs` still paints the wide weapon: run `skins.py` on its two sheets afterwards.
+
 ## Reel
 
-`SM_GetawayReel` attaches to the sling eye at **(-21.7, 0, -5.5) cm** in weapon space. +X points towards the muzzle and +Z upwards. The local origin is the upper chain pivot. The spool is centred 4.5 cm below it, with the discs facing ±Y at rest. The three links, five apertures on each disc and central spindle are modelled. The single vertex-colour material uses alpha for metal coverage. The four source levels contain 2156, 1292, 820 and 592 triangles. No collision or Nanite.
+`SM_GetawayReel` attaches to the sling eye at **(-21.7, 0.02, -4.36) cm** in weapon space. +X points towards the muzzle and +Z upwards. The local origin is the upper chain pivot. The spool is centred 4.5 cm below it, with the discs facing ±Y at rest. The three links, five apertures on each disc and central spindle are modelled. The single vertex-colour material uses alpha for metal coverage. The four source levels contain 2156, 1292, 820 and 592 triangles. No collision or Nanite.
 
 ## Reproduction
 
@@ -28,8 +32,8 @@ The checked-in PNGs and four FBXs are sufficient for Unreal import. The artwork 
 | KA-47 base GLB | `a0b960f742a06e08f605f95a4d58276c8c08a716a5aad778c45b1e89ee5413da` |
 | Concept | `51b81e7c858cebac3228eee503de45d5ceed5c48793db3935e69e777f322f422` |
 | Collection Stern | `f38600520e6dec5cffab1a783f5cc5b6dcd24db3c2989f6bc8544d8bfa735893` |
-| T_Getaway | `6e615f7a033c90a9ef557e4230a6048ed9befd4634c67dae2629969045012c9d` |
-| T_GetawayORM | `7cb7ff4bf5f79405df2e900768a81977cb323279d1699a78216ceb2aeedaa5d5` |
+| T_Getaway | `d06456e5b748cc4687c19ea921f9e5efe90299dd37a5250fc90d1b85666fc1f8` |
+| T_GetawayORM | `ad821e3ce00f7dabadfa29039fadb12adf757af017ede2c2694bed2d5240ae7d` |
 | T_GetawayFilm | `9836b69402ef106308e6fae615424daad5c823feadc6bb81a74a0f7323bc54d9` |
 
 ## Runtime and checks

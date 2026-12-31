@@ -159,3 +159,17 @@ The player approved the picture (magazine option 1, steel) and the three icons. 
 - Checked in an isolated Unreal project: slots, four levels of detail, box of the Standard equal to the approved gun, photographs of the three levels.
 - Shared build of 30 December 2026, 00:20, compiled with the levels. The finish came in after it and only adds content.
 - Not seen or heard in the game: putting on and taking off the PRYORS finish at each level, hands on the new magazine, left hand against the hand stop, reload, carry, view through the sights, sound and flash by level, finishes with the new parts, network. Frame time not measured.
+
+## Thin model (31 December 2026)
+
+The weapon went into the arms and the trunk. The player chose a thinner model instead of more bent arms, saw films of both and ordered it into the game with the finishes refitted. **Closed.**
+
+- **Shape:** `Slim/shape.py`. Same length, 88.0 cm. Width 6.0 cm (was 8.4) and height 25.2 cm (was 29.4), handle included. UV, textures, triangles, names, sounds, damage and gestures did not change.
+- **Approved base:** `Base/levels.npz`, `uv.json` and `final.blend` stay as they were. The shape goes on top of them, last of all.
+- **Make:** `blender -b Base/final.blend --python-exit-code 1 -P Levels/build.py -- <Levels>`, then `blender -b Levels/levels.blend --python-exit-code 1 -P Slim/split.py`, then `Slim/import.py` in a copy, through `Tools/RunTest.py`. Fifteen meshes keep their names, slots, materials and level changes.
+- **Finishes:** `Slim/skins.py` gave the PRYORS words and the GETAWAY car their proportions back. The sheets of the wide weapon are in git before this change. The parts of the levels carry no letters and kept their sheet.
+- **Code:** support hand and firing hand in `PryorsSupportGrip.cpp`, four carry holds in `PryorsCarryHands.inl`, sight line in `PryorsIronView.cpp`, muzzle and case port in `PryorsAccessories.cpp`, reel in `PryorsGetaway.cpp`.
+- **Reload:** the four KA-47 clips in `Reload.bin` were fitted again on the thin magazine and handle. `Tools/Atelier/BakeReload.py` would write the wide ones back: do not bake the KA-47 again without the new fit.
+- **Deepest skin inside the weapon, before and after:** aiming, trunk .4 to 0 cm; crouched arms .4 to 0; sprint, arms 1.5 to .6 and trunk 1.2 to .2; standing reload, arms 2.4 to 1.7; crouched reload, arms 2.7 to 1.8 and trunk 2.8 to 1.8.
+- **Known:** `arm_twist` and `grip_wrist` failed before and still fail. Raven's hands crouched and running go .1 cm deeper than before. The drawn icons still show the wide weapon.
+- **Not tested:** walls by number, distant levels in the game, two players over the network.
