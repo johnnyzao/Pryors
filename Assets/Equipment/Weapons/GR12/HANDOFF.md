@@ -337,3 +337,11 @@ The player chose the drawing ("1 com A"), approved the three icons and asked to 
 - Make: `Levels/paint.py`, `Levels/build.py` in Blender, then `Levels/import.py` in an isolated project.
 - Open: aiming still looks through the iron sights.
 - Not seen in the game: models, hand in the moving reload, carry, flash at the long choke, network.
+
+## Thin GR12
+
+The player approved the shape, the PRYORS paint and the in-game fit on 31 December 2026. With the round drum the GR-12 measures 84.18 × 16.59 × 28.09 cm. The receiver and stock are 28% narrower. Keep the approved origin, the independent handle and the straight magazines of the first two levels.
+
+Run Blender in background mode with Slim/slim.py from this directory to rebuild the 48 FBX files from Base/final.blend, Base/levels.npz and Levels/levels.blend. Keep those authoring files at the original dimensions. Apply Slim/shape.py once. Run Slim/import.py through the project test queue in an isolated editor copy to replace the twelve meshes and the two PRYORS sheets. Keep all four LOD thresholds, the material slots and the hidden slot marker on each straight magazine.
+
+Design 6 uses four carry holds, the adjusted support box, firing offset, iron eye, muzzle, port and charm. The motion bank contains 24 fitted clips for both bodies, both stances and six variants. Preserve all other records when rebuilding. The study measured Standard poses and Standard and Masterwork reloads on both shoulders. Its largest remaining local increase was 0.11 cm on Raven's left hand returning to the Standard grip. The comparison films use the right shoulder. Network play and the Enhanced reload were outside that study.

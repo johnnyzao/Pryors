@@ -132,7 +132,7 @@ static FVector IronEye(int32 Design)
         case 2: return {-16,0,7.36};
         case 4: return {-15,-.09,11.3};
         case 5: return {-21.5,0,13.2};
-        case 6: return {-16,0,20.14};
+        case 6: return {-16,0,17.119};
         case 7: return {-18,-.07,17.44};
         default: return FVector::ZeroVector;
     }

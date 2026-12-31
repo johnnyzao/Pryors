@@ -41,7 +41,7 @@ namespace WeaponDesigns
         {TEXT("MX7"),TEXT("MX7"),TEXT("Light alloy and black"),TEXT("light"),.72f,.13f,19,{0,0,0},{-1,-2.95,7},
             TEXT("/Game/Pryors/Equipment/Weapons/MX7/SM_MX7")},
         // GR-12: the pivot is the palm on the grip, as in the MK4-A.
-        {TEXT("GR12"),TEXT("GR-12"),TEXT("Light alloy and black"),TEXT("light"),1.37f,.25f,18,{0,0,0},{6,-3.1,7.5},
+        {TEXT("GR12"),TEXT("GR-12"),TEXT("Light alloy and black"),TEXT("light"),1.37f,.25f,18,{0,0,0},{6,-2.232,6.375},
             TEXT("/Game/Pryors/Equipment/Weapons/GR12/SM_GR12")},
         // VX-9: the pivot is on the grip axis, just under the trigger guard.
         {TEXT("VX9"),TEXT("VX-9"),TEXT("Gunmetal and black"),TEXT("light"),.78f,.14f,20,{0,0,0},{12,-3.2,6},
