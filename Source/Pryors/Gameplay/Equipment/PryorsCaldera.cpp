@@ -1,4 +1,7 @@
 #include "PryorsCaldera.h"
+#include "PryorsCar.h"
+#include "Engine/DamageEvents.h"
+#include "HAL/IConsoleManager.h"
 #include "PryorsArena.h"
 #include "PryorsArc.h"
 #include "PryorsContact.h"
@@ -114,13 +117,14 @@ namespace
         return GS && GS->Elapsed()>=0 && P.GetController() && P.OnFootNow() && !P.Swimming()
             && !P.HasCase() && !Civilian(P) && !P.UseStart;
     }
-    bool Clear(UWorld* W,FVector From,FVector To)
+    bool Clear(UWorld* W,FVector From,FVector To,const AActor* Ignore=nullptr)
     {
         FCollisionObjectQueryParams Objects;
         Objects.AddObjectTypesToQuery(ECC_WorldStatic);
         Objects.AddObjectTypesToQuery(ECC_WorldDynamic);
         Objects.AddObjectTypesToQuery(ECC_Vehicle);
         FCollisionQueryParams Params(SCENE_QUERY_STAT(CalderaWall));
+        if (Ignore) Params.AddIgnoredActor(Ignore);
         return !W->LineTraceTestByObjectType(From,To,Objects,Params);
     }
     double Rise(double T,double A,double B)
@@ -748,6 +752,52 @@ void APryorsCloud::Fly(float Dt)
         if (bEnd) Burst();
     }
 }
+static void DamageCarFromFrag(APryorsCar& Car,APryorsCloud& Grenade,const FVector& Center)
+{
+    if (Car.bBurnt || !APryorsCar::IsFourWheeled(Car.FleetIndex())) return;
+    const FTransform& Frame=Car.GetActorTransform();
+    const FVector Extent=Car.CollisionExtent();
+    const FVector Point=Frame.TransformPosition(FBox(-Extent,Extent).GetClosestPointTo(Frame.InverseTransformPosition(Center)));
+    if (FVector::DistSquared(Center,Point)>=FMath::Square(Radius[Caldera::Shock]) ||
+        !Clear(Car.GetWorld(),Center,Frame.GetLocation(),&Car)) return;
+
+    // One radial hit per car, measured from its hull even on long vehicles.
+    FRadialDamageEvent Event;
+    Event.Origin=Center;
+    Event.Params=FRadialDamageParams(34.f,0.f,85.f,Radius[Caldera::Shock],1.f);
+    Event.ComponentHits.AddDefaulted_GetRef().ImpactPoint=Point;
+    Car.TakeDamage(Event.Params.BaseDamage,Event,Grenade.GetInstigatorController(),&Grenade);
+}
+
+#if !UE_BUILD_SHIPPING
+static FAutoConsoleCommandWithWorld FragCarTest(TEXT("Pryors.TestFragCar"),
+    TEXT("Check fragmentation damage in the standalone TestZone."),
+    FConsoleCommandWithWorldDelegate::CreateLambda([](UWorld* World)
+    {
+        if (!World || World->GetNetMode()!=NM_Standalone || !World->GetMapName().EndsWith(TEXT("TestZone"))) return;
+        const FVector At(0,0,5000);
+        auto* Car=World->SpawnActor<APryorsCar>(At,FRotator::ZeroRotator);
+        auto* Frag=World->SpawnActor<APryorsCloud>(At,FRotator::ZeroRotator);
+        if (Car && Frag)
+        {
+            Frag->Kind=Caldera::Shock;
+            auto Hit=[&](double Gap)
+            {
+                DamageCarFromFrag(*Car,*Frag,At+FVector(0,Car->CollisionExtent().Y+Gap,0));
+                return int32(Car->Integrity);
+            };
+            const int32 Outside=Hit(800);
+            const int32 First=Hit(40);
+            const int32 Second=Hit(40);
+            const int32 Third=Hit(40);
+            UE_LOG(LogTemp,Display,TEXT("FRAG_CAR outside=%d first=%d second=%d third=%d burnt=%d"),
+                Outside,First,Second,Third,int32(Car->bBurnt));
+        }
+        if (Frag) Frag->Destroy();
+        if (Car) Car->Destroy();
+    }));
+#endif
+
 void APryorsCloud::Burst()
 {
     using namespace Caldera;
@@ -767,6 +817,9 @@ void APryorsCloud::Burst()
             if (It->Kind==Mist && It->ActiveAt>=0 && FVector::Dist(It->Origin,Origin)<390 &&
                 Clear(GetWorld(),Origin+FVector(0,0,18),It->Origin+FVector(0,0,46)))
             {It->BlastAt=ActiveAt;It->ForceNetUpdate();}
+    if (Kind==Shock)
+        for (TActorIterator<APryorsCar> It(GetWorld());It;++It)
+            DamageCarFromFrag(**It,*this,Origin+FVector(0,0,32));
     Affect();
     NextPulse=ActiveAt+.25;
     SetLifeSpan(float(Lifetime[Kind]));
