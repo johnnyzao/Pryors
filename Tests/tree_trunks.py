@@ -25,6 +25,26 @@ def cases():
     yield "Street/Plants", "Cypress", 65, 3
 
 
+
+def repeated_ring(faces, uv):
+    # Compare panel centres on each cross section. Wrapping the longitudinal
+    # axis by whole tiles does not count as a different pattern.
+    from collections import Counter
+    sections = {}
+    for f in faces:
+        for a in f.loops:
+            b = a.link_loop_next
+            if abs(a.vert.co.z - b.vert.co.z) > .001:
+                continue
+            mid = (a[uv].uv + b[uv].uv) * .5
+            key = round(a.vert.co.z, 3)
+            sections.setdefault(key, {})[a.edge] = tuple(round(x * 512) % 512 for x in mid)
+    for samples in sections.values():
+        if len(samples) >= 3 and max(Counter(samples.values()).values()) * 2 > len(samples):
+            return True
+    return False
+
+
 def check(path, fork):
     bpy.ops.wm.read_factory_settings(use_empty=True)
     bpy.ops.import_scene.fbx(filepath=str(path))
@@ -53,6 +73,14 @@ def check(path, fork):
                 todo.append(other)
                 reached.add(other)
     errors = []
+    if repeated_ring(bm.faces, uv):
+        errors.append("repeated bark panel centres")
+    if any("Solid" in obj.data.materials[f.material_index].name for f in bm.faces):
+        for v in bm.verts:
+            values = [loop[uv].uv for loop in v.link_loops]
+            if any((value-values[0]).length > .0001 for value in values):
+                errors.append("bark seam")
+                break
     if len(reached) != len(bm.verts):
         errors.append("detached wood")
     # Only the buried footprint may be open.
@@ -107,6 +135,8 @@ def check_herbarium(path):
         groups.append(part)
     main = max(groups, key=len)
     errors = []
+    if repeated_ring({f for v in main for f in v.link_faces}, bm.loops.layers.uv.active):
+        errors.append("repeated leader bark")
     if len(main) < 150 or max(v.co.z for v in main) < obj.dimensions.z*.65:
         errors.append("broken leader")
     # Inspect the trunk across each span junction without lateral branches.
