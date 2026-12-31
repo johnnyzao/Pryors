@@ -134,7 +134,8 @@ static FVector IronEye(int32 Design)
         case 4: return {-15,-.09,11.3};
         case 5: return {-21.5,0,11.22};
         case 6: return {-16,0,17.119};
-        case 7: return {-18,-.07,17.44};
+        case 11: return {-16,0,17.50021};
+        case 7: return {-18,-0.07,14.824};
         default: return FVector::ZeroVector;
     }
 }
@@ -235,7 +236,7 @@ void APryorsCharacter::UpdateIronView(float Dt,FMinimalViewInfo& View)
     if (bClose)
     {
         // Tilt the local gun around the lens so the rear aperture and front post share the view ray.
-        const double Pitch=Model==2 ? 1.458020139 : Model==4 ? .865 : Model==7 ? -.76 : 0.;
+        const double Pitch=Model==2 ? 1.458020139 : Model==4 ? .865 : Model==7 ? -0.64601051 : 0.;
         const FQuat Rotation=View.Rotation.Quaternion()*FRotator(Pitch,0,0).Quaternion();
         const FTransform Aligned(Rotation,View.Location-Rotation.RotateVector(IronEye(Model)));
         Pose.BlendWith(Aligned,FMath::SmoothStep(.76f,1.f,T));

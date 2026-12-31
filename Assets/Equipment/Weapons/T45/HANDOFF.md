@@ -83,3 +83,7 @@ The player approved the drawing of the three levels, the drum of the Masterwork 
 - Photographed in an isolated Unreal project, the three levels match the approved drawing.
 - PRYORS finish on the new parts, approved 30 December 2026: `Skins/Pryors/parts.py` draws `T_T45_Parts_Skin` on the second UV, `Skin`, and `MI_T45_Pryors_Parts` goes on slot 1. The leather and its cord take the drawing of the wood under them, so the name stays whole. The two thinner muzzles, the collar and end cap of the silencer, the middle band, the button and the winding key stay in metal. The sheets of the gun did not change. Photographed in an isolated Unreal project, it matches the approved picture.
 - Not seen or heard in the game: hands on the new drum, reload, carry, shots by level, putting on and taking off the finish, network and frame time.
+
+## Thin T45
+
+To regenerate from the wide inputs at d49b2601, place the Slim scripts in output/armas-finas/T45/. Use Blender in background mode through gate.py. Run build.py then shorten.py with -- build. Use export_short/ only. The stock is shortened behind the grip.

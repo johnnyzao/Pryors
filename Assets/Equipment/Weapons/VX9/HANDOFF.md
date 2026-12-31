@@ -216,3 +216,7 @@ The drawing was approved by the player: Standard bare, Enhanced and Masterwork w
 - Not seen or heard in the game: hands, reload, carry, shots by level and network.
 - 30 December 2026: the finish on the level parts is in `Content/`, photographed in Unreal and equal to the approved picture (`output/vx9-skin/ue-sheet.jpg`). `M_PryorsPartsFinish` is shared by every weapon. Not seen in the game yet, no commit.
 - 30 December 2026: `PryorsReloadView.cpp`: the magazine that falls in the reload wears the same finish as the one in the hand, on every weapon with a magazine. Built, not seen in the game.
+
+## Thin VX9
+
+To regenerate from the wide inputs at d49b2601, place the Slim scripts in output/armas-finas/VX9/. Use Blender in background mode through gate.py. Run build.py on Levels/levels.blend, final.py on Base/final.blend and split_fit.py on the resulting thin.blend. Take export/ and Slim/export/ for the three open level bodies. Rebuild the glass material from Zingut/Glass.hlsl.

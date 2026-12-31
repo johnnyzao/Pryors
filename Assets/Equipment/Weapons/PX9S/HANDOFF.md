@@ -177,3 +177,7 @@ The player chose the large drum ("Grande") and approved the icons. The approved 
 ### PRYORS finish on the parts (approved 30 December 2026)
 
 `Skins/Pryors/parts.py` follows the VX-9: the wall runs down from the magazine into the drum and breaks on its shoulder, the silencer is painted with a metal end cap, the sight is one whole wall, and the weight, bands, buttons and rounds stay bare. The gun sheets change only on the charts of the silencer. The other finishes do not paint the parts. Photographed in the isolated Unreal project on the three levels; compiled in the shared build of 30 December 2026. Not committed and not seen in the game.
+
+## Thin PX9S
+
+To regenerate from the wide inputs at d49b2601, place the Slim scripts in output/armas-finas/PX9S/. Use Blender in background mode through gate.py. Run build.py then split_fit.py. Take export/ including the slide and open bodies.

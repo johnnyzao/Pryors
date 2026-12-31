@@ -174,6 +174,16 @@ bool PryorsPull::Apply(FState& S,TArray<FTransform>& Pose,const FReferenceSkelet
         OnMagazine.AddToTranslation(bRaven ? FVector(-0.075684935,0.053556390,0.567529958) : FVector(-0.071750586,0.030893262,0.600486944));
         OnHandle.AddToTranslation(FVector(0.051583144,-0.180047502,-0.720000000));
     }
+    if (G.Design==1)
+    {
+        OnMagazine.AddToTranslation(bRaven ? FVector(0,0,0) : FVector(-0.011357115917680285,-0.12574370570749355,0.9405129069798378));
+        OnHandle.AddToTranslation(FVector(-0.020153813,-0.153262122,-0.762735121));
+    }
+    if (G.Design==7)
+    {
+        OnMagazine.AddToTranslation(bRaven ? FVector(0.24878377,0.12531151,2.0201112) : FVector(-0.49635879,0.15134343,2.03081644));
+        OnHandle.AddToTranslation(FVector(-0.28747477,0.85630481,-2.69114218));
+    }
     if (G.Design==0)
     {
         OnMagazine.AddToTranslation(bRaven ? FVector(.0932,1.6752,1.1265) : FVector(-.6386,-.7936,1.1672));

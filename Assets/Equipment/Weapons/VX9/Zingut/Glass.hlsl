@@ -1,10 +1,12 @@
 // Local centimetres to chamber millimetres. The web model is Y up.
-float3 p = Position.xzy * 10 - float3(97.9,-16.2,-.7);
+float3 p = float3(Position.x, Position.z/.85, (Position.y-.0196)/.72) * 10 - float3(97.9,-16.2,-.7);
 p.x -= .166 * p.y;
 p.y = .103 * p.x - p.y;
-float3 ray = -LocalEye.xzy;
+float3 ray = -float3(LocalEye.x,LocalEye.z/.85,LocalEye.y/.72);
 ray.x -= .166 * ray.y;
 ray.y = .103 * ray.x - ray.y;
+float2x2 refit = float2x2(1.179487882,-0.029294118,0.018487252,0.996982706);
+ray.xy = mul(refit,ray.xy);
 float3 d = normalize(ray);
 float3 n = normalize(Wall), eye = normalize(Eye);
 float3 refl = reflect(-eye,n);
@@ -65,6 +67,7 @@ if(window>0.) {
   [loop] for(int i=0;i<16;++i) {
     if(spheres[i].w <= 0.) continue;
     float3 o = p-spheres[i].xyz, a = axes[i].xyz;
+    o.xy = mul(refit,o.xy);
     float radius = spheres[i].w;
     float dz = dot(d,a), oz = dot(o,a);
     float3 od = o-oz*a, dd = d-dz*a;

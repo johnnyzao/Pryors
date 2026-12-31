@@ -98,3 +98,7 @@ The player approved the picture. `Skins/Pryors/parts.py` paints `T_LB6_Parts_Ski
 - The round edges of the cover are painted whole. Worn spots stretch into bars there.
 - In the game: `Skins/Pryors/MI_LB6_Pryors_Parts`, child of the shared `M_PryorsPartsFinish`, which belongs to the VX-9.
 - Not seen in the game: putting the finish on and taking it off, each level with it, the reload with it.
+
+## Thin LB6
+
+To regenerate from the wide inputs at d49b2601, place the Slim scripts in output/armas-finas/LB6/. Use Blender in background mode through gate.py. Run build.py then length.py. Use export_short/ only. Use the corrected pin maps in Base/textures and the approved full paint together.

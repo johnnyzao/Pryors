@@ -26,7 +26,7 @@ namespace WeaponDesigns
         {TEXT("MK4A"),TEXT("MK4-A"),TEXT("Graphite and steel"),TEXT("light"),1.f,.17f,22,{0,0,0},{13,-2.074,10.795},
             TEXT("/Game/Pryors/Equipment/Weapons/MK4A/SM_MK4A")},
         // PX9-S: the pivot is the palm on the grip, as in the MK4-A.
-        {TEXT("PX9S"),TEXT("PX9-S"),TEXT("Blackened steel"),TEXT("coral"),.83f,.15f,17,{0,0,0},{6,-2.5,5},
+        {TEXT("PX9S"),TEXT("PX9-S"),TEXT("Blackened steel"),TEXT("coral"),.83f,.15f,17,{0,0,0},{6,-2.25,4.5},
             TEXT("/Game/Pryors/Equipment/Weapons/PX9S/SM_PX9S")},
         // R-880: the pivot is the palm on the wrist of the stock.
         {TEXT("R880"),TEXT("R-880"),TEXT("Walnut and steel"),TEXT("foam"),.92f,.19f,24,{0,0,0},{12,-2.46,2.13},
@@ -44,7 +44,7 @@ namespace WeaponDesigns
         {TEXT("GR12"),TEXT("GR-12"),TEXT("Light alloy and black"),TEXT("light"),1.37f,.25f,18,{0,0,0},{6,-2.232,6.375},
             TEXT("/Game/Pryors/Equipment/Weapons/GR12/SM_GR12")},
         // VX-9: the pivot is on the grip axis, just under the trigger guard.
-        {TEXT("VX9"),TEXT("VX-9"),TEXT("Gunmetal and black"),TEXT("light"),.78f,.14f,20,{0,0,0},{12,-3.2,6},
+        {TEXT("VX9"),TEXT("VX-9"),TEXT("Gunmetal and black"),TEXT("light"),.78f,.14f,20,{0,0,0},{12,-2.3236,5.1},
             TEXT("/Game/Pryors/Equipment/Weapons/VX9/SM_VX9")},
         // Desert Hawk: the heavy pistol. The pivot is the palm on the grip, as in the PX9-S.
         {TEXT("DesertHawk"),TEXT("Desert Hawk"),TEXT("Brushed steel and rubber"),TEXT("coral"),1.2f,.24f,18,{0,0,0},{7,-2.581,4.45},

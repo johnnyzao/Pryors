@@ -51,9 +51,9 @@ namespace PryorsAccessories
     // approved mesh, shared by all camera views. The pivots of the MK4-A, the PX9-S, the AWX, the MX7 and the Desert Hawk are the palm on the grip.
     struct FLayout { double Crown, BaseX, BaseZ, TipZ, Scale, Recess; };
     static constexpr FLayout Layout[Models]={
-        {10.8,18.,-7.1,11.407,.40,3.2}, {7,1.6,-9,6.4,.31,1.25}, {15.,-14.,-11.,2.92236,.38,.6},
+        {10.8,18.,-7.1,11.407,.40,3.2}, {7,1.6,-9,5.733,.31,1.25}, {15.,-14.,-11.,2.92236,.38,.6},
         {16.,16.1,-1.,7.65,.38,8.1}, {6,18.3,-7.1,5.44,.41,1.8}, {-2.5,2.,-12.2,5.525,.36,4.8}, {11.,20.,-11.6,9.18,.38,4.},
-        {11.,11.5,-7.5,10.9,.38,4.3}, {2.9,0,-6.5,6.4525,.36,.5}};
+        {11.,11.5,-7.5,9.265,.38,4.3}, {2.9,0,-6.5,6.4525,.36,.5}};
     static FVector DetailScale(int32 Model,int32 Option)
     {
         // Some of the original silhouettes have sculpted detail in the same space.
@@ -75,8 +75,8 @@ namespace PryorsAccessories
     struct FTrialLayout { double TipZ; FVector Port; };
     static const FTrialLayout Trials[]={
         {6.25064,FVector::ZeroVector},          // R-38
-        {7.70,FVector(8.84,2.04,7.70)},   // T-45
-        {10.81,FVector(-14.15,2.96,10.81)}, // LB-6
+        {6.237,FVector(8.84,1.6524,6.237)},   // T-45
+        {9.24128,FVector(-14.15,2.5308,9.24255)}, // LB-6
         {9.469,FVector(22.93,2.2116,9.469)}};  // G-200
     static_assert(Models+UE_ARRAY_COUNT(Trials)==WeaponDesigns::Count);
 
@@ -97,7 +97,7 @@ namespace PryorsAccessories
                 }
         // The approved meshes point along +X with the bore at the muzzle-piece height.
         return Display.GetComponentTransform().TransformPosition(
-            FVector(Original->GetBoundingBox().Max.X,Model==0 ? .05 : Model==3 ? -.02 : 0.,Layout[Model].TipZ));
+            FVector(Original->GetBoundingBox().Max.X,Model==7 ? -0.07 : Model==0 ? .05 : Model==3 ? -.02 : 0.,Layout[Model].TipZ));
     }
 
     FVector Port(const UStaticMeshComponent& Display,int32 Model)
@@ -107,6 +107,8 @@ namespace PryorsAccessories
         if (Model<0 || Model>=Models) return Display.GetComponentLocation();
         if (Model==5) return Display.GetComponentTransform().TransformPosition(FVector(-2.5,1.85,5.525));
         if (Model==8) return Display.GetComponentTransform().TransformPosition(FVector(2.9,2.225,6.319));
+        if (Model==1) return Display.GetComponentTransform().TransformPosition(FVector(7,2.25,5.76));
+        if (Model==7) return Display.GetComponentTransform().TransformPosition(FVector(11,1.7804,9.265));
         if (Model==2) return Display.GetComponentTransform().TransformPosition(FVector(15.,2.05,2.9394));
         return Display.GetComponentTransform().TransformPosition(FVector(Layout[Model].Crown,Model==0 ? 1.814 : Model==3 ? 1.7944 : Model==6 ? 1.8 : 2.5,Layout[Model].TipZ));
     }

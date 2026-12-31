@@ -30,10 +30,10 @@
     "T_KA47_ORM.png": "30bfe970bbc40c83ca7b13b90008b22f1a5a32a39eb640c7448fc232887db504"
   },
   "LB6": {
-    "T_LB6_BaseColor.png": "744e65041f7ffa04117c81058c0748ecc1e2764b9545c8f4480c4fe7d06970e1",
+    "T_LB6_BaseColor.png": "050c81d4ea8533a4d260eaae302780a5d7dc08088fb73ddde72c3fdacefa0401",
     "T_LB6_Normal.png": "92474cc24574547c14bd68bfcaa14b916334aa983556b75fff587dd8c89d22ed",
     "T_LB6_NormalDX.png": "f77b104be5f428578aec475e61a78d52051ec87f04278a50af2a480b128e1d9a",
-    "T_LB6_ORM.png": "3d0c299370cbf13bb3d51bc374b74582ec411045bc834fcd51c488b7ec83b83b"
+    "T_LB6_ORM.png": "0c7e60f3c4334d03b6e06b88c361037383ab6b150af90a1acf8efc0db57324a4"
   },
   "MK4A": {
     "T_MK4A_BaseColor.png": "206ab6ecfb77d8a7e563ec9bdea416c0ca5039dbcf1a997eea010feed46f717a",
@@ -48,10 +48,10 @@
     "T_MX7_ORM.png": "e15c9d9ace1d1ebbcfd122104d304c37a8cee3cd66579fb63547ba0e7f605cc3"
   },
   "PX9S": {
-    "T_PX9S_BaseColor.png": "30a4a9bd5c949377ed963ae2b84bf4bbce007a8dd77a51e8ee5a7c978a853458",
-    "T_PX9S_Normal.png": "dcdff0285a835849cc0107fdde85608d30ed48712163ee3c355f9ae71c972f1a",
-    "T_PX9S_NormalDX.png": "dc0949321112c15e568bfc6ff057855f2ca99caad9b0b2601989c744d2c43e3f",
-    "T_PX9S_ORM.png": "cad816c5d30d9b4f46231fb8891323658c049260e5ac272dcf8085468ff5f1fe"
+    "T_PX9S_BaseColor.png": "458002e713a7b5b002a124d4389efa2ae05bc58e946c1a1ea352cd6f141e5b26",
+    "T_PX9S_Normal.png": "c2666dfb3c72ebb054561e9a929e9ebc49b8aa64cc1ee86e2be04bd1119fd8ee",
+    "T_PX9S_NormalDX.png": "3afac19a44accb9f99910c8c3f2b11606ac672d693bcc7a46a161ee5ffd877d1",
+    "T_PX9S_ORM.png": "5e65518b77d87c05d1bed610a1590996561d84e0033583c90ae14936cae85839"
   },
   "R38": {
     "T_R38_BaseColor.png": "870461a10381925e8ed9335b73f3b4c0cab2f8e83ee885a9c6f2995c7bfcee6a",
@@ -66,15 +66,15 @@
     "T_R880_ORM.png": "43b1904198993b8f52e09092c45b6ae7b9c41ee256ac95389094cb435a904b06"
   },
   "T45": {
-    "T_T45_BaseColor.png": "e2685aea487726084e38def13fccc1ee744f0e8d635b39031c36377fb6d9c27f",
+    "T_T45_BaseColor.png": "418e9abdc6c2342c222f45e95f45c02c9fb195890cb8b2033b345b7d62b63789",
     "T_T45_Normal.png": "b47bffa0c4e3864e6286e91503f8dbd95efbb34f72e2f4532bb66256b8178c25",
     "T_T45_NormalDX.png": "f97c514530058326ccda6967f14649e53a36b2c7a77bfb511119d340e3834656",
-    "T_T45_ORM.png": "3d4a3a6b5324a0f8511bf20e05de56ac40728faa809546a6cd72c81872cd99f5"
+    "T_T45_ORM.png": "38e36730d976ee41f59ccde0e4e380fca05918e7976c033196b39ac36c1b9572"
   },
   "VX9": {
-    "T_VX9_BaseColor.png": "060b903ddffa8cdae0d41eddbf6af806570de5db42a9a749b61b9a1ef84857e8",
-    "T_VX9_Normal.png": "3737b7e8656d952447045c63b265c0a229dfcd8527b13bffc13979406f7a6cf7",
-    "T_VX9_NormalDX.png": "7884ee23ebc4d9f694e7189853ca8dad766fa7b1112db66b8159213b7b722013",
-    "T_VX9_ORM.png": "077a65eeff88a3c9b08ea2a2d6fe30491c66906207932dabdb646bef6684d085"
+    "T_VX9_BaseColor.png": "c87e9d36698b4dd26e396116b307a54fd97ff32c333fa734aafd93237421816a",
+    "T_VX9_Normal.png": "6502141a8c86c2934e6943c0b9d5f23ba549aef95004e9b872cc1fccf0454a43",
+    "T_VX9_NormalDX.png": "2806a355cdcba9be576b939803411f51c0fb6c11438ea8ea9b8a65c66d209d1f",
+    "T_VX9_ORM.png": "1d2fe2320d8d2e4c4397e7fa45cf6055e1e3904026e28d2fd15eef4067a49a0f"
   }
 }

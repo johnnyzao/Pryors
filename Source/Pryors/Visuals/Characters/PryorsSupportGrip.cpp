@@ -47,13 +47,13 @@ namespace
         static const FSupportGrip Grips[]={{33.3,2.,10.,.05,11.492,2.664,3.196,30.},{},{36.,52.,28.,-.16,-.31859,2.57025,2.384,0.,2.,0.},
             {33.,6.,10.,.55,5.42,2.232,2.805,30.},
             {31.,3.,10.,0.,4.96,2.17,2.6,30.},{17.,-10.,10.,0.,5.8225,2.3236,2.915,30.},{36.,20.,60.,0.,9.7325,2.448,4.25,0.},
-            {35.,3.,10.,0.,11.65,2.97,2.87,30.},
+            {35,3,10,-0.0196,9.9025,2.1384,2.4395,30},
             {},{}, // Desert Hawk and R-38 use the two-hand pistol hold.
             // T-45 in the upright grip frame (X up). The hand wraps around the walnut.
-            {0.,90.,90.,0.,0.,1.64,2.24,0.,3.,.1,FVector(3.5,1.,3.3),true},
+            {0,90,90,0,0,1.3776,2.24,0,3.,.1,FVector(3.5,1.,3.3),true},
             // The LB-6's fore-end (Y +-3.3, from Z 3.9 up) and the G-200's box (Y +-5.6, from Z -9.9 up, X 15..33) rest on
             // the palm. Only the height the fingers reach counts.
-            {24.,5.,10.,0.,7.4,3.2,3.5,30.},
+            {24,5,10,0,6.327,2.736,2.9925,30},
             {24.,5.,10.,0.,-5.015,4.256,3.4,30.,6.},
             // Not weapons: the GR-12's drum (a cylinder, hence Power 2) and its charging handle, for the reload.
             {19.,0.,80.,0.,-2.75,10.1,9.9,20.,2.},{32.,0.,90.,-4.,14.,2.2,1.2,40.},
@@ -482,6 +482,7 @@ bool PryorsSupportGrip::Apply(TArrayView<FTransform> Pose,const FReferenceSkelet
     if (Design==4 && bRaven) G.B=1.9;
     // The thin handguard leaves Hush's fingertips no room: the box opens on their side only.
     if (Design==4 && !bRaven) { G.Y+=bRight ? -.3 : .3; G.A+=.3; }
+    if (Design==7 && bRight) G.Y=-G.Y;
     // Carried low across the body, the hand sits further out and turns with the forearm, on the elbow's own side
     // (approved 2026-12-28 on the KA-47). The GR-12 is held from the side and the T-45 by its upright grip already.
     if (Carried>0. && HasHandguard(Design) && Design!=6 && Design!=PryorsTrialFit::T45)
@@ -616,7 +617,15 @@ void PryorsSupportGrip::Relax(TArrayView<FTransform> Pose,const FReferenceSkelet
     const FQuat Turn=FQuat(Up,FMath::DegreesToRadians(Out*Side*W))*FQuat(FVector::CrossProduct(Ahead,Up),FMath::DegreesToRadians(Rise*W));
     const FQuat Wanted=Turn*Pose[Hand].GetRotation();
     // The box gun was fitted independently of the drum grip.
-    const FVector Move=Design==PryorsTrialFit::G200
+    const FVector Move=Design==1
+        ? Weapon.TransformVectorNoScale(FVector(Fit->Move[0]+(0.032291363193197115),(Fit->Move[1]+(0.0456522550259253))*Side,Fit->Move[2]+(-0.1755182573197558)))*W
+        : Design==7
+        ? Weapon.TransformVectorNoScale(FVector(Fit->Move[0]+(-0.12632568),(Fit->Move[1]+(-0.19130416))*Side,Fit->Move[2]+(-0.39100802)))*W
+        : Design==10
+        ? Weapon.TransformVectorNoScale(FVector(Fit->Move[0]+(0.20733394),(Fit->Move[1]+(0.09409417))*Side,Fit->Move[2]+(-0.33096415)))*W
+        : Design==11
+        ? Weapon.TransformVectorNoScale(FVector(Fit->Move[0]+(-0.03872386),(Fit->Move[1]+(0.06164609))*Side,Fit->Move[2]+(-0.247494)))*W
+        : Design==PryorsTrialFit::G200
         ? Weapon.TransformVectorNoScale(FVector(1.65535,-.62145*Side,1.85605))*W
         : Fit ? Weapon.TransformVectorNoScale(FVector(Fit->Move[0],Fit->Move[1]*Side,Fit->Move[2]))*W : FVector::ZeroVector;
     Reach(Pose,Ref,Top,Mid,Hand,Fist+Move+Turn.RotateVector(Pose[Hand].GetLocation()-Fist),Swing*Side*W);

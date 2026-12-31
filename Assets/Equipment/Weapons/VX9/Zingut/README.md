@@ -2,7 +2,7 @@
 
 The approved reactive Collection study in `output/vx9-zingut-reactive/` supplies the original PRYORS artwork and behaviour. This directory holds the paint sheets, source art, chamber shader and pendant. The separate Unreal packages live under `/Game/Pryors/Equipment/Weapons/VX9/Zingut/`.
 
-## Paint
+## Original paint before thinning
 
 `M_Zingut` uses the 2048 px sRGB colour and linear ORM (occlusion, roughness, metallic) sheets. It samples the existing `T_VX9_Normal` directly. The artwork follows the frozen VX-9 UVs, retaining the hardware, wear and engraving. The two sheets match the approved study byte for byte.
 
@@ -36,3 +36,11 @@ Collection stores the choice under `PRYORS.WeaponSkins/VX9Zingut`. The default i
 `FPryorsReloadView` reuses the original body and magazine. The chamber resolves the two eight-slice rows at 120 Hz, rests after quiet contact and stops residual contact work after 1.5 seconds without input. The shader uses fixed face slopes and live position and spin. The discarded magazine keeps a snapshot of its load. Beyond nine metres remote weapons use the painted full model at rest. The charm is a separate component with no collision.
 
 Run `-GalleryTest -ZingutTest -GalleryShots=<folder>` on Menu and `-PryorsAimPoseTest -ZingutPlayTest -AimShots=<folder>` on the standalone `TestZone?Admin?Parque?Profile=1?Kit` through the test queue. Use a fresh directory under output for each run. Both flags keep test selections out of the player's saved settings.
+
+## Thin VX9
+
+Use the refitted wrap and glass shader together. Bind the refitted NormalDX from the PRYORS folder to M_Zingut for the shared engraving. Retain the existing moving contents and charm.
+
+- T_Zingut.png SHA-256 d3b3ba056c2f4e9334e8b77aaa78cf882c0df38022dd8a38d964b33bbeaf8d72
+
+- T_ZingutORM.png SHA-256 a57ebd5c14205718f7211ff707a42080fb10ffcd63736b6ed8e1bdaf7038fae0
