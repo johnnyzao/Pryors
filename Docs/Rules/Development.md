@@ -13,6 +13,7 @@
   - The root goes first and the others follow in order of arrival. Never cancel and ask again: that loses the place.
   - When files fail to compile, `Tools/KnownErrors.py` remembers them for a day. A copy with the same files is refused at once with the error, without taking a slot. Bring in the corrected files with `Tools/Copies.py update <n>` and ask again. Use `-Force` only when the error came from the machine and not from the code.
   - A build stops after three files with errors (`-StopAfter`), so fix the ones shown and expect that others may appear in the next build.
+  - While a build waits for its slot, `Tools/Check.ps1` tries up to six changed files with the real compiler and prints the first error. It only warns: it never refuses or delays a build, and no message is not a pass. Run it alone with `-Project` before asking for a build.
   - In the same copy, never stop another session's build. In Bulk only the coordinator requests the build. The queue joins compatible requests that arrived during the previous build.
   - Run the command in the background and continue the work that does not depend on it. Do not kill `dotnet`, `cl` or `cmd` processes of other sessions to jump ahead. If the joint build fails in another session's file, tell that session and do not undo its work.
   - If an open game or test holds the DLL, the queue puts the old one aside in `Intermediate/BuildQueue/held` and links again. Whoever had it open keeps the old version until they restart. Do not kill processes to free the DLL.

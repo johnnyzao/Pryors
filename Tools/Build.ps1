@@ -181,6 +181,12 @@ try {
         }
         $told=$false
         $ticket=New-Ticket
+        $probe=$null
+        if ($standard -and !$Force) {
+            $checker=Join-Path $PSScriptRoot 'Check.ps1'
+            $probe=@{Project=$Project;Ticket=$ticket;Queue=$shared;Engine=$engine;State=@{}}
+        }
+        try {
         while (!$slot) {
             if (Test-Turn) { for ($i=1; $i -le $Slots -and !$slot; $i++) {
                 # The first slot is always usable. The others need memory to spare.
@@ -196,8 +202,14 @@ try {
             } }
             if (!$slot) {
                 if (!$told) { Write-Host "Waiting for a build slot (up to $Slots at once, while memory allows)."; $told=$true }
-                Start-Sleep -Seconds 1
+                # Advisory only. Keep the existing poll interval, even on checker failure.
+                $poll=[Diagnostics.Stopwatch]::StartNew()
+                if ($probe) { try { & $checker @probe } catch {} }
+                Start-Sleep -Milliseconds ([Math]::Max(0,1000-[int]$poll.ElapsedMilliseconds))
             }
+        }
+        } finally {
+            if ($probe) { try { & $checker @probe -Stop } catch {} }
         }
         Remove-Item -LiteralPath $ticket -Force -ErrorAction SilentlyContinue
         $ticket=$null

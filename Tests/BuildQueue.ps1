@@ -5,7 +5,7 @@ $fixture=Resolve-PryorsTestOutput ('build-queue-'+[guid]::NewGuid().ToString('N'
 # Copy m has a .git folder to exercise root priority. Isolate its startup
 # mutex from the real editor while keeping all fixture workers on one gate.
 $tools=New-Item -ItemType Directory -Path "$fixture/Tools"
-foreach ($file in 'Build.ps1','KnownErrors.py','Bulk.py','Test-PryorsObjects.ps1','EditorGate.ps1') {
+foreach ($file in 'Build.ps1','KnownErrors.py','Bulk.py','Test-PryorsObjects.ps1','EditorGate.ps1','Check.ps1','CheckSources.py') {
     Copy-Item -LiteralPath (Join-Path $PSScriptRoot "../Tools/$file") -Destination $tools.FullName
 }
 $gatePath=Join-Path $tools.FullName 'EditorGate.ps1'
