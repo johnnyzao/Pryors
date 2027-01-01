@@ -18,9 +18,12 @@ public:
     static APryorsDumpster* Nearby(const APryorsCharacter& Player);
     void Use(APryorsCharacter& Player);
     static constexpr double Duration=2.4;
+    static constexpr double ExitTime=1.;
+    static constexpr double ExitRate=Duration/ExitTime;
+    static constexpr double TravelTime(bool Enter) { return Enter ? Duration : ExitTime; }
     static double Phase(bool Enter,double Age)
     {
-        return FMath::Clamp(Enter ? Age : Duration-Age,0.,Duration);
+        return FMath::Clamp(Enter ? Age : Duration-Age*ExitRate,0.,Duration);
     }
     static double LidPitch(double T)
     {

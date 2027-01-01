@@ -76,7 +76,7 @@ def main():
                     raise TimeoutError((player, 'camera setup', bay.tail(player)[-12:]))
                 suite['time'].sleep(.05)
         suite['travel'](2, 'guest', True, (.53,.65,.90,1.10,1.35,1.62,1.84))
-        suite['travel'](2, 'guest', False, (.56,.78,1.05,1.30,1.50,1.75,1.87))
+        suite['travel'](2, 'guest', False, (.23,.33,.44,.54,.63,.73,.78))
         for player in suite['players']:
             log = (bay.folder/(player+'.log')).read_text(errors='replace')
             assert 'DUMPSTER_POSE' in log, (player, 'missing hand diagnostics')

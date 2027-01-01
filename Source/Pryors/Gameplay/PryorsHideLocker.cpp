@@ -141,7 +141,7 @@ bool APryorsCharacter::NearLocker() const
 
 void APryorsCharacter::OnRep_InLocker()
 {
-    if (!HasAuthority() && LockerMoving() && !Dumpster)
+    if (!HasAuthority() && LockerMoving() && (!Dumpster || LockerAction==5))
     {
         const double Now=Clock();
         LockerStart=LockerAction==4 ? FMath::Clamp(LockerStart,Now-.05,Now) : FMath::Min(LockerStart,Now);
@@ -216,8 +216,8 @@ void APryorsCharacter::StartLockerStep(bool Enter,const FVector& Outside)
 {
     LockerOutside=Outside;
     LockerFacing=GetActorRotation().Yaw;
-    // Let the lid and the character arrive on their separate actor channels before lift-off.
-    LockerStart=Clock()+(Dumpster ? .15 : 0.);
+    // Only entry buffers the separate lid and character channels.
+    LockerStart=Clock()+(Enter && Dumpster ? .15 : 0.);
     LockerAction=Enter ? 4 : 5;
     bInLocker=false;
     if (Enter)
@@ -256,9 +256,9 @@ void APryorsCharacter::LockerStep(float Dt)
         SetActorLocationAndRotation(Here,FRotator(0,Face,0),false,nullptr,ETeleportType::TeleportPhysics);
         if (!HasAuthority()) GetMesh()->SetRelativeLocationAndRotation(GetBaseTranslationOffset(),GetBaseRotationOffset());
         GetCharacterMovement()->Velocity=T<.50 ?
-            (Dumpster->Passage(LockerOutside,T+.01)-Dumpster->Passage(LockerOutside,T-.01))*(Enter ? 50. : -50.) :
+            (Dumpster->Passage(LockerOutside,T+.01)-Dumpster->Passage(LockerOutside,T-.01))*(Enter ? 50. : -50.*APryorsDumpster::ExitRate) :
             FVector::ZeroVector;
-        if (HasAuthority() && !Enter && T<=APryorsHideLocker::DrawTime && bLockerStowed && bHolstered)
+        if (HasAuthority() && !Enter && Age>=APryorsDumpster::ExitTime-APryorsHideLocker::DrawTime && bLockerStowed && bHolstered)
         {
             bHolstered=false;
             ForceNetUpdate();
@@ -273,7 +273,7 @@ void APryorsCharacter::LockerStep(float Dt)
                 int32(Enter),int32(IsLocallyControlled()),Age,Local.X,Local.Y,Local.Z,APryorsDumpster::LidPitch(T));
         }
 #endif
-        if (!HasAuthority() || Age<APryorsDumpster::Duration) return;
+        if (!HasAuthority() || Age<APryorsDumpster::TravelTime(Enter)) return;
         GetCharacterMovement()->StopMovementImmediately();
         LockerAction=0;
         bInLocker=Enter;
@@ -293,7 +293,7 @@ void APryorsCharacter::LockerStep(float Dt)
     {
         if (!Enter)
         {
-            const double Progress=FMath::SmoothStep(.065,ExitTime,T);
+            const double Progress=FMath::SmoothStep(0.,ExitTime,T);
             const double Split=85./(85.+FVector::Dist2D(Threshold,LockerOutside));
             return Progress<Split ? FMath::Lerp(Inside,Threshold,Progress/Split) :
                 FMath::Lerp(Threshold,LockerOutside,(Progress-Split)/(1.-Split));

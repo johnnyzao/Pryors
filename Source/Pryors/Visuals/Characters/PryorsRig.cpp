@@ -194,7 +194,7 @@ void APryorsCharacter::Reload()
 static double LockerDrawDelta(const APryorsCharacter& Player,const FPryorsGesture10& Draw,int32 Target,double Dt)
 {
     if (Player.LockerAction!=5 || Target==INDEX_NONE) return Dt;
-    const double Seconds=Player.LockerStart+(Player.Dumpster ? APryorsDumpster::Duration : APryorsHideLocker::ExitTime)-Player.Clock();
+    const double Seconds=Player.LockerStart+(Player.Dumpster ? APryorsDumpster::ExitTime : APryorsHideLocker::ExitTime)-Player.Clock();
     FPryorsGesture10 Full;
     Full.Model=Target;
     const double Left=Full.Duration()*FMath::Clamp(Seconds/APryorsHideLocker::DrawTime,0.,1.);

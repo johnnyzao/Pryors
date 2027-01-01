@@ -43,6 +43,10 @@ void APryorsDumpster::GetLifetimeReplicatedProps(TArray<FLifetimeProperty>& OutL
 
 void APryorsDumpster::OnRep_Lid()
 {
+    // A client clock behind the server must not add a pause to the opening lid.
+    if (bLeaving && !HasAuthority())
+        if (const auto* State=GetWorld()->GetGameState())
+            OpenAt=FMath::Min(OpenAt,State->GetServerWorldTimeSeconds());
     LastLidAge=-1.;
     SetActorTickEnabled(true);
 }
@@ -55,7 +59,7 @@ void APryorsDumpster::Tick(float Dt)
     const double Age=GS->GetServerWorldTimeSeconds()-OpenAt;
     // Align the impact 115 ms into the closing take with the actual lid contact.
     const double Lift=bLeaving ? 0. : .49;
-    const double Shut=(bLeaving ? Duration-.55 : Duration)-.115;
+    const double Shut=(bLeaving ? (Duration-.55)/ExitRate : Duration)-.115;
     if (LastLidAge<Lift && Age>=Lift && Age<Lift+.35)
         HeistAudio::Play(*this,TEXT("D2"),Lid->GetComponentLocation());
     if (LastLidAge<Shut && Age>=Shut && Age<Shut+.35)
@@ -63,7 +67,7 @@ void APryorsDumpster::Tick(float Dt)
     LastLidAge=Age;
     const double Pitch=LidPitch(Phase(!bLeaving,Age));
     Lid->SetRelativeRotation(FRotator(Pitch,0,0));
-    if (Age>=Duration) SetActorTickEnabled(false);
+    if (Age>=TravelTime(!bLeaving)) SetActorTickEnabled(false);
 }
 
 FVector APryorsDumpster::Passage(const FVector& Outside,double T) const
@@ -118,7 +122,7 @@ void APryorsDumpster::Use(APryorsCharacter& Player)
             GetActorLocation().X,int32(Player.bInLocker),int32(Player.GetCharacterMovement()->IsMovingOnGround()),
             int32(Player.LockerAction),Player.Clock()-OpenAt);
 #endif
-    if (!HasAuthority() || !PC || Player.LockerAction || Player.Clock()-OpenAt<Duration) return;
+    if (!HasAuthority() || !PC || Player.LockerAction || Player.Clock()-OpenAt<TravelTime(!bLeaving)) return;
     const bool Exit=Player.bInLocker;
     if (Exit)
     {

@@ -117,8 +117,9 @@ step = re.compile(r'DUMPSTER_STEP enter=(\d) local=(\d) age=([\d.]+) '
 def travel(i, who, entering, timestamps=None):
     direction = 'enter' if entering else 'exit'
     name = f'{i}_{direction}'
+    minimum_age = 2.1 if entering else .875
     if timestamps is None:
-        timestamps = (.92, 1.48, 1.85) if entering else (.55, .92, 1.48)
+        timestamps = (.92, 1.48, 1.85) if entering else (.23, .38, .62)
         if os.environ.get('PRYORS_DUMPSTER_TIMING') == '1':
             # Synchronous screenshots can stall the renderer for the entire crossing.
             timestamps = ()
@@ -156,7 +157,7 @@ def travel(i, who, entering, timestamps=None):
                 shot = f'{p}_{name}_{target:.2f}_{age:.3f}'
                 command(p,'shot '+shot)
                 captures.append(shot)
-        if released and time.monotonic()-start>=3.3 and all(s and s[-1][0]>=2.1 for s in samples.values()):
+        if released and time.monotonic()-start>=3.3 and all(s and s[-1][0]>=minimum_age for s in samples.values()):
             break
         time.sleep(.01)
     time.sleep(.45)
@@ -177,11 +178,13 @@ def travel(i, who, entering, timestamps=None):
               'max_ms',round(max(dt),1),'samples',s[:1],s[-1:],flush=True)
         # A proxy can receive the final state before its next motion tick.
         # Verify the landing from the actor transform after replication as well as the crossing.
-        assert s and s[0][0]<.35 and s[-1][0]>=2.1, (p,name,'incomplete motion',s[:1],s[-1:])
+        assert s and s[0][0]<.35 and s[-1][0]>=minimum_age, (p,name,'incomplete motion',s[:1],s[-1:])
+        if not entering:
+            assert s[0][0] >= 0 and s[-1][0] < 1.2, (p,name,'exit timing',s[:1],s[-1:])
         x,y,z=map(float,frames[-1].split(',')[4:7])
         assert (abs(x)<3 and abs(y)<3 if entering else x>=80) and abs(z-94)<12, (p,name,'landing',x,y,z)
         assert max(row[3] for row in s)-min(row[3] for row in s)>70, (p,name,'no climb')
-        open_samples = [row for row in s if .98<=row[0]<=2.0] if entering else [row for row in s if .4<=row[0]<=1.42]
+        open_samples = [row for row in s if .98<=row[0]<=2.0] if entering else [row for row in s if .17<=row[0]<=.59]
         assert open_samples and min(row[4] for row in open_samples)>95, (p,name,'lid not open at crossing')
         assert not pending[p],(p,name,'missing intermediate captures',pending[p])
         angles = [float(row.split(',')[3]) for row in frames]
