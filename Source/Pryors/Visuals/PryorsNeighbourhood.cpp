@@ -55,7 +55,7 @@ namespace PryorsNeighbourhoodPlan::Built
 {
     // The resident plot is the origin of the entire private street.
     int32 Own=0;
-    bool bLetting=false,bRentalStreet=false;
+    bool bLetting=false,bRentalStreet=false,bShowHome=false,bStreetOwner=false;
     int32 PracticePlot=INDEX_NONE;
     constexpr double BoardX=-2.45,BoardOut=-.32,BoardHigh=1.48;
     // The home of this visit, chosen before the street is built.
@@ -322,6 +322,28 @@ namespace PryorsNeighbourhoodPlan::Built
                 Box(Ink,X,Y,Z-.30,1.82,.02,.60,Paint,90);
                 for (double DX : {-.85,.85}) for (double DZ : {-.24,.24})
                     Box(Steel,X+DX,Y+.016,Z+DZ-.017,.034,.018,.034,Paint,32);
+                // A short hood over the board. The same beam reaches the number on the post.
+                Box(Ink,X,Y+.35,Z+.30,.045,.75,.035,Paint,45);
+                Box(Ink,X,Y+.72,Z+.26,.32,.11,.07,Paint,45);
+                auto* Beam=NewObject<USpotLightComponent>(&Owner);
+                Beam->SetMobility(EComponentMobility::Movable);
+                Beam->SetupAttachment(Owner.GetRootComponent());
+                Beam->SetRelativeTransform(FTransform(FRotator(-26,-90,0),FVector(X,Y+.72,Z+.25)*100)*Frame);
+                Beam->SetCastShadows(false);
+                Beam->SetIntensityUnits(ELightUnits::Candelas);
+                Beam->SetIntensity(6.f);
+                Beam->SetLightColor(FLinearColor(1.f,.94f,.84f));
+                Beam->SetAttenuationRadius(180);
+                Beam->SetInnerConeAngle(53);
+                Beam->SetOuterConeAngle(62);
+                Beam->SetSpecularScale(0);
+                Beam->SetVolumetricScatteringIntensity(0);
+                Beam->SetIndirectLightingIntensity(0);
+                Beam->MaxDrawDistance=4500;
+                Beam->MaxDistanceFadeRange=800;
+                Beam->SetVisibility(false);
+                Beam->ComponentTags.Add(StreetLamp);
+                Beam->RegisterComponent();
             }
             else Box(Blue,X,Y,Z-.21,.42,.03,.42,Paint,90);
             auto* Text=NewObject<UTextRenderComponent>(&Owner);
@@ -332,6 +354,7 @@ namespace PryorsNeighbourhoodPlan::Built
             Text->SetVerticalAlignment(EVRTA_TextCenter);
             Text->SetTextRenderColor(bRental ? FColor(226,220,208) : FColor::White);
             Text->SetWorldSize(bRental ? 24 : 32);
+            Text->ComponentTags.Add(TEXT("PlotBoardText"));
             Text->SetCullDistance(9000);
             Text->RegisterComponent();
             PryorsText::Sign(*Text,Value);
@@ -566,7 +589,7 @@ namespace PryorsNeighbourhoodPlan::Built
 #include "PryorsNeighbourhoodWorks.inl"
 
     // One mesh for all the open land, the same triangles for the eye and for the feet.
-    int32 Meadows(FSite& Site)
+    int32 Meadows(FSite& Site,int32 VacantPlot=INDEX_NONE)
     {
         using namespace UE::Geometry;
         const FLand& Land=Site.Land;
@@ -601,6 +624,38 @@ namespace PryorsNeighbourhoodPlan::Built
             Normals->SetTriangle(Id,Corners);
             Maps->SetTriangle(Id,Corners);
         };
+        const auto FinishGround=[&]()
+        {
+            const int32 Count=Mesh.TriangleCount();
+            auto* Ground=NewObject<UPryorsMeadowComponent>(&Site.Owner);
+            Ground->ComponentTags.Add(TEXT("NeighbourhoodTerrain"));
+            Ground->SetupAttachment(Site.Owner.GetRootComponent());
+            Ground->SetCastShadow(false);
+            Ground->SetGenerateOverlapEvents(false);
+            Ground->SetCanEverAffectNavigation(false);
+            Ground->SetCollisionProfileName(TEXT("BlockAll"));
+            Ground->SetComplexAsSimpleCollisionEnabled(true,false);
+            Ground->SetMesh(MoveTemp(Mesh));
+            Ground->ConfigureMaterialSet({Site.Material(FSite::Has(Field) ? Field : Grass)});
+            Ground->RegisterComponent();
+            Ground->UpdateCollision(false);
+            return Count;
+        };
+        if (VacantPlot!=INDEX_NONE)
+        {
+            // Match the inside of Land.Rims in height and field UVs. Keep this cap
+            // on the plot actor so a practice raid can uncover the shaft again.
+            const double D=Land.Deep(VacantPlot)/2;
+            for (double X : {Land.Left(VacantPlot),Land.Right(VacantPlot)})
+                for (double Y : {-D,D})
+                {
+                    const FSpot P=From(Land.Yards[VacantPlot],X,Y);
+                    Point(P.X,P.Y,Land.Yard(VacantPlot)-.01,0,0);
+                }
+            Face(0,1,3);
+            Face(0,3,2);
+            return FinishGround();
+        }
         const int32 N=int32(Land.X.size()), M=int32(Land.Y.size());
         for (int32 J=0;J<M;++J) for (int32 I=0;I<N;++I)
         {
@@ -687,20 +742,7 @@ namespace PryorsNeighbourhoodPlan::Built
                 Before=In;
             }
         }
-        const int32 Count=Mesh.TriangleCount();
-        auto* Ground=NewObject<UPryorsMeadowComponent>(&Site.Owner);
-        Ground->ComponentTags.Add(TEXT("NeighbourhoodTerrain"));
-        Ground->SetupAttachment(Site.Owner.GetRootComponent());
-        Ground->SetCastShadow(false);
-        Ground->SetGenerateOverlapEvents(false);
-        Ground->SetCanEverAffectNavigation(false);
-        Ground->SetCollisionProfileName(TEXT("BlockAll"));
-        Ground->SetComplexAsSimpleCollisionEnabled(true,false);
-        Ground->SetMesh(MoveTemp(Mesh));
-        Ground->ConfigureMaterialSet({Site.Material(FSite::Has(Field) ? Field : Grass)});
-        Ground->RegisterComponent();
-        Ground->UpdateCollision(false);
-        return Count;
+        return FinishGround();
     }
 
     void PlotWall(FSite& Site,const FFinish& Body,const FFinish& Cap,double X,double Y,double W,double D,bool bPlinth=false)
@@ -1451,12 +1493,9 @@ namespace PryorsNeighbourhoodPlan::Built
         if (PryorsNeighbourhood::Vacant(Plot))
         {
             // One continuous patch, including the future lift, staircase and grate.
-            Site.Floor(Grass,(H.X0+H.X1)/2,0,-.2,H.X1-H.X0,H.Deep,.2,FVector4(0,0,0,0),false,Solid);
-            if (PryorsNeighbourhood::RentalAvailable(Plot+1))
-            {
-                Site.Number(TEXT("For rent"),BoardX,H.Deep/2+BoardOut,BoardHigh,true);
-                Site.Number(*FString::FromInt(Plot+1),BoardX+.74,H.Deep/2+BoardOut-.035,BoardHigh-.58);
-            }
+            Meadows(Site,Plot);
+            Site.Number(bOwner ? TEXT("For sale") : TEXT("For rent"),BoardX,H.Deep/2+BoardOut,BoardHigh,true);
+            Site.Number(*FString::FromInt(Plot+1),BoardX+.74,H.Deep/2+BoardOut-.035,BoardHigh-.58);
             return;
         }
         const double HeightOfHouse=H.Data ? H.Data->Ceil : Ceiling;
@@ -2271,9 +2310,9 @@ int32 PryorsNeighbourhood::Chosen()
     return PryorsNeighbourhoodPlan::Tier(ResidenceChoice());
 }
 
-bool PryorsNeighbourhood::MatchesHouse(int32 House)
+bool PryorsNeighbourhood::OwnsStreet()
 {
-    return House>0 && ResidenceChoice()==House-1;
+    return PryorsNeighbourhoodPlan::Built::bStreetOwner;
 }
 
 void PryorsNeighbourhood::Choose(int32 Kind)
@@ -2304,18 +2343,32 @@ bool PryorsNeighbourhood::Owned()
     return bOwned;
 }
 
-int32 PryorsNeighbourhood::ResidentIndex() { return PryorsNeighbourhoodPlan::Built::Own; }
+int32 PryorsNeighbourhood::ResidentIndex()
+{
+    using namespace PryorsNeighbourhoodPlan;
+    return Built::Living==Owner ? Plots : Built::Own;
+}
 
 int32 PryorsNeighbourhood::TrialIndex(int32 Index)
 {
-    // The two starter houses can exchange roles without changing the raid kit or phase.
-    return Index==ResidentIndex() ? 0 : Index;
+    using namespace PryorsNeighbourhoodPlan;
+    if (Index<0 || Index>=Plots || Index!=Built::Own) return Index;
+    // Match the original site, even when the resident has upgraded to another tier.
+    for (int32 Other=0;Other<Plots;++Other)
+        if (Other!=Index && Drawn[Other]==Drawn[Index]) return Other;
+    return INDEX_NONE;
 }
 
 bool PryorsNeighbourhood::Vacant(int32 Index)
 {
     using namespace PryorsNeighbourhoodPlan::Built;
-    return bRentalStreet && (bLetting || Index!=Own) && Index!=PracticePlot && PryorsHouseRules::CanRent(Index+1);
+#if WITH_EDITOR
+    // Compare the former street population with identical geometry, lighting and executable.
+    static const bool Baseline=FParse::Param(FCommandLine::Get(),TEXT("HomeKitTest")) &&
+        FParse::Param(FCommandLine::Get(),TEXT("LeaseBaseline"));
+    if (Baseline && Index!=0 && Index!=4) return false;
+#endif
+    return bRentalStreet && (!bShowHome || !IsResidentPlot(Index)) && Index!=PracticePlot && Index>=0 && Index<=PryorsNeighbourhoodPlan::Plots;
 }
 
 bool PryorsNeighbourhood::RentalAvailable(int32 Number)
@@ -2323,12 +2376,22 @@ bool PryorsNeighbourhood::RentalAvailable(int32 Number)
     return PryorsNeighbourhoodPlan::Built::bLetting && Vacant(Number-1);
 }
 
+void PryorsNeighbourhood::HideBoardText(UWorld& World,bool bHidden)
+{
+    for (TActorIterator<AActor> It(&World);It;++It)
+        if (It->ActorHasTag(TEXT("Neighbourhood")))
+            It->ForEachComponent<UTextRenderComponent>(false,[bHidden](UTextRenderComponent* Text)
+            {
+                if (Text->ComponentHasTag(TEXT("PlotBoardText"))) Text->SetHiddenInGame(bHidden);
+            });
+}
+
 FTransform PryorsNeighbourhood::RentalSign(int32 Number)
 {
     using namespace PryorsNeighbourhoodPlan;
-    if (!PryorsHouseRules::CanRent(Number)) return FTransform::Identity;
+    if (Number<1 || Number>Plots+1) return FTransform::Identity;
     const int32 Index=Number-1;
-    return FTransform(FVector(Built::BoardX,Depths[Index]/2+Built::BoardOut+.02,Built::BoardHigh)*100)*PlotFrame(Index);
+    return FTransform(FVector(Built::BoardX,(Index==Plots ? OwnerDeep : Depths[Index])/2+Built::BoardOut+.02,Built::BoardHigh)*100)*PlotFrame(Index);
 }
 
 // Chaos keys complex collision by the provider's mesh ID. Each home changes
@@ -2370,8 +2433,12 @@ void PryorsNeighbourhood::Build(UWorld& World)
     PryorsCity::FBase Account;
     const bool bPrivate=World.GetNetMode()==NM_Standalone && !PryorsOnline::On() && Account.Load();
     Own=bPrivate && Account.RentalPlot ? Account.RentalPlot-1 : 0;
-    bLetting=bPrivate && !Account.House && Choice==Phase1 && Asked==INDEX_NONE;
-    bRentalStreet=bLetting || (bPrivate && Account.RentalPlot && Asked==INDEX_NONE);
+    int32 Override=INDEX_NONE;
+    const bool bAdmin=PryorsSettings::UsesFile() && GConfig->GetInt(PryorsSettings::Section,HomeKey,Override,GGameUserSettingsIni);
+    bRentalStreet=bPrivate && Asked==INDEX_NONE;
+    bStreetOwner=bRentalStreet && Account.House==4;
+    bLetting=bRentalStreet && !Account.House;
+    bShowHome=Account.House || bAdmin || Choice!=Phase1;
     PracticePlot=INDEX_NONE;
     ReadHomes(Choice);
     auto* Actor=Stage(World,TEXT("Neighbourhood"));
@@ -2416,7 +2483,7 @@ void PryorsNeighbourhood::ShowDoors(UWorld& World,uint32 Open)
     using namespace PryorsNeighbourhoodPlan;
     using namespace PryorsNeighbourhoodPlan::Built;
     Clear(World,DoorsTag);
-    if (Vacant(Own)) return;
+    if (Vacant(ResidentIndex())) return;
     auto* Actor=Stage(World,TEXT("HomeDoors"));
     if (!Actor) return;
     FSite Site{*Actor};
@@ -2755,7 +2822,7 @@ void PryorsNeighbourhood::ShowName(UWorld& World)
     }
     if (!Word || !Name) return;
     const FTransform Plate=Sign();
-    const FString Chosen=PryorsStreetName::Get();
+    const FString Chosen=OwnsStreet() ? PryorsStreetName::Get() : FString();
     const auto Place=[&](UTextRenderComponent& Text,double Up,float Size)
     {
         Text.SetWorldTransform(FTransform(Plate.GetRotation(),Plate.GetLocation()+FVector(0,0,Up)));

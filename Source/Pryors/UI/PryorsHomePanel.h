@@ -46,6 +46,7 @@ private:
     void HousePointer(APryorsPlayerController& PC,FVector2D Point,bool bPressed,bool bDown,double Now);
 #if !UE_BUILD_SHIPPING
     friend struct FPryorsSCProbe;
+    friend struct FPryorsHomeKitProbe;
     friend struct FPryorsKeyRackProbe;
     void ProbePurchase(APryorsPlayerController& PC,int32 Phase);
 #endif
@@ -100,7 +101,7 @@ private:
     FPulse Pulse;
     // Opened at the object itself, not at the computer, so leaving closes the panel.
     bool bDirect=false;
-    bool bRentArmed=false;
+    bool bRentArmed=false,bBrickChoice=false;
     uint64 OpenFrame=0;
     double FeedbackUntil=0,ChangedAt=0;
     FString Feedback;

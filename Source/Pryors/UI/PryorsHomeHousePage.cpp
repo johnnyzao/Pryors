@@ -114,7 +114,7 @@ namespace PryorsHomeHousePage
     {
         TArray<FPart> Result;
         const auto Add=[&](EPart What,int32 Index,const FArea& At) { Result.Add({What,Index,At}); };
-        for (int32 I=0;I<Phases;++I) Add(EPart::Tab,I,L.Tab(I));
+        if (Base.House!=4) for (int32 I=0;I<Phases;++I) Add(EPart::Tab,I,L.Tab(I));
         const bool bFourth=View==3;
         for (int32 I=bFourth ? FourthStart : 0;I<RoomsOf[View];++I) Add(EPart::Room,I,L.On(Rooms[I],bFourth));
         if (View>=Base.House) Add(EPart::News,View,L.Fresh(View));
@@ -151,6 +151,7 @@ namespace PryorsHomeHousePage
         switch (Part.What)
         {
         case EPart::News:
+            if (!Base.House) return TEXT("Choose a plot on the street first");
             if (Base.House<Part.Index) return TEXT("Buy the previous one first");
             return Base.AvailableNotes()<Cost[Part.Index] ? TEXT("Not enough money") : TEXT("");
         case EPart::Ware:
@@ -286,7 +287,7 @@ void FPryorsHomePanel::HousePointer(APryorsPlayerController& PC,FVector2D Point,
             return;
         }
         const int32 Shown=PryorsNeighbourhood::ResidenceChoice();
-        if (!Save(TEXT("It is yours"),[&](FBase& Changed) { return Apply(Changed,EMove::Buy,Over.Index); })) return;
+        if (!Save(TEXT("It is yours"),[&](FBase& Changed) { return Changed.House && Apply(Changed,EMove::Buy,Over.Index); })) return;
         // From the first purchase on, the street shows what was bought instead of the house chosen for tests.
         PryorsNeighbourhood::Forget();
         if (PryorsNeighbourhood::ResidenceChoice()==Shown) return;
@@ -370,7 +371,9 @@ void FPryorsHomePanel::DrawHouse(AHUD& HUD,UCanvas& Canvas,const APryorsPlayerCo
     Dusk(P,L.Page.Width,L.Page.Height);
     Panel(P,L.House,TEXT("House"));
     Panel(P,L.Store,TEXT("Balance"),Thousands(Base.AvailableNotes()));
-    for (int32 I=0;I<Phases;++I)
+    if (Base.House==4)
+        Tab(P,L.Tab(0),1,PryorsText::Show(Base.bBrickOwner ? TEXT("Brick house") : TEXT("Ranch")),Caps(TEXT("Yours")),true);
+    else for (int32 I=0;I<Phases;++I)
     {
         const FArea A=L.Tab(I);
         Tab(P,A,1,PryorsText::Show(TEXT("Phase"))+FString::Printf(TEXT(" %d"),I+1),Base.House>I ? Caps(TEXT("Yours")) : Caps(Price(Cost[I])),I==Stage);
@@ -458,7 +461,7 @@ void FPryorsHomePanel::DrawHouse(AHUD& HUD,UCanvas& Canvas,const APryorsPlayerCo
     }
 
     PryorsClean::Hint(P,L.House,PryorsKeys::Name(EKeys::Escape),TEXT("Close"));
-    if (Stage==FMath::Min(Base.House,Phases)) PryorsClean::Hint(P,L.House,TEXT("1×"),TEXT("Hold to buy"),2);
+    if (Base.House && Stage==FMath::Min(Base.House,Phases)) PryorsClean::Hint(P,L.House,TEXT("1×"),TEXT("Hold to buy"),2);
     PryorsClean::Hint(P,L.Store,TEXT("1×"),TEXT("Buy or send to the gate"));
     const FString Always=PryorsOnline::On() ? TEXT("Only in practice for now") : !bLoaded ? TEXT("Your money could not be read") : TEXT("");
     if (Now<FeedbackUntil || !Always.IsEmpty())
@@ -480,10 +483,11 @@ bool FPryorsHomePlanTest::RunTest(const FString&)
 
     // Phases, in order, with the same reasons the page shows.
     FBase Base;
-    Base.Credits=119999;
-    TestFalse(TEXT("Too little for the plot"),Free(Base,EPart::News,0));
-    Base.Credits=120000;
-    TestTrue(TEXT("The plot, and not phase 2 before it"),Free(Base,EPart::News,0) && !Free(Base,EPart::News,1));
+    Base.Credits=20000000;
+    for (int32 Phase=0;Phase<Phases;++Phase)
+        TestEqual(TEXT("Choose a plot before buying at the desk"),Why(Base,EPart::News,Phase),FString(TEXT("Choose a plot on the street first")));
+    Base.House=1;
+    TestTrue(TEXT("A legacy home can buy its next phase"),Free(Base,EPart::News,1) && !Free(Base,EPart::News,2));
     TestFalse(TEXT("Nothing without reading the money"),Refusal(Base,{EPart::News,0,{}},false).IsEmpty());
 
     // Firewalls and the alarm.

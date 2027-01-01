@@ -107,7 +107,7 @@ namespace PryorsNeighbourhoodPlan
         FDoorway List[MostDoors];
         const int Legacy=Doorways(Original[Kind],List);
         const int Active=Doorways(Home[Kind],List);
-        return std::max(std::max(Legacy,Active),Kind==Phase3 ? Doorways(FourthHome,List) : Kind==Owner ? Doorways(RanchHome,List) : 0);
+        return std::max(std::max(Legacy,Active),Kind==Phase3 ? Doorways(FourthHome,List) : Kind==Owner ? std::max(Doorways(RanchHome,List),Doorways(BrickHome,List)) : 0);
     }
 
     // Basic cameras, which come with every house: beside each outer door, at the gate, at the container and over the power box.

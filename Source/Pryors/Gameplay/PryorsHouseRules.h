@@ -10,7 +10,15 @@ namespace PryorsHouseRules
     inline constexpr int32 Phases=4, Cost[Phases]={120000,180000,450000,450000};
     // A private street has no shared owner or guild. Show the regular rate without billing future weeks.
     inline constexpr int32 WeeklyRent=5000;
-    inline constexpr int32 RentalPlots[]={1,5};
+    inline constexpr int32 StreetPlot=8, StreetCost=900000;
+    inline bool BuyStreet(PryorsCity::FBase& Base,bool Brick)
+    {
+        if (Base.House || Base.RentalPlot || !Base.PayNotes(StreetCost)) return false;
+        Base.House=4;
+        Base.bBrickOwner=Brick;
+        return true;
+    }
+    inline constexpr int32 RentalPlots[]={1,2,3,4,5,6,7};
     inline bool CanRent(int32 Plot)
     {
         for (int32 Number : RentalPlots) if (Plot==Number) return true;

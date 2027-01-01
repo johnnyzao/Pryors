@@ -306,7 +306,7 @@ void FPryorsAdminMenu::BuildTree(const APryorsPlayerController& PC)
             Around->Kids.Add(Out);
         }
         Add(*Around,Pick.Values(TEXT("House"),TEXT("My Base · Opens it again with this house"),TEXT("Open##verb"),TEXT("House"),TestAction,
-            {{TEXT("Phase 1"),121930},{TEXT("Phase 2"),121931},{TEXT("Phase 3"),121932},{TEXT("Phase 4"),121934},{TEXT("Brick"),121935},{TEXT("Owner"),121933}}));
+            {{TEXT("Phase 1"),121930},{TEXT("Phase 2"),121931},{TEXT("Phase 3"),121932},{TEXT("Phase 4"),121934},{TEXT("Brick"),121935},{TEXT("Owner"),121933},{TEXT("My street"),121936}}));
         Add(*Around,Pick.Values(TEXT("Plantation"),TEXT("Weed plantation"),TEXT("Advance"),TEXT("Time"),TestAction,
             {{TEXT("1 hour"),121901},{TEXT("10 hours"),121910}}));
 

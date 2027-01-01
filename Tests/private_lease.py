@@ -14,7 +14,7 @@ EDITOR = Path(os.environ.get("UE_ROOT", r"E:\EpicGames\UE_5.9")) / "Engine/Binar
 HOME = "/Game/Pryors/Maps/Menu?game=/Script/Pryors.PryorsHomeMode"
 
 
-def check(out, number, cash, portuguese):
+def check(out, number, cash, portuguese, options=()):
     user = out / "user"
     log = out / "run.log"
     save = user / "Saved/SaveGames/Base-v1.txt"
@@ -25,7 +25,7 @@ def check(out, number, cash, portuguese):
                        "-RenderOffscreen", "-windowed", "-ResX=1600", "-ResY=900", "-NoLiveCoding", "-NoAnalytics",
                        "-NoSteam", "-NoSplash", "-NoCrashDialog", "-nop4", "-multiprocess", "-NoSaveConfig",
                        "-NoAssetRegistryCacheWrite", "-ini:Engine:[SystemSettings]:r.Streaming.PoolSize=384",
-                       "-HomeKitTest", f"-LeaseTest={number}", "-PryorsLanguage=pt-PT" if portuguese else "-PryorsLanguage=en",
+                       "-HomeKitTest", *options, f"-LeaseTest={number}", "-PryorsLanguage=pt-PT" if portuguese else "-PryorsLanguage=en",
                        f"-HomeKitShots={out}/", f"-UserDir={user}", f"-abslog={log}"],
                       cwd=ROOT, creationflags=subprocess.CREATE_NO_WINDOW)
     try:
@@ -55,15 +55,17 @@ def check(out, number, cash, portuguese):
 
 if __name__ == "__main__":
     parser = argparse.ArgumentParser()
-    parser.add_argument("--case", choices=["first", "fifth", "short", "all"], default="all")
+    parser.add_argument("--case", choices=["first", "second", "third", "fourth", "fifth", "sixth", "seventh", "short", "all"], default="all")
     args = parser.parse_args()
     folder = Path(tempfile.mkdtemp(prefix="lease-test-", dir=ROOT / "output"))
     print(folder, flush=True)
     failures = []
-    for name, plot, cash, pt in [("first", 1, 150000, False), ("fifth", 5, 150000, True), ("short", 1, 119999, False)]:
+    names = ("first", "second", "third", "fourth", "fifth", "sixth", "seventh")
+    cases = [(name, plot, 150000, plot == 5) for plot, name in enumerate(names, 1)]
+    for name, plot, cash, pt in cases + [("short", 1, 119999, False)]:
         if args.case in ("all", name):
             try:
-                check(folder / name, plot, cash, pt)
+                check(folder / name, plot, cash, pt, ["-LeaseWalk"])
             except AssertionError as error:
                 failures.append(name)
                 print(f"FAIL {name} {error} (see {folder / name / 'run.log'})", flush=True)

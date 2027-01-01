@@ -547,7 +547,7 @@ inline constexpr FHome BrickHome{
     -29.55,34.87,48.18,0,
     {15.55,-22.01,20.45,-9.81},
     {18.64,2.39,32.64,22.39},
-    {18,-18.56,0},{-25.5,15.09,0},
+    {18,-20.31,0},{-25.5,15.09,0},
     {-6,-19.01,0},{0,34.09,-Pi/2},
     BrickWalls,{BrickYard,std::span<const FThing>{}},
     {std::span<const FThing>{},std::span<const FThing>{},std::span<const FThing>{}},

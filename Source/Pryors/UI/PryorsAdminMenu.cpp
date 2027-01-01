@@ -229,6 +229,7 @@ void FPryorsAdminMenu::RefreshCatalog()
     Items.Add({TEXT("House: phase 4"),TEXT("My Base · Opens it again with this house"),{},Testing,TestAction,121934});
     Items.Add({TEXT("House: brick"),TEXT("My Base · Opens it again with this house"),{},Testing,TestAction,121935});
     Items.Add({TEXT("House: owner of the street"),TEXT("My Base · Opens it again with this house"),{},Testing,TestAction,121933});
+    Items.Add({TEXT("My street"),TEXT("My Base · Opens it again with this house"),{},Testing,TestAction,121936});
 #endif
 
     Items.Add({TEXT("GETAWAY"),WeaponDesigns::Designs[PryorsGetaway::Design].Name,
@@ -378,10 +379,11 @@ void FPryorsAdminMenu::Execute(APryorsPlayerController& PC, APryorsCharacter& Ru
         Status=bNight ? TEXT("Night") : TEXT("Day");
         return;
     }
-    if (Entry.Kind==TestAction && Entry.Index>=121930 && Entry.Index<=121935)
+    if (Entry.Kind==TestAction && Entry.Index>=121930 && Entry.Index<=121936)
     {
         if (!PC.GetWorld()->GetAuthGameMode<APryorsHomeMode>()) { Status=TEXT("Only in My Base"); return; }
-        PryorsNeighbourhood::Choose(Entry.Index-121930);
+        if (Entry.Index==121936) PryorsNeighbourhood::Forget();
+        else PryorsNeighbourhood::Choose(Entry.Index-121930);
         SetOpen(PC,false);
         APryorsHomeMode::Travel(&PC);
         return;

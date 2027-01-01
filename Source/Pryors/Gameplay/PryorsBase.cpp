@@ -280,6 +280,12 @@ bool PryorsCity::FBase::Decode(const FString& Data)
         --Next.LegacyRemainder;
         Values.Pop();
     }
+    // Older owner records omit the choice and keep the ranch.
+    if (!Values.IsEmpty() && Values.Last()==TEXT("Brick"))
+    {
+        Next.bBrickOwner=true;
+        Values.Pop();
+    }
     if (Values.Num()!=4 && Values.Num()!=9 && Values.Num()!=10 && Values.Num()!=11 && Values.Num()!=14 && Values.Num()!=15 && Values.Num()!=16 && Values.Num()!=17 && Values.Num()!=18 && Values.Num()!=19 && Values.Num()!=20 && Values.Num()!=21) return false;
     int32* Fields[]={&Next.Credits,&Next.Hauls,&Next.Arrests,&Next.Deliveries,&Next.Owned,&Next.Pack,&Next.Vest};
     for (int32 I=0;I<Values.Num();++I)
@@ -372,6 +378,7 @@ bool PryorsCity::FBase::Decode(const FString& Data)
         Next.Pouch-=Over;
         Next.Credits+=Over;
     }
+    if (Next.bBrickOwner && Next.House!=4) return false;
     if (!Next.Check()) return false;
     *this=Next;
     return true;
@@ -399,6 +406,7 @@ FString PryorsCity::FBase::Encode() const
     if (bDoorsOrLease) Data+=Doors ? FString::Printf(TEXT(",%u"),Doors) : TEXT(",");
     if (RentalPlot || Chips) Data+=RentalPlot ? FString::Printf(TEXT(",%d"),RentalPlot) : TEXT(",");
     if (Chips) Data+=FString::Printf(TEXT(",%d"),Chips);
+    if (House==4 && bBrickOwner) Data+=TEXT(",Brick");
     if (PackNotes || LegacyRemainder>=0) Data+=FString::Printf(TEXT(",N%d:%d"),PackNotes,LegacyRemainder+1);
     return Data;
 }

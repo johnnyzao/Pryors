@@ -71,12 +71,12 @@ namespace PryorsPlantation
     {
         if (!Inside)
         {
-            if (FVector::Dist2D(Position,Sign())<=420 && FMath::Abs(Position.Z-Sign().Z)<200 &&
+            if (PryorsNeighbourhood::OwnsStreet() && FVector::Dist2D(Position,Sign())<=420 && FMath::Abs(Position.Z-Sign().Z)<200 &&
                 (!Ray || Ray->Score(Sign(),FVector(10,300,75),PryorsNeighbourhood::Sign().GetRotation())<DBL_MAX))
                 return {EStation::Sign,0,Sign()};
-            for (int32 Number : PryorsHouseRules::RentalPlots)
+            for (int32 Number=1;Number<=PryorsHouseRules::StreetPlot;++Number)
             {
-                if (!PryorsNeighbourhood::RentalAvailable(Number)) continue;
+                if (!PryorsNeighbourhood::Vacant(Number-1)) continue;
                 const FTransform Board=PryorsNeighbourhood::RentalSign(Number);
                 const FVector Delta=Board.InverseTransformPosition(Position);
                 if (Delta.Y>0 && Delta.Size2D()<=210 && FMath::Abs(Delta.Z)<150 &&
@@ -479,7 +479,8 @@ void FPryorsPlantationFloor::Draw(AHUD& HUD,UCanvas& Canvas,APryorsPlayerControl
     if (bReady && (Focus.Station==EStation::Gate || Focus.Station==EStation::Desk || Focus.Station==EStation::Safe ||
         Focus.Station==EStation::Lockers || Focus.Station==EStation::GateBox))
         PryorsPrompt::Action(Board,PC,Focus.Target+FVector(0,0,Focus.Station==EStation::Gate ? 52 : 0),PryorsKeys::Name(EPryorsAction::Use),
-            Focus.Station==EStation::Gate ? TEXT("Rent plot") : Focus.Station==EStation::Desk ? TEXT("House") :
+            Focus.Station==EStation::Gate ? (!PryorsNeighbourhood::RentalAvailable(Focus.Index) ? TEXT("Already housed") :
+                Focus.Index==PryorsHouseRules::StreetPlot ? TEXT("Buy street") : TEXT("Rent plot")) : Focus.Station==EStation::Desk ? TEXT("House") :
             Focus.Station==EStation::GateBox ? TEXT("Gate box") : Focus.Station==EStation::Safe ? TEXT("Safe") : TEXT("Storage"));
     if (bReady && Focus.Station==EStation::Door && !Leaves.Moving(Focus.Index))
         PryorsPrompt::Action(Board,PC,Focus.Target,PryorsKeys::Name(EPryorsAction::Use),Leaves.Open()>>Focus.Index&1 ? TEXT("Close door") : TEXT("Open door"));
@@ -537,14 +538,14 @@ bool FPryorsBasementTest::RunTest(const FString& Parameters)
     TestTrue(TEXT("The lines of the shaft go on at the same step"),FMath::IsNearlyZero(FMath::Fmod(APryorsLift::Travel,90.)));
     TestTrue(TEXT("Surface grate"),Layout.Find(S,Layout.Grate()+FVector(0,0,96),Forward,false).Station==EStation::Grate);
     TestTrue(TEXT("Grate in reach after climbing out"),Layout.Find(S,Layout.GrateStep()+FVector(0,0,96),-Forward,false).Station==EStation::Grate);
-    TestTrue(TEXT("Street sign from outside the entrance"),Layout.Find(S,Layout.Sign()+PryorsNeighbourhood::Sign().GetRotation().GetForwardVector()*200-FVector(0,0,94),Forward,false).Station==EStation::Sign);
-    for (int32 Number : PryorsHouseRules::RentalPlots)
+    TestTrue(TEXT("Street sign belongs to the owner"),(Layout.Find(S,Layout.Sign()+PryorsNeighbourhood::Sign().GetRotation().GetForwardVector()*200-FVector(0,0,94),Forward,false).Station==EStation::Sign)==PryorsNeighbourhood::OwnsStreet());
+    for (int32 Number=1;Number<=PryorsHouseRules::StreetPlot;++Number)
     {
         const FTransform Board=PryorsNeighbourhood::RentalSign(Number);
         const FVector Out=Board.GetUnitAxis(EAxis::Y);
         const auto Seen=Layout.Find(S,Board.GetLocation()+Out*110,-Out,false);
         TestTrue(TEXT("Only a vacant lot offers a lease from the lane"),
-            (Seen.Station==EStation::Gate && Seen.Index==Number)==PryorsNeighbourhood::RentalAvailable(Number));
+            (Seen.Station==EStation::Gate && Seen.Index==Number)==PryorsNeighbourhood::Vacant(Number-1));
         TestTrue(TEXT("No plate from inside the yard"),Layout.Find(S,Board.GetLocation()-Out*110,Out,false).Station!=EStation::Gate);
     }
     TestTrue(TEXT("Gate box from inside the yard, and not from the lane"),Layout.Find(S,Layout.GateBox()-FVector(0,90,0),FVector::RightVector,false).Station==EStation::GateBox &&

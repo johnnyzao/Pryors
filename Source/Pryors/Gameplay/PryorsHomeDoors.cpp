@@ -56,14 +56,14 @@ FPryorsHomeDoors::FAim FPryorsHomeDoors::Aim(int32 Kind,int32 Door,bool bOpen)
 uint32 FPryorsHomeDoors::Saved()
 {
     PryorsCity::FBase Base;
-    return Base.Load() && PryorsNeighbourhood::MatchesHouse(Base.House) ? Base.Doors : MAX_uint32;
+    return Base.Load() && Base.House && PryorsNeighbourhood::ResidenceChoice()==Base.HouseChoice() ? Base.Doors : MAX_uint32;
 }
 
 bool FPryorsHomeDoors::Keep(APryorsPlayerController* PC,uint32 Doors)
 {
     PryorsCity::FBase Base;
     if (!Base.Load()) return false;
-    if (!PryorsNeighbourhood::MatchesHouse(Base.House)) return true;
+    if (!Base.House || PryorsNeighbourhood::ResidenceChoice()!=Base.HouseChoice()) return true;
     FDoorway Exterior[MostDoors];
     Base.Doors=Doors & ((1u<<Doorways(Base.HouseTier(),Exterior))-1);
     if (!PryorsPlantation::WithVaultWrite([&] { return Base.Save(); })) return false;

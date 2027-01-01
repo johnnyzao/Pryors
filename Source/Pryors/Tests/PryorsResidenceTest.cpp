@@ -20,6 +20,18 @@ bool FPryorsResidenceTest::RunTest(const FString&)
         TestTrue(TEXT("Owner and fourth upgrade keep distinct choices"),Loaded.HouseChoice()==Id-1 && Loaded.Doors==Saved.Doors);
         TestTrue(TEXT("Profile uses the selected guard tier"),Loaded.HouseTier()==Tier(Loaded.HouseChoice()));
     }
+    for (bool Brick : {false,true})
+    {
+        PryorsCity::FBase Saved,Loaded;
+        Saved.House=4;
+        Saved.bBrickOwner=Brick;
+        Saved.PackNotes=25000;
+        Saved.Safe=70000;
+        Saved.Doors=3;
+        TestTrue(TEXT("Owner choice and contents survive reopening"),Loaded.Decode(Saved.Encode()) &&
+            Loaded.HouseChoice()==(Brick ? BrickChoice : int(Owner)) && Loaded.HouseTier()==Owner &&
+            Loaded.PackNotes==25000 && Loaded.Safe==70000 && Loaded.Doors==3 && !Loaded.RentalPlot);
+    }
     for (const FHome* Layout : {&FirstHome,&SecondHome,&ThirdHome,&FourthHome,&RanchHome,&BrickHome})
     {
         const FHouseData& Data=*Layout->Data;

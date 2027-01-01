@@ -40,6 +40,22 @@ int Bad=0;
 void Check(bool bGood,const char* What,double Value) { printf("%s %s %.2f\n",bGood ? "ok  " : "FAIL",What,Value); Bad+=!bGood; }
 int main(int argc,char**)
 {
+    for (int Site=0;Site<Plots;++Site) for (int Choice : {int(Phase1),int(Phase2),int(Phase3),FourthChoice})
+    {
+        const int Kind=Tier(Choice);
+        UseNewHomes(true,Kind,Choice,Site);
+        const auto& H=Home[Kind];
+        const auto FrontGate=From(PlotAt(Site),0,H.Deep/2);
+        const auto LaneEnd=From(RoadAt(Lanes[Site]),0,Side(Site)*(Front+LaneLong));
+        const FBox Yard={From(PlotAt(Site),(H.X0+H.X1)/2,0),H.X1-H.X0,H.Deep};
+        bool Fits=H.X0>=PlotLeft && H.X1<=PlotRight && H.Deep==Depths[Site]
+            && std::hypot(FrontGate.X-LaneEnd.X,FrontGate.Y-LaneEnd.Y)<.01;
+        for (int I=0;I<Plots;++I) if (I!=Site)
+            Fits&=Gap(Yard,{From(PlotAt(I),(PlotLeft+PlotRight)/2,0),PlotRight-PlotLeft,Depths[I]})>0;
+        Fits&=Gap(Yard,{From(OwnerAt(),(OwnerLeft+OwnerRight)/2,0),OwnerRight-OwnerLeft,OwnerDeep})>0;
+        printf("plot %d choice %d ",Site+1,Choice);
+        Check(Fits,"full-size house and lane, depth m",H.Deep);
+    }
     UseNewHomes(false);
     for (int I=0;I<Homes;++I) Check(Home[I].Walls.data()==Original[I].Walls.data(),"original layout available",I);
     UseNewHomes(true,Tier(FourthChoice),FourthChoice);
@@ -254,7 +270,10 @@ int main(int argc,char**)
                 int Full=0;
                 for (const auto& Car : H.Data->Cars)
                 {
-                    const FArea B{Car.X-1.02,Car.Y-2.62,Car.X+1.02,Car.Y+2.62};
+                    // Bay uses the plan yaw. Project the length along the vehicle's forward axis.
+                    const double Cosine=std::abs(std::cos(Car.A)), Sine=std::abs(std::sin(Car.A));
+                    const double DX=2.62*Cosine+1.02*Sine,DY=2.62*Sine+1.02*Cosine;
+                    const FArea B{Car.X-DX,Car.Y-DY,Car.X+DX,Car.Y+DY};
                     for (const auto& S : Solid) if (S.X0<B.X1 && S.X1>B.X0 && S.Y0<B.Y1 && S.Y1>B.Y0) { printf("FAIL car at %.2f %.2f meets %.2f %.2f %.2f %.2f\n",Car.X,Car.Y,S.X0,S.Y0,S.X1,S.Y1); ++Full; }
                 }
                 Check(Full==0,"cars fit",Full);

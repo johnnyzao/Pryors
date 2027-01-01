@@ -313,7 +313,8 @@ def main():
     lines.append("    },")
     lines.append(f"    1.645,0,0,{len(paths)-1},BrickMeshes,BrickSolids,BrickLamps,BrickPosts,BrickCars}};")
     container = plan["container"]
-    hatch = ((container[0]+container[2])/2, (container[1]+container[3])/2-2.65)
+    # Stand inside the cabin, 1.75 m behind the sill, as in the other owner home.
+    hatch = ((container[0]+container[2])/2, (container[1]+container[3])/2-2.65-1.75)
     vent = plan["vent"]
     power = (-6, -14.1)  # Keep the service box beside the wall, clear of the street entrance.
     lines.append("inline constexpr FHome BrickHome{")

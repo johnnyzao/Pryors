@@ -16,7 +16,7 @@ namespace PryorsNeighbourhood
     // The one bought, unless the admin menu chose another to test it.
     int32 ResidenceChoice();
     int32 Chosen();
-    bool MatchesHouse(int32 House);
+    bool OwnsStreet();
     void Choose(int32 Kind);
     void Forget();
     // A confirmed lease includes the first house.
@@ -25,6 +25,7 @@ namespace PryorsNeighbourhood
     // Numbered plots, starting at one. Only the standalone base offers leases.
     bool RentalAvailable(int32 Number);
     FTransform RentalSign(int32 Number);
+    void HideBoardText(UWorld& World,bool bHidden);
     int32 ResidentIndex();
     int32 TrialIndex(int32 Index);
     void Build(UWorld& World);

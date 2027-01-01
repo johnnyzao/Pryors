@@ -32,6 +32,8 @@ void FPryorsHomePanel::Open(APryorsPlayerController& PC,EPage Wanted,int32 PlotN
     if (Wanted==EPage::Rent && (!PryorsNeighbourhood::RentalAvailable(PlotNumber) || PC.GetNetMode()!=NM_Standalone || PryorsOnline::On())) return;
     bAtMei=Wanted==EPage::Mei;
     RentalNumber=PlotNumber;
+    if (Wanted==EPage::Rent) PryorsNeighbourhood::HideBoardText(*PC.GetWorld(),true);
+    bBrickChoice=false;
     bRentArmed=false;
     bOpen=true;
     bDirect=Wanted!=EPage::House;
@@ -59,6 +61,7 @@ void FPryorsHomePanel::Close(APryorsPlayerController& PC)
 {
     using namespace PryorsHomePage;
     if (!bOpen) return;
+    if (Page==EPage::Rent) PryorsNeighbourhood::HideBoardText(*PC.GetWorld(),false);
     bOpen=false;
     bArmoury=false;
     ArmouryLevel=0;
@@ -208,7 +211,10 @@ void FPryorsHomePanel::TickRent(APryorsPlayerController& PC)
     int32 W=0,H=0;
     float X=-1,Y=-1;
     PC.GetViewportSize(W,H);
-    const auto Modal=LeaseLayout(W,H);
+    auto Modal=LeaseLayout(W,H);
+    const bool bStreet=RentalNumber==StreetPlot;
+    const auto Options=Modal;
+    if (bStreet) Modal.Extra+=46;
     const bool bClick=PC.WasInputKeyJustPressed(EKeys::LeftMouseButton) && PC.GetMousePosition(X,Y);
     if (PC.WasInputKeyJustPressed(EKeys::RightMouseButton) || (bClick && Modal.Button(false).Contains({X,Y})))
     {
@@ -223,11 +229,17 @@ void FPryorsHomePanel::TickRent(APryorsPlayerController& PC)
             !PC.WasInputKeyJustPressed(EKeys::E) && !PC.IsInputKeyDown(EKeys::LeftMouseButton) && !bClick;
         return;
     }
+    if (bStreet)
+    {
+        if (PC.WasInputKeyJustPressed(EKeys::One) || (bClick && Options.Button(true).Contains({X,Y}))) bBrickChoice=false;
+        if (PC.WasInputKeyJustPressed(EKeys::Two) || (bClick && Options.Button(false).Contains({X,Y}))) bBrickChoice=true;
+    }
     if (!PC.WasInputKeyJustPressed(EKeys::E) && !(bClick && Modal.Button(true).Contains({X,Y}))) return;
-    if (!bLoaded || Base.House || Base.AvailableNotes()<Cost[0]) return;
+    if (!bLoaded || Base.House || Base.AvailableNotes()<(bStreet ? StreetCost : Cost[0])) return;
     if (!Commit(PC,[this](PryorsCity::FBase& Changed)
         {
-            return Changed.LocalRevision==Base.LocalRevision && Rent(Changed,RentalNumber);
+            return Changed.LocalRevision==Base.LocalRevision &&
+                (RentalNumber==StreetPlot ? BuyStreet(Changed,bBrickChoice) : Rent(Changed,RentalNumber));
         })) return;
     UE_LOG(LogTemp,Display,TEXT("PRIVATE_LEASE saved plot=%d cash=%d"),RentalNumber,Base.Credits);
     Close(PC);
@@ -252,22 +264,30 @@ void FPryorsHomePanel::DrawRent(AHUD& HUD,UCanvas& Canvas,const APryorsPlayerCon
         Board.DrawLabel(Line,CX,CY,Size,C,bTitle ? 700*S : 300*S,1,bName ? EFace::Name : EFace::Label,0);
     };
     Board.Panel(0,0,Canvas.SizeX,Canvas.SizeY,PryorsTide::Dim,0);
-    const FString Title=FString::Printf(TEXT("Rent plot %02d?"),RentalNumber);
-    PryorsTide::Heading(Modal,Title,PryorsText::Show(TEXT("Due now"))+TEXT("   ")+Thousands(Cost[0]),false,Box,Text);
+    const bool bStreet=RentalNumber==StreetPlot;
+    const int32 PriceNow=bStreet ? StreetCost : Cost[0];
+    const FString Title=bStreet ? FString(TEXT("Buy the street?")) : FString::Printf(TEXT("Rent plot %02d?"),RentalNumber);
+    PryorsTide::Heading(Modal,Title,PryorsText::Show(TEXT("Due now"))+TEXT("   ")+Thousands(PriceNow),false,Box,Text);
     const auto Detail=[&](float YOffset,const FString& Line,FLinearColor Color)
     {
         Board.DrawLabel(Line,Modal.X,Modal.Y+YOffset*S,18*S,Color,720*S,1,EFace::Label,0);
     };
     Detail(32,PryorsText::Show(TEXT("Balance"))+TEXT("   ")+Thousands(Base.AvailableNotes())+TEXT("      /      ")+
-        PryorsText::Show(TEXT("Weekly rent"))+TEXT("   ")+Thousands(WeeklyRent),PryorsInk::Bone);
-    const bool bShort=Base.AvailableNotes()<Cost[0];
+        (bStreet ? PryorsText::Show(TEXT("No weekly rent")) : PryorsText::Show(TEXT("Weekly rent"))+TEXT("   ")+Thousands(WeeklyRent)),PryorsInk::Bone);
+    const bool bShort=Base.AvailableNotes()<PriceNow;
     const bool bFailed=bError && FPlatformTime::Seconds()<FeedbackUntil;
     Detail(60,!bLoaded ? TEXT("Balance unavailable") : Base.House ? TEXT("Already housed") : bShort ? TEXT("Not enough money at home") :
-        bFailed ? TEXT("Not saved. Nothing changed.") : TEXT("First house included. Weekly payments paused."),
+        bFailed ? TEXT("Not saved. Nothing changed.") : bStreet ? (bBrickChoice ? TEXT("Brick house") : TEXT("Ranch")) : TEXT("First house included. Weekly payments paused."),
         !bLoaded || Base.House || bShort || bFailed ? PryorsTide::Alert : PryorsInk::Bone);
     const FVector2D Mouse(X,Y);
+    if (bStreet)
+    {
+        PryorsTide::Action(Modal,TEXT("1  Ranch"),true,Modal.Button(true).Contains(Mouse),Box,Text);
+        PryorsTide::Action(Modal,TEXT("2  Brick"),false,Modal.Button(false).Contains(Mouse),Box,Text);
+        Modal.Extra+=46;
+    }
     if (bLoaded && !Base.House && !bShort)
-        PryorsTide::Action(Modal,TEXT("E  Rent"),true,Modal.Button(true).Contains(Mouse),Box,Text);
+        PryorsTide::Action(Modal,bStreet ? TEXT("E  Buy") : TEXT("E  Rent"),true,Modal.Button(true).Contains(Mouse),Box,Text);
     PryorsTide::Action(Modal,TEXT("Esc  Cancel"),false,Modal.Button(false).Contains(Mouse),Box,Text);
 }
 

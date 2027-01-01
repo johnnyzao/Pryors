@@ -1,5 +1,6 @@
 #include "PryorsHomeMode.h"
 #include "PryorsHouseRules.h"
+#include "PryorsStreetName.h"
 #include "PryorsKeys.h"
 #include "PryorsAdminMenu.h"
 #include "PryorsAlpha.h"
@@ -11,12 +12,14 @@
 #include "PryorsFieldGrid.h"
 #include "PryorsGameState.h"
 #include "PryorsNeighbourhoodSpots.h"
+#include "PryorsNeighbourhoodLand.h"
 #include "PryorsNeighbourhood.h"
 #include "PryorsNeighbourhoodHomes.h"
 #include "PryorsContact.h"
 #include "CollisionQueryParams.h"
 #include "Engine/GameViewportClient.h"
 #include "Engine/World.h"
+#include "Camera/CameraActor.h"
 #include "GameFramework/CharacterMovementComponent.h"
 #include "HAL/FileManager.h"
 #include "Misc/FileHelper.h"
@@ -218,7 +221,8 @@ struct FPryorsHomeKitProbe
         if (Trip>2) { Tell(); Photo(*FString::Printf(TEXT("fight-%02d.png"),Trip-1)); }
     }
 
-    int32 BathroomSide=0;
+    int32 BathroomSide=0,BoardNumber=1;
+    bool bPreparedDoor=false;
     int32 TestDoor() const { return BathroomSide ? 1 : PryorsNeighbourhoodPlan::Home[PryorsNeighbourhood::Chosen()].Data ? 0 : 3; }
     FVector Entrance(double Away,double Z) const
     {
@@ -275,18 +279,91 @@ struct FPryorsHomeKitProbe
         return Mode->GetWorld()->SweepSingleByChannel(Hit,Entrance(55,110),Entrance(-55,110),FQuat::Identity,ECC_Pawn,FCollisionShape::MakeSphere(30),Query);
     }
 
+    void TestStreetMenu(APryorsPlayerController& PC,APryorsCharacter& Runner)
+    {
+        using namespace PryorsNeighbourhood;
+        // The probe is rebuilt on travel, but the menu sequence spans three visits.
+        static int32 Visit=0;
+        auto& Panel=Mode->PlantationFloor.Home;
+        if (Bad || !PC.Admin || Profile()!=TEXT("150000,3,0,2"))
+        {
+            Check(false,TEXT("unchanged isolated street profile and admin menu"));
+            Finish();
+            return;
+        }
+        if (Visit==2)
+        {
+            for (int32 I=0;I<8;++I) Check(Vacant(I) && RentalAvailable(I+1),TEXT("back on the true street"));
+            Finish();
+            return;
+        }
+        if (Step<0)
+        {
+            if (Visit==1)
+            {
+                Check(ResidenceChoice()==PryorsNeighbourhoodPlan::BrickChoice && !Vacant(7) && !Owned(),TEXT("temporary brick home"));
+                const FVector Front=DeskFront();
+                // Clear both visitor chairs while staying inside the desk's 170 cm use radius.
+                FVector At=Desk()+Front*167+FVector(-4,0,0);
+                At.Z=110;
+                Check(Runner.TeleportTo(At,(-Front).Rotation()),TEXT("stand at test desk"));
+                PC.SetControlRotation((-Front).Rotation());
+            }
+            Step=Visit ? 0 : 7;
+            return;
+        }
+        switch (Step++)
+        {
+        case 0: case 1: case 2:
+        {
+            FVector Eye; FRotator View;
+            PC.GetPlayerViewPoint(Eye,View);
+            PC.SetControlRotation((Desk()-Eye).Rotation());
+            break;
+        }
+        case 3: Tap(PC,PryorsKeys::Get(EPryorsAction::Use)); break;
+        case 4:
+            Check(Panel.IsOpen() && Panel.Page==FPryorsHomePanel::EPage::House,TEXT("test house desk opens"));
+            if (!Bad) for (int32 Phase=0;Phase<PryorsHouseRules::Phases;++Phase)
+            {
+                Panel.Feedback.Reset();
+                Panel.ProbePurchase(PC,Phase);
+                Check(Panel.bError && Panel.Feedback==TEXT("Choose a plot on the street first") && Profile()==Before,
+                    TEXT("desk refuses phase without payment"));
+            }
+            break;
+        case 5: Photo(TEXT("choose-plot.png")); break;
+        case 6: Panel.Close(PC); break;
+        case 7:
+            PC.Admin->SetOpen(PC,true);
+            Check(PC.Admin->Find(FPryorsAdminMenu::TestAction,Visit ? 121936 : 121935),TEXT("house entry in K"));
+            break;
+        case 8: Photo(Visit ? TEXT("my-street.png") : TEXT("brick.png")); break;
+        case 9:
+            ++Visit;
+            PC.Admin->Input(PC,EKeys::Enter,IE_Pressed);
+            break;
+        case 14: Check(false,TEXT("K travels back to the street")); Finish(); break;
+        }
+    }
+
     void Lease(APryorsPlayerController& PC,APryorsCharacter& Runner,int32 Number)
     {
         using namespace PryorsNeighbourhood;
         using namespace PryorsHouseRules;
+        if (FParse::Param(FCommandLine::Get(),TEXT("LeaseDesk"))) { TestStreetMenu(PC,Runner); return; }
         PryorsCity::FBase Saved;
-        if (!Saved.Load() || !CanRent(Number)) { Check(false,TEXT("isolated rental profile")); Finish(); return; }
+        const bool Boards=FParse::Param(FCommandLine::Get(),TEXT("LeaseBoards"));
+        if (Boards) Number=BoardNumber;
+        const bool Street=Number==StreetPlot;
+        const bool Brick=FParse::Param(FCommandLine::Get(),TEXT("LeaseBrick"));
+        if (!Saved.Load() || (!Street && !CanRent(Number))) { Check(false,TEXT("isolated rental profile")); Finish(); return; }
         const auto Board=RentalSign(Number);
         const FVector Out=Board.GetUnitAxis(EAxis::Y);
         const auto BlockedFront=[&](double X)
         {
             FHitResult Hit;
-            const FVector Entry(X,PryorsNeighbourhoodPlan::Home[0].Deep*50,100);
+            const FVector Entry(X,(Street ? PryorsNeighbourhoodPlan::OwnerDeep : PryorsNeighbourhoodPlan::Depths[Number-1])*50,100);
             const auto Frame=PlotFrame(Number-1);
             return Mode->GetWorld()->LineTraceSingleByChannel(Hit,Frame.TransformPosition(Entry+FVector(0,180,0)),
                 Frame.TransformPosition(Entry-FVector(0,180,0)),ECC_Pawn,FCollisionQueryParams(NAME_None,false,&Runner));
@@ -295,7 +372,7 @@ struct FPryorsHomeKitProbe
         {
             if (!Vacant(Number-1) || BlockedFront(0) || BlockedFront(630)) return false;
             const auto Frame=PlotFrame(Number-1);
-            const auto& H=PryorsNeighbourhoodPlan::Home[0];
+            const auto& H=PryorsNeighbourhoodPlan::Home[Street ? PryorsNeighbourhoodPlan::Owner : PryorsNeighbourhoodPlan::Drawn[Number-1]];
             const auto Flat=[&](double X,double Y)
             {
                 FHitResult Hit;
@@ -308,30 +385,66 @@ struct FPryorsHomeKitProbe
         };
         if (Saved.House && Step==0)
         {
+            for (int32 I=0;I<StreetPlot;++I) Check(Vacant(I)==(I!=Number-1) && !RentalAvailable(I+1),TEXT("one occupied site"));
+            Check(OwnsStreet()==Street,TEXT("street naming rights"));
+            if (Street)
+            {
+                Check(Saved.House==4 && !Saved.RentalPlot && Saved.bBrickOwner==Brick && ResidenceChoice()==Saved.HouseChoice(),TEXT("owner choice survives travel"));
+                Check(Saved.AvailableNotes()==0 || FParse::Param(FCommandLine::Get(),TEXT("LeaseFill")),TEXT("street price"));
+                Check(!BuyStreet(Saved,!Brick) && !Apply(Saved,EMove::Buy,3),TEXT("no second home or upgrade"));
+                PryorsStreetName::Set(TEXT("PINHAL"));
+                ShowName(*Mode->GetWorld());
+                Check(PryorsStreetName::Get()==TEXT("PINHAL"),TEXT("owner names the street"));
+                Photo(TEXT("claimed.png"));
+                if (FParse::Param(FCommandLine::Get(),TEXT("LeaseWalk"))) { Step=20; return; }
+                Finish();
+                return;
+            }
             Check(Saved.House==1 && Saved.RentalPlot==Number && Saved.Credits==30000,TEXT("one debit and the selected lot survive travel"));
             Check(ResidentIndex()==Number-1 && !RentalAvailable(1) && !RentalAvailable(5),TEXT("no duplicate rental after travel"));
             Check(!BlockedFront(0) && BlockedFront(630) && FVector::Dist2D(Runner.GetActorLocation(),Start().GetLocation())<200,TEXT("open gate and fenced yard at the new home"));
             Check(!Vacant(Number-1) && Vacant(Number==1 ? 4 : 0),TEXT("only the chosen starter plot is built"));
             Check(!Rent(Saved,Number) && Saved.Credits==30000,TEXT("duplicate request refused"));
-            Check(TrialIndex(4)!=ResidentIndex(),TEXT("the practice raid targets a different house"));
-            const FString Old=Saved.Encode();
+            for (int32 I : {1,3,4})
+                Check(TrialIndex(I)>=0 && TrialIndex(I)!=ResidentIndex() && PryorsNeighbourhoodPlan::Drawn[TrialIndex(I)]==PryorsNeighbourhoodPlan::Drawn[I],TEXT("same size trial on another plot"));
             Saved.Doors=1;
             PryorsCity::FBase Copy;
             Check(Copy.Decode(Saved.Encode()) && Copy.RentalPlot==Number && Copy.Doors==1,TEXT("lease and door state round trip"));
-            Check(!Copy.Decode(Old.LeftChop(1)+TEXT("2")),TEXT("occupied plot refused on load"));
+            Saved.RentalPlot=8;
+            Check(!Copy.Decode(Saved.Encode()),TEXT("ranch refused on load"));
             Check(Copy.Decode(TEXT("120000,3,0,2,0,0,0,0,0,0,0,1,0,0")) && !Copy.RentalPlot,TEXT("legacy house still loads"));
             Photo(TEXT("leased.png"));
+            if (Number==5 && FParse::Param(FCommandLine::Get(),TEXT("LeaseTrial")))
+            {
+                Mode->Raid.Start(PC,0);
+                Step=17;
+                return;
+            }
+            if (FParse::Param(FCommandLine::Get(),TEXT("LeaseWalk"))) { Step=20; return; }
             Finish();
             return;
         }
         switch (Step++)
         {
-        case -1: Photo(TEXT("arrival.png")); break;
+        case -1:
+            if (Street && FParse::Param(FCommandLine::Get(),TEXT("LeaseFill")))
+            {
+                PC.Admin->SetOpen(PC,true);
+                Check(PC.Admin->Find(FPryorsAdminMenu::CashStack,0),TEXT("fill backpack in K"));
+                PC.Admin->Input(PC,EKeys::Enter,IE_Pressed);
+                PC.Admin->SetOpen(PC,false);
+                Check(Saved.Load() && Saved.AvailableNotes()>=StreetCost,TEXT("enough banknotes for the street"));
+                UE_LOG(LogTemp,Display,TEXT("STREET_FUNDS carried=%d home=%d total=%d"),Saved.PackNotes,Saved.Credits,Saved.AvailableNotes());
+                Before=Profile();
+            }
+            Photo(TEXT("arrival.png"));
+            break;
         case 0:
         {
-            Check(RentalAvailable(1) && RentalAvailable(5) && !RentalAvailable(2) && !CanRent(8),TEXT("two vacant starter lots only"));
+            for (int32 I=1;I<=StreetPlot;++I) Check(RentalAvailable(I),TEXT("available rental board"));
+            Check(!CanRent(0) && !CanRent(8),TEXT("street limits"));
             Check(EmptyLot(),TEXT("clear ground without walls, gate, rooms or basement access"));
-            Check(!Rent(Saved,2) && Saved.Encode()==Before,TEXT("occupied lot takes no cash"));
+            Check(!Rent(Saved,8) && Saved.Encode()==Before,TEXT("ranch takes no cash"));
             const FRotator Facing=(-Out).Rotation();
             Runner.GetCharacterMovement()->StopMovementImmediately();
             Check(Runner.TeleportTo(Board.GetLocation()+Out*155-FVector(0,0,43),Facing),TEXT("stand by the rental sign"));
@@ -347,18 +460,23 @@ struct FPryorsHomeKitProbe
         }
         case 4:
             Check(Mode->PlantationFloor.HasFocus(),TEXT("the sign takes the use key"));
-            Photo(TEXT("sign.png"));
+            Photo(Boards ? *FString::Printf(TEXT("sign-%d.png"),Number) : TEXT("sign.png"));
             break;
         case 5: Tap(PC,PryorsKeys::Get(EPryorsAction::Use)); break;
         case 6:
             Check(Mode->PlantationFloor.Modal() && Profile()==Before,TEXT("terms open without charging"));
-            Photo(TEXT("terms.png"));
+            Photo(Boards ? *FString::Printf(TEXT("terms-%d.png"),Number) : TEXT("terms.png"));
             break;
         case 7:
             Tap(PC,EKeys::Escape);
             break;
         case 8:
             Check(!Mode->PlantationFloor.Modal() && Profile()==Before && EmptyLot(),TEXT("cancel leaves cash and land untouched"));
+            if (Boards)
+            {
+                if (++BoardNumber>StreetPlot) Finish();
+                else Step=0;
+            }
             break;
         case 9: Key(PC,PryorsKeys::Get(EPryorsAction::Use),true); break;
         case 10:
@@ -366,19 +484,83 @@ struct FPryorsHomeKitProbe
             Key(PC,PryorsKeys::Get(EPryorsAction::Use),false);
             break;
         case 11:
+            if (Street && Brick) Tap(PC,EKeys::Two);
+            break;
+        case 12:
             Check(Mode->PlantationFloor.Modal() && Profile()==Before,TEXT("release leaves the terms open"));
             if (Bad) { Finish(); return; }
             Tap(PC,EKeys::E);
             break;
-        case 12:
-            if (Before.StartsWith(TEXT("119999,")))
+        case 13:
+            if (Before.StartsWith(TEXT("119999,")) || (Street && Saved.AvailableNotes()==StreetCost-1))
             {
                 Check(!Saved.House && Profile()==Before && EmptyLot(),TEXT("short by one credit leaves the plot vacant"));
                 Finish();
             }
             break;
         case 16: Check(false,TEXT("expected a visit after confirming")); Finish(); break;
+        case 17:
+            Trip=Mode->Raid.Raid.Plot;
+            Check(Mode->Raid.IsOn() && ResidentIndex()==4 && Trip==TrialIndex(4) && Trip>=0 && Trip!=4 &&
+                !Vacant(Trip) && !Vacant(4),TEXT("trial moved off rented plot five"));
+            UE_LOG(LogTemp,Display,TEXT("LEASE_TRIAL resident=5 target=%d"),Trip+1);
+            Photo(TEXT("relocated.png"));
+            break;
+        case 18: Mode->Raid.Stop(PC); break;
+        case 19:
+            Check(!Mode->Raid.IsOn() && Vacant(Trip) && !Vacant(4) && Saved.RentalPlot==5 && Profile()==Before,
+                TEXT("trial site empty and tenant unchanged"));
+            Finish();
+            break;
         }
+    }
+
+    TWeakObjectPtr<ACameraActor> StreetCamera;
+    int32 ViewTick=0;
+    uint64 FirstFrame=0;
+    double FirstTime=0;
+    bool StreetViews(APryorsPlayerController& PC,bool OwnedPlot)
+    {
+        using namespace PryorsNeighbourhoodPlan;
+        const bool Measure=FParse::Param(FCommandLine::Get(),TEXT("LeaseMeasure"));
+        const int32 Count=OwnedPlot ? 1 : Plots+3;
+        if (ViewTick>=(Measure ? 12 : Count*4)) return false;
+        UWorld& World=*PC.GetWorld();
+        const int32 ShotIndex=ViewTick/(Measure ? 4 : 2), Index=Measure ? ShotIndex*3 : ShotIndex%Count;
+        const bool Night=ShotIndex>=Count;
+        if (!StreetCamera.IsValid()) StreetCamera=World.SpawnActor<ACameraActor>();
+        if (!StreetCamera.IsValid()) { Check(false,TEXT("street camera")); return false; }
+        const int32 Tick=ViewTick++%(Measure ? 4 : 2);
+        if (Tick==0)
+        {
+            PryorsNeighbourhood::SetNight(World,Night);
+            const int32 I=OwnedPlot ? PryorsNeighbourhood::ResidentIndex() : Index;
+            FVector Eye,Target;
+            if (I<=Plots)
+            {
+                const FTransform Frame=PryorsNeighbourhood::PlotFrame(I);
+                const double GateY=(I==Plots ? OwnerDeep : Depths[I])*50;
+                Eye=Frame.TransformPosition(FVector(0,GateY+840,280));
+                Target=Frame.TransformPosition(FVector(-120,GateY,130));
+            }
+            else
+            {
+                const bool Above=I==Plots+1;
+                const FSpot At=Seen(PlotAt(0),RoadAt(Above ? Length()/2 : 2));
+                Eye=FVector(At.X,At.Y,Above ? 820. : 3.-PlotHigh[0])*100;
+                Target=Eye+(Above ? FVector(0,.0001,-1) : FVector(1,0,0));
+            }
+            StreetCamera->SetActorLocationAndRotation(Eye,(Target-Eye).Rotation());
+            PC.SetViewTarget(StreetCamera.Get());
+        }
+        else if (Measure)
+        {
+            if (Tick==1) { FirstFrame=GFrameCounter; FirstTime=FPlatformTime::Seconds(); }
+            if (Tick==3 && GFrameCounter>FirstFrame)
+                UE_LOG(LogTemp,Display,TEXT("LEASE_FRAME plot=%d ms=%.3f"),Index+1,1000.*(FPlatformTime::Seconds()-FirstTime)/(GFrameCounter-FirstFrame));
+        }
+        else Photo(*FString::Printf(TEXT("%s-%s-%d.png"),OwnedPlot ? TEXT("leased") : TEXT("street"),Night ? TEXT("night") : TEXT("day"),Index+1));
+        return true;
     }
 
     void Next()
@@ -389,7 +571,68 @@ struct FPryorsHomeKitProbe
         auto* State=Mode->GetGameState<APryorsGameState>();
         if (!PC || !Runner || !State) { Check(false,TEXT("player in the world")); Finish(); return; }
         int32 Number=0;
-        if (FParse::Value(FCommandLine::Get(),TEXT("LeaseTest="),Number)) { Lease(*PC,*Runner,Number); return; }
+        const bool LeaseRun=FParse::Value(FCommandLine::Get(),TEXT("LeaseTest="),Number);
+        if (LeaseRun && Step<=0 && FParse::Param(FCommandLine::Get(),TEXT("LeaseViews")))
+        {
+            if (StreetViews(*PC,Step==0 && !PryorsNeighbourhood::Vacant(PryorsNeighbourhood::ResidentIndex()))) return;
+            if (FParse::Param(FCommandLine::Get(),TEXT("LeaseMeasure"))) { Finish(); return; }
+            if (StreetCamera.IsValid())
+            {
+                PC->SetViewTarget(Runner);
+                StreetCamera->Destroy();
+                PryorsNeighbourhood::SetNight(*PC->GetWorld(),false);
+            }
+        }
+        if (LeaseRun && Step<20) { Lease(*PC,*Runner,Number); return; }
+        if (Step>=58 && Step<=64)
+        {
+            using namespace PryorsNeighbourhood;
+            const auto Sign=RentalSign(PryorsHouseRules::StreetPlot);
+            const FVector Target=LeaseRun ? Safe() : Sign.GetLocation();
+            const FVector Front=LeaseRun ? SafeFront() : Sign.GetUnitAxis(EAxis::Y);
+            switch (Step++)
+            {
+            case 58:
+                if (!LeaseRun && FParse::Param(FCommandLine::Get(),TEXT("LeaseArchive")))
+                {
+                    PryorsCity::FBase Loaded;
+                    Check(Loaded.Load() && Loaded.House==1 && !Loaded.RentalPlot && Loaded.Credits==20000000 &&
+                        Loaded.Rooms[0].Num()==1 && Loaded.Rooms[1].Num()==1 && ResidentIndex()==0 && !Vacant(0) &&
+                        ResidenceChoice()==0,TEXT("legacy phase one, two stored items and twenty million"));
+                }
+                if (!LeaseRun)
+                    for (int32 I=0;I<PryorsHouseRules::StreetPlot;++I)
+                        Check(Vacant(I)==(I!=ResidentIndex()) && !RentalAvailable(I+1),TEXT("legacy home keeps all other sites vacant and locked"));
+                Check(Runner->TeleportTo(LeaseRun ? FVector(Target.X,Target.Y,110)+Front*90 : Target+Front*155-FVector(0,0,43),
+                    (-Front).Rotation()),TEXT("stand at safe or second plot"));
+                PC->SetControlRotation((-Front).Rotation());
+                break;
+            case 59: case 60: case 61:
+            {
+                FVector Eye; FRotator View;
+                PC->GetPlayerViewPoint(Eye,View);
+                PC->SetControlRotation((Target-Eye).Rotation());
+                break;
+            }
+            case 62:
+                Check(Mode->PlantationFloor.HasFocus(),TEXT("safe or second plot in reach"));
+                Photo(LeaseRun ? TEXT("safe-focus.png") : TEXT("second-plot.png"));
+                break;
+            case 63: Tap(*PC,PryorsKeys::Get(EPryorsAction::Use)); break;
+            case 64:
+                Check(Mode->PlantationFloor.Modal()==LeaseRun,LeaseRun ? TEXT("safe panel opens") : TEXT("second home cannot be claimed"));
+                Photo(LeaseRun ? TEXT("safe.png") : TEXT("already-housed.png"));
+                if (!LeaseRun)
+                {
+                    Check(Profile()==Before,TEXT("legacy profile unchanged"));
+                    Step=65;
+                    break;
+                }
+                Finish();
+                break;
+            }
+            return;
+        }
         using namespace PryorsFieldGrid;
         switch (Step++)
         {
@@ -489,7 +732,11 @@ struct FPryorsHomeKitProbe
                 Photo(TEXT("raid.png"));
             }
             if (Trip<35) { Fight(*PC,*Runner,*State); --Step; break; }
-            Mode->Raid.Stop(*PC);
+            {
+                const int32 Site=Mode->Raid.Raid.Plot;
+                Mode->Raid.Stop(*PC);
+                Check(PryorsNeighbourhood::Vacant(Site),TEXT("trial leaves an empty site"));
+            }
             Check(PC->FieldReady() && Ids==Listed(*PC),TEXT("the ammunition of the fight comes back"));
             Mode->Raid.Start(*PC,0);
             Trip=0;
@@ -584,7 +831,10 @@ struct FPryorsHomeKitProbe
             // Outside the entrance of the house, which starts open.
             {
                 const FRotator Facing(0,BathroomSide<0 ? -65 : BathroomSide>0 ? -155 : TestDoor()==0 ? -90 : 180,0);
-                Runner->TeleportTo(Entrance(BathroomSide ? BathroomSide*112 : 140,Runner->GetActorLocation().Z),Facing);
+                // Stand clear of the 160 cm inward swing. Step into its path only at step 49.
+                const double Z=Runner->GetActorLocation().Z;
+                const FVector Stand=BathroomSide<0 ? Entrance(-135,Z)+FVector(0,82,0) : Entrance(BathroomSide ? 112 : 140,Z);
+                Check(Runner->TeleportTo(Stand,Facing),TEXT("stand beside the door"));
                 PC->SetControlRotation(Facing);
             }
             break;
@@ -592,6 +842,15 @@ struct FPryorsHomeKitProbe
         // Before the key: the caption goes away while the leaf moves.
         case 46: Photo(BathroomSide<0 ? TEXT("bath-inside-shut.png") : BathroomSide ? TEXT("bath-shut.png") : TEXT("door-shut.png")); break;
         case 42:
+            // Interior leaves are not in the save. Start the cycle by opening the bathroom from outside.
+            if ((BathroomSide>0 || LeaseRun) && !bPreparedDoor && !(Mode->PlantationFloor.HouseDoors().Open()>>TestDoor()&1))
+            {
+                bPreparedDoor=true;
+                Check(Mode->PlantationFloor.HasFocus(),BathroomSide ? TEXT("closed bathroom door in reach") : TEXT("closed entrance in reach"));
+                Tap(*PC,PryorsKeys::Get(EPryorsAction::Use));
+                Step=40;
+                break;
+            }
             Check((Mode->PlantationFloor.HouseDoors().Open()>>TestDoor()&1) && !Blocked(),TEXT("an open door lets people through"));
             Check(Mode->PlantationFloor.HasFocus(),TEXT("the door takes the use key"));
             Tap(*PC,PryorsKeys::Get(EPryorsAction::Use));
@@ -619,10 +878,48 @@ struct FPryorsHomeKitProbe
             {
                 Check((Mode->PlantationFloor.HouseDoors().Open()&1)!=0,TEXT("entrance remains open during bathroom test"));
                 BathroomSide=BathroomSide ? -1 : 1;
+                bPreparedDoor=false;
                 Step=39;
                 break;
             }
+            if (LeaseRun)
+            {
+                BathroomSide=0;
+                Check(Runner->TeleportTo(Entrance(-100,Runner->GetActorLocation().Z),PC->GetControlRotation()),TEXT("enter claimed home"));
+                if (PryorsNeighbourhood::OwnsStreet())
+                {
+                    // Both owner plans have open passages inside, without hinged leaves.
+                    const auto& Layout=PryorsNeighbourhoodPlan::Home[PryorsNeighbourhood::Chosen()];
+                    int32 Passages=0;
+                    for (const auto& Wall : Layout.Walls)
+                    {
+                        if (Wall.Out) continue;
+                        const bool AlongX=Wall.X1-Wall.X0>Wall.Y1-Wall.Y0;
+                        for (int32 I=0;I<Wall.Count;++I)
+                        {
+                            const auto& Hole=Wall.Holes[I];
+                            if (Hole.bShutter) continue;
+                            const FVector Mid(100*(AlongX ? Hole.At : (Wall.X0+Wall.X1)/2),
+                                100*(AlongX ? (Wall.Y0+Wall.Y1)/2 : Hole.At),110);
+                            const FVector Across=AlongX ? FVector(0,55,0) : FVector(55,0,0);
+                            FHitResult Hit;
+                            Check(!Runner->GetWorld()->SweepSingleByChannel(Hit,Mid-Across,Mid+Across,FQuat::Identity,
+                                ECC_Pawn,FCollisionShape::MakeCapsule(32,86),FCollisionQueryParams(NAME_None,false,Runner)),
+                                TEXT("clear owner interior passage"));
+                            ++Passages;
+                        }
+                    }
+                    Check(Passages>0,TEXT("owner interior checked"));
+                }
+                Step=58;
+                break;
+            }
+            // Restart opens the loadout. Read the sign before it covers the street.
+            if (FParse::Param(FCommandLine::Get(),TEXT("LegacyBoard"))) { Step=58; break; }
+            [[fallthrough]];
+        case 65:
             State->Block->Reset(*Mode,false);
+            Step=57;
             break;
         case 57:
             Check(PC->FieldReady() && FVector::Dist(Runner->GetActorLocation(),PryorsNeighbourhood::Start().GetLocation())<400,TEXT("restart returns to the gate with the kit"));
@@ -661,14 +958,25 @@ void RunPryorsHomeKitProbe(APryorsHomeMode& Mode)
         if (!User.Contains(TEXT("lease-test-")) || !FPaths::IsUnderDirectory(SavedUnder,TestRoot) ||
             !FPaths::IsUnderDirectory(SavedUnder,FPaths::ConvertRelativePathToFull(User)) ||
             FParse::Value(FCommandLine::Get(),TEXT("PryorsBayProbe="),User)) return;
-        if (Probe.Before!=TEXT("150000,3,0,2") && Probe.Before!=TEXT("119999,3,0,2") && !Probe.Before.StartsWith(TEXT("30000,3,0,2,"))) return;
-        if (!Probe.Before.StartsWith(TEXT("30000,"))) Probe.Step=-1;
+        if (Number==PryorsHouseRules::StreetPlot)
+        {
+            PryorsCity::FBase OwnerProfile;
+            if (!User.Contains(TEXT("lease-test-owner-")) || !OwnerProfile.Load() || OwnerProfile.Hauls!=3 || OwnerProfile.Deliveries!=2) return;
+            if (!OwnerProfile.House) Probe.Step=-1;
+        }
+        else
+        {
+            if (Probe.Before!=TEXT("150000,3,0,2") && Probe.Before!=TEXT("119999,3,0,2") && !Probe.Before.StartsWith(TEXT("30000,3,0,2,"))) return;
+            if (!Probe.Before.StartsWith(TEXT("30000,"))) Probe.Step=-1;
+        }
     }
+    if (FParse::Param(FCommandLine::Get(),TEXT("LeaseArchive")) && User.Contains(TEXT("lease-test-archive-"))) Probe.Step=58;
     if (FParse::Param(FCommandLine::Get(),TEXT("BathroomOnly")))
     {
         Probe.Step=39;
         Probe.BathroomSide=1;
     }
-    Mode.GetWorldTimerManager().SetTimer(Probe.Timer,FTimerDelegate::CreateLambda([] { Probe.Next(); }),1.f,true,5.f);
+    const bool Quick=Number>=2 && Number<=7 && FParse::Param(FCommandLine::Get(),TEXT("LeaseQuick"));
+    Mode.GetWorldTimerManager().SetTimer(Probe.Timer,FTimerDelegate::CreateLambda([] { Probe.Next(); }),Quick ? .5f : 1.f,true,Quick ? 3.f : 5.f);
 }
 #endif

@@ -161,7 +161,7 @@ FString PryorsStreetName::Get()
 
 void PryorsStreetName::Set(const FString& Name)
 {
-    if (!PryorsSettings::UsesFile()) return;
+    if (!PryorsNeighbourhood::OwnsStreet() || !PryorsSettings::UsesFile()) return;
     GConfig->SetString(PryorsSettings::Section,StreetKey,*Clean(Name),GGameUserSettingsIni);
     PryorsSettings::Commit();
 }
@@ -171,7 +171,7 @@ bool PryorsStreetName::IsOpen() { return Shown.IsValid(); }
 void PryorsStreetName::Open(APryorsPlayerController& PC)
 {
     auto* Viewport=PC.GetWorld()->GetGameViewport();
-    if (IsOpen() || !Viewport || !PC.IsLocalController()) return;
+    if (!PryorsNeighbourhood::OwnsStreet() || IsOpen() || !Viewport || !PC.IsLocalController()) return;
     const auto Widget=SNew(SPryorsStreetName,&PC);
     Shown=Widget;
     ShownIn=Viewport;
