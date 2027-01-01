@@ -289,7 +289,26 @@ void Sow(FSite& Site)
 bool Tarp(FSite& Site,const FHome& H)
 {
     const FArea& G=H.Workshop;
-    return Site.Prop(FString(Works)+TEXT("GarageTarp"),FTransform(FRotator(0,180,0),FVector((G.X0+G.X1)/2,(G.Y0+G.Y1)/2,0)*100),Wall,0);
+    const FVector Centre((G.X0+G.X1)*50,(G.Y0+G.Y1)*50,0);
+    if (!Site.Prop(FString(Works)+TEXT("GarageTarp"),FTransform(FRotator(0,180,0),Centre),Wall,0)) return false;
+    // The imported simple shapes cover only the posts. Follow the lower edge
+    // of the fabric, including the valance, for camera sweeps from either side.
+    for (double Side : {-1.,1.})
+    {
+        auto* CanvasBlocker=NewObject<UBoxComponent>(&Site.Owner);
+        CanvasBlocker->SetupAttachment(Site.Owner.GetRootComponent());
+        CanvasBlocker->SetMobility(EComponentMobility::Static);
+        CanvasBlocker->InitBoxExtent(FVector(376,1037,3));
+        CanvasBlocker->SetRelativeTransform(FTransform(FRotator(-Side*11.3,0,0),Centre+FVector(Side*368,0,346))*Site.Frame);
+        CanvasBlocker->SetGenerateOverlapEvents(false);
+        CanvasBlocker->SetCanEverAffectNavigation(false);
+        CanvasBlocker->SetCollisionEnabled(ECollisionEnabled::QueryOnly);
+        CanvasBlocker->SetCollisionResponseToAllChannels(ECR_Ignore);
+        CanvasBlocker->SetCollisionResponseToChannel(ECC_Camera,ECR_Block);
+        CanvasBlocker->ComponentTags.Add(TEXT("WorkshopCanvas"));
+        CanvasBlocker->RegisterComponent();
+    }
+    return true;
 }
 
 // One lift for both posts of the plan. Its power unit stays on the side away from the drive.

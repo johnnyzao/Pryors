@@ -1,5 +1,5 @@
 #include "PryorsAdminMenu.h"
-#include "PryorsKoukiWorkshop.h"
+#include "PryorsCarWorkshop.h"
 #include "PryorsHeistAdmin.h"
 #include "PryorsFieldInventoryUI.h"
 #include "PryorsHomeMode.h"
@@ -209,7 +209,7 @@ void FPryorsAdminMenu::RefreshCatalog()
         Items.Add({APryorsCar::FleetName(Variant), TEXT("Drivable · Garage"), {}, Vehicles, DrivableCar, Variant+1});
     Items.Add({TEXT("Helicopter"), TEXT("Private session only"), TEXT("/Game/Pryors/Art/Helicopter/SM_Body.SM_Body"), Vehicles, Helicopter, 0});
     Items.Add({TEXT("Armored tires"), TEXT("Nearest car · Fit or remove"), {}, Vehicles, CarOption, 0});
-    Items.Add({TEXT("Kouki workshop"), TEXT("Your parked Kouki Touge"), {}, Vehicles, CarOption, 1});
+    Items.Add({TEXT("Car workshop"), TEXT("Your parked car"), {}, Vehicles, CarOption, 1});
 
     // 5. Objects: auto-discovered /Game/Pryors meshes from AssetRegistry.
 
@@ -350,10 +350,10 @@ void FPryorsAdminMenu::Execute(APryorsPlayerController& PC, APryorsCharacter& Ru
     }
     if (Entry.Kind==CarOption && Entry.Index==Workshop)
     {
-        auto* Car=PryorsKoukiWorkshop::Find(PC);
-        if (!Car) { Status=TEXT("Park your empty Kouki first"); return; }
+        auto* Car=PryorsCarWorkshop::Find(PC);
+        if (!Car) { Status=TEXT("Park your empty car first"); return; }
         SetOpen(PC,false);
-        PryorsKoukiWorkshop::Open(PC,*Car);
+        PryorsCarWorkshop::Open(PC,*Car);
         return;
     }
     if (Entry.Kind==TestAction && (Entry.Index==3 || Entry.Index==4))
@@ -579,7 +579,7 @@ void FPryorsAdminMenu::Apply(APryorsPlayerController& PC, APryorsCharacter& Runn
             }
             Car->SetOwner(&PC);
             PC.GarageVehicle=Car;
-            PryorsKoukiWorkshop::LoadLocal(PC,*Car);
+            PryorsCarWorkshop::LoadLocal(PC,*Car);
             Track(PC, *Car, Entry, At.Z - SpawnPointInFront(Runner, 460.f).Z);
             Status = FString::Printf(TEXT("Spawned: %s"), *Entry.Name);
         }

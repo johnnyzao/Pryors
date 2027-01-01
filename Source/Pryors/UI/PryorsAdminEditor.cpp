@@ -12,7 +12,7 @@
 #include "PryorsHomeMode.h"
 #include "PryorsInkBody.h"
 #include "PryorsKeys.h"
-#include "PryorsKoukiWorkshop.h"
+#include "PryorsCarWorkshop.h"
 #include "PryorsSfx.h"
 #include "../Commerce/PryorsPryorsBundle.h"
 #include "Components/CapsuleComponent.h"
@@ -214,7 +214,7 @@ void FPryorsAdminMenu::PlaceCar(APryorsPlayerController& PC,const FEntry& Entry,
     Car->SetGarageHome(Spot0);
     Car->SetActorLocationAndRotation(Spot0,Facing);
     Car->ResetMotion();
-    PryorsKoukiWorkshop::LoadLocal(PC,*Car);
+    PryorsCarWorkshop::LoadLocal(PC,*Car);
     Track(PC,*Car,Entry,Lift);
     Status=FString::Printf(TEXT("Placed: %s"),*Entry.Name);
 }

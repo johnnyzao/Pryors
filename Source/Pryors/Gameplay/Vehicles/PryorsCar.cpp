@@ -1,4 +1,5 @@
 #include "PryorsCar.h"
+#include "UObject/Package.h"
 #include "PryorsKoukiParts.h"
 #include "PryorsHomeMode.h"
 #include "PryorsFieldCache.h"
@@ -1159,7 +1160,7 @@ void APryorsCar::Tick(float Dt)
         Destroy();
         return;
     }
-    if (WorkshopOperator.IsValid() && (Driver || WorkshopOperator.Get()!=GetOwner() || FleetVariant!=KoukiVariant))
+    if (WorkshopOperator.IsValid() && (Driver || WorkshopOperator.Get()!=GetOwner() || !IsFourWheeled(FleetVariant)))
         HoldForWorkshop(nullptr);
     if (HasAuthority() && WorkshopOperator.IsValid())
     {
@@ -1652,6 +1653,13 @@ void APryorsCar::Tick(float Dt)
         BodyAngle=Raised.Rotator();
     }
     if (FleetVariant==KoukiVariant) PryorsKoukiParts::PoseBody(Workshop,Origin,BodyAngle);
+    else if (Workshop.Tuned())
+    {
+        const FTransform RidePose=WorkshopRide();
+        const FQuat Base=BodyAngle.Quaternion();
+        Origin+=Base.RotateVector(RidePose.GetLocation());
+        BodyAngle=(Base*RidePose.GetRotation()).Rotator();
+    }
     Body->SetWorldLocationAndRotation(Origin,BodyAngle);
     UpdateVehicleAudio();
     if (GetNetMode()!=NM_DedicatedServer && FApp::CanEverRender()) UpdateDriftFX(Dt);
@@ -1872,9 +1880,73 @@ void APryorsCar::PlaceCamera(const FPryorsCarLook& Look,FMinimalViewInfo& View) 
     const FVector Back=Pivot+FRotator(Look.Pitch,Look.Yaw,0).RotateVector(FVector(-690,0,165));
     FHitResult Hit;
     FCollisionQueryParams Q(SCENE_QUERY_STAT(Chase),false,this);
-    View.Location=GetWorld()->SweepSingleByChannel(Hit,Pivot,Back,FQuat::Identity,ECC_Camera,
-        FCollisionShape::MakeSphere(15),Q) ? Hit.Location : Back;
+    FVector Desired=Back;
     View.Rotation=Look.Rotation();
+    if (Back.Z>Pivot.Z+50.)
+    {
+        // Ease the whole orbit under the valance before the boom reaches it.
+        // Query overlaps so a post or wall cannot mask a nearby sheet.
+        const FVector Axis=FRotator(0,Look.Yaw,0).Vector();
+        const FVector Above=Pivot+FVector(0,0,150);
+        TArray<FHitResult> Nearby;
+        GetWorld()->SweepMultiByChannel(Nearby,Above,Above-Axis*710,FRotator(0,Look.Yaw,0).Quaternion(),
+            ECC_Camera,FCollisionShape::MakeBox(FVector(365,365,145)),Q,FCollisionResponseParams(ECR_Overlap));
+        double Blend=0;
+        for (const auto& Contact:Nearby)
+        {
+            const auto* Sheet=Cast<UBoxComponent>(Contact.GetComponent());
+            if (!Sheet || !Sheet->ComponentHasTag(TEXT("WorkshopCanvas"))) continue;
+            const auto Frame=Sheet->GetComponentTransform();
+            const auto Size=Sheet->GetUnscaledBoxExtent();
+            // The sheet is pitched along X. Measure distance in plan, ignoring its slope.
+            const FRotator Yaw(0,Frame.Rotator().Yaw,0);
+            for (int32 I=0;I<=8;++I)
+            {
+                const FVector Local=Yaw.UnrotateVector(Pivot-Axis*(I*88.75)-Frame.GetLocation());
+                const double Gap=FMath::Max(FMath::Abs(Local.X)-Size.X*.98,FMath::Abs(Local.Y)-Size.Y);
+                Blend=FMath::Max(Blend,1.-FMath::SmoothStep(50.,250.,Gap));
+            }
+        }
+        if (Blend>0)
+        {
+            const double Rise=50.;
+            const double Angle=FMath::Lerp((Back-Pivot).Rotation().Pitch,
+                FMath::RadiansToDegrees(FMath::Atan2(Rise,690.)),Blend);
+            const double Length=(Back-Pivot).Size();
+            Desired=Pivot-FRotator(-Angle,Look.Yaw,0).Vector()*Length;
+            View.Rotation.Pitch+=((Back-Pivot).Rotation().Pitch-Angle);
+        }
+    }
+    const auto Probe=FCollisionShape::MakeSphere(15);
+    View.Location=GetWorld()->SweepSingleByChannel(Hit,Pivot,Desired,FQuat::Identity,ECC_Camera,Probe,Q) ? Hit.Location : Desired;
+    // Thin overhead trim can exist only on the render mesh.
+    Q.bTraceComplex=true;
+    if (GetWorld()->SweepSingleByChannel(Hit,Pivot,View.Location,FQuat::Identity,ECC_Camera,Probe,Q)
+        && !Hit.bStartPenetrating && Hit.ImpactNormal.Z<-.3)
+        View.Location=Hit.Location;
+    // A lift post can shorten the arm above a long vehicle. Keep the lens
+    // above its body, easing in across the last 40 cm of horizontal clearance.
+    if (FVector::DistSquared2D(Pivot,View.Location)<FMath::Square(400.))
+    {
+        const FVector Extent=CollisionExtent();
+        const FVector Local=FRotator(0,SmoothYaw,0).UnrotateVector(View.Location-Smooth);
+        const double Margin=FMath::Max(FMath::Abs(Local.X)-Extent.X,FMath::Abs(Local.Y)-Extent.Y);
+        const double Lift=FMath::Max(0.,Extent.Z+25.-Local.Z)*(1.-FMath::SmoothStep(10.,50.,Margin));
+        if (Lift>0)
+        {
+            const FVector Higher=View.Location+(Pivot-View.Location).GetSafeNormal2D()*FMath::Min(3.,Lift)+FVector(0,0,Lift);
+            const double OldPitch=(View.Location-Pivot).Rotation().Pitch;
+            Q.bTraceComplex=false;
+            const FVector Clear=GetWorld()->SweepSingleByChannel(Hit,Pivot,Higher,FQuat::Identity,ECC_Camera,Probe,Q)
+                ? Hit.Location : Higher;
+            Q.bTraceComplex=true;
+            if (!GetWorld()->SweepSingleByChannel(Hit,Pivot,Clear,FQuat::Identity,ECC_Camera,Probe,Q))
+            {
+                View.Location=Clear;
+                View.Rotation.Pitch+=OldPitch-(Clear-Pivot).Rotation().Pitch;
+            }
+        }
+    }
     View.FOV=87.f;
 #if !UE_BUILD_SHIPPING
     // Fixed trackside comparison angle for the offscreen tyre test only.

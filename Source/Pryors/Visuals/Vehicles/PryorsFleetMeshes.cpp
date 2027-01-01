@@ -1,6 +1,6 @@
 #include "PryorsFleetMeshes.h"
 #include "PryorsFleetHeight.h"
-#include "PryorsKoukiBuild.h"
+#include "PryorsWorkshopBuild.h"
 #include "PryorsPassengerPose.h"
 #include "PryorsTyreMeshes.h"
 
@@ -215,12 +215,13 @@ namespace
     }
 }
 
-void PryorsFleetMeshes::ApplyKoukiPaint(UStaticMeshComponent* Piece,const FKoukiBuild& Setup)
+void PryorsFleetMeshes::ApplyWorkshopPaint(UStaticMeshComponent* Piece,const FKoukiBuild& Setup)
 {
     const UStaticMesh* Mesh=Piece ? Piece->GetStaticMesh() : nullptr;
     const int32 Slot=Mesh ? Mesh->GetMaterialIndex(TEXT("paint")) : INDEX_NONE;
     UMaterialInterface* Stock=Slot==INDEX_NONE ? nullptr : Mesh->GetMaterial(Slot);
-    if (!Stock || Stock->GetFName()!=TEXT("MI_Car_kouki")) return;
+    if (!Stock || !Stock->GetFName().ToString().StartsWith(TEXT("MI_Car_"))) return;
+    const bool Pilot=Stock->GetFName()==TEXT("MI_Car_kouki");
     if (Setup.Paint==0)
     {
         // Drop just this override. Broken panes, lamps and the original coat remain independent.
@@ -228,10 +229,11 @@ void PryorsFleetMeshes::ApplyKoukiPaint(UStaticMeshComponent* Piece,const FKouki
         return;
     }
 
-    static TWeakObjectPtr<UMaterialInterface> WorkshopMaterial;
+    static TWeakObjectPtr<UMaterialInterface> Materials[2];
+    auto& WorkshopMaterial=Materials[Pilot ? 0 : 1];
     if (!WorkshopMaterial.IsValid())
     {
-        WorkshopMaterial=LoadObject<UMaterialInterface>(nullptr,TEXT("/Game/Pryors/Art/Vehicles/M_KoukiWorkshop.M_KoukiWorkshop"));
+        WorkshopMaterial=LoadObject<UMaterialInterface>(nullptr,Pilot ? TEXT("/Game/Pryors/Art/Vehicles/M_KoukiWorkshop.M_KoukiWorkshop") : TEXT("/Game/Pryors/Art/Vehicles/M_FleetWorkshop.M_FleetWorkshop"));
         if (!WorkshopMaterial.IsValid()) return;
     }
     // Keep lights on primitive data 4-7. Workshop vectors are explicit material
@@ -241,6 +243,12 @@ void PryorsFleetMeshes::ApplyKoukiPaint(UStaticMeshComponent* Piece,const FKouki
     {
         Paint=Piece->CreateDynamicMaterialInstance(Slot,WorkshopMaterial.Get());
         if (!Paint) return;
+        if (!Pilot)
+            for (FName Parameter:{FName(TEXT("Base")),FName(TEXT("Normal")),FName(TEXT("Mask"))})
+            {
+                UTexture* Map=nullptr;
+                if (Stock->GetTextureParameterValue(Parameter,Map) && Map) Paint->SetTextureParameterValue(Parameter,Map);
+            }
     }
     const auto Set=[Paint](FName Name,FColor Swatch,float Extra=0.f)
     {
@@ -374,7 +382,8 @@ namespace
         Description.ReserveNewPolygonGroups(Geometry.Sections.Num());
         // Only a car with a drawn skin carries the second set.
         const bool Sheet=!Worn(Geometry,Skin).IsNone();
-        Fields.GetVertexInstanceUVs().SetNumChannels(Sheet ? 2 : 1);
+        const bool Classified=Geometry.WorkshopZones.Num()==Points.Num() && !Points.IsEmpty();
+        Fields.GetVertexInstanceUVs().SetNumChannels(Sheet || Classified ? 2 : 1);
         TMap<uint8,FPolygonGroupID> Windows;
         TMap<FName,FPolygonGroupID> Shared,Dressed; // apart: Solid below points into Shared
         const FString Paint=Geometry.Paint.ToString();
@@ -442,6 +451,7 @@ namespace
                     Fields.GetVertexInstanceColors()[Corners[I]]=Shade;
                     Fields.GetVertexInstanceUVs().Set(Corners[I],0,Dress && !Drawn ? UV[I]-FVector2f(100.f*(Finished+1)+50.f,0.f) : UV ? UV[I] : FVector2f(Position[I].X*.01f,(Position[I].Y+Position[I].Z)*.01f));
                     if (Sheet) Fields.GetVertexInstanceUVs().Set(Corners[I],1,Geometry.SkinUVs[Index+I]);
+                    else if (Classified) Fields.GetVertexInstanceUVs().Set(Corners[I],1,FVector2f(Geometry.WorkshopZones[Index+I],0));
                 }
                 Description.CreateTriangle(Group,Corners);
             }
@@ -835,7 +845,14 @@ bool PryorsFleetMeshes::LoadSkin(const TCHAR* Slug,FName Skin,const TArray<FPart
 {
     check(IsInGameThread());
     if (Skin.IsNone() || Parts.IsEmpty() || !SkinMaterial(Skin)) return false;
-    if (!Worn(*Parts.Last().Geometry,Skin).IsNone()) return true;
+    return LoadSurfaceMap(Slug,Parts);
+}
+
+bool PryorsFleetMeshes::LoadSurfaceMap(const TCHAR* Slug,const TArray<FPart>& Parts)
+{
+    check(IsInGameThread());
+    if (Parts.IsEmpty()) return false;
+    if (Parts.Last().Geometry->SkinUVs.Num()==Parts.Last().Geometry->Points.Num()) return true;
     const FString Folder=FPaths::ProjectContentDir()/TEXT("Pryors/Fleet");
     TArray<uint8> Places;
     if (!FFileHelper::LoadFileToArray(Places,*(Folder/(FString(Slug)+TEXT(".fvs")))) || Places.Num()<8 ||

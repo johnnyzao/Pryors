@@ -35,6 +35,7 @@ namespace PryorsFleetMeshes
         FName Atlas; // Car whose own drawn texture this wears, or none.
         TArray<FVector3f> Normals;
         TArray<FVector2f> UVs; // FVC2, one per corner including UV seams
+        TArray<float> WorkshopZones; // Per corner so the roof boundary can cross a triangle.
         TArray<FVector2f> SkinUVs; // the same corners on the skin sheet. Empty until a car of this model wears a skin
     };
 
@@ -59,9 +60,10 @@ namespace PryorsFleetMeshes
     // Intact meshes are shared by every car of a model: never write to them.
     UStaticMesh* Build(const FGeometry& Geometry,const TArray<FVector3f>& Points,FName Skin=NAME_None);
     // Brings the places of <Slug>.fvs to the parts from LoadRaised. False leaves the car in its paint.
+    bool LoadSurfaceMap(const TCHAR* Slug,const TArray<FPart>& Parts);
     bool LoadSkin(const TCHAR* Slug,FName Skin,const TArray<FPart>& Parts);
     UMaterialInterface* SkinMaterial(FName Skin);
-    void ApplyKoukiPaint(UStaticMeshComponent* Piece,const FKoukiBuild& Setup);
+    void ApplyWorkshopPaint(UStaticMeshComponent* Piece,const FKoukiBuild& Setup);
     // A dented car's own mesh: the finished buffers of the shared one with new positions, in buffer order.
     UStaticMesh* Separate(const UStaticMesh& Shared,const TArray<FVector3f>& Positions);
 }

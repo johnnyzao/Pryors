@@ -424,49 +424,13 @@ namespace PryorsHUDCanvas
         {
             if (P.Ride)
             {
-                // Approved Driving HUD (01 · Arco Fino, 26 December 2026):
-                // minimalist 270-degree speed arc with centered speed and km/h on the right, and the vehicle label
-                // over the rounded integrity bar to its left, right-aligned with the hotbar and no dark band.
+                // Keep cargo notices and seat selection at their original anchors.
                 const float Hud=PryorsVideo::HudScale();
-                const float RawSpeed=FMath::Abs(P.Ride->DriverSpeed());
-                const float Kmh=RawSpeed*.036f;
-                const float TopSpeed=FMath::Max(1.f,P.Ride->DriveTune().ForwardSpeed);
-                const float SpeedShare=FMath::Clamp(RawSpeed/TopSpeed,0.f,1.f);
                 const float Right=W-32.f/Hud, Base=H-98.f/Hud-14.f;
-                constexpr float DialR=39.f;
-                const float DialX=Right-DialR-2.f, DialY=Base-DialR+8.f;
-                auto DrawArc=[&](float Share,FLinearColor Color,float Stroke)
-                {
-                    if (Share<=0.f) return;
-                    constexpr int Sides=42;
-                    constexpr float Start=-0.75f*UE_PI, Sweep=1.5f*UE_PI;
-                    float U=DialX+DialR*FMath::Sin(Start), V=DialY-DialR*FMath::Cos(Start);
-                    for (int I=0;I<Sides && I<Share*Sides;++I)
-                    {
-                        const float Angle=Start+Sweep*FMath::Min(Share,(I+1.f)/Sides);
-                        const float A=DialX+DialR*FMath::Sin(Angle), D=DialY-DialR*FMath::Cos(Angle);
-                        B.Line(U,V,A,D,Color,Stroke);
-                        U=A; V=D;
-                    }
-                };
-                DrawArc(1.f,Paint(0x081324,.78f),7.5f);
-                DrawArc(1.f,Paint(0x102031,.92f),4.5f);
-                if (SpeedShare>0.f) DrawArc(SpeedShare,Paper,4.5f);
-                B.SayTitle(FString::Printf(TEXT("%.0f"),Kmh),DialX,DialY-4.f,29,Paper,0,1);
-                B.Say(TEXT("km/h"),DialX,DialY+18.f,13,Faint,0,1);
-                const float InfoRight=DialX-DialR-16.f;
-                const float BarW=156.f, BarX=InfoRight-BarW, BarY=Base-12.f;
                 const bool bBag=GS.Cargo==P.Ride;
-                const FString Label=bBag ? TEXT("Bag on board") : P.Ride->bOpen ? TEXT("Trunk open") :
-                    P.Ride->Driver!=&P ? TEXT("Passenger") : P.Ride->FleetName();
-                B.Say(Label,InfoRight,BarY-16.f,18,Paper,BarW+36.f,2);
-                const float Share=FMath::Clamp(P.Ride->Integrity*.01f,0.f,1.f);
-                const FLinearColor BarColor=P.Ride->Integrity<=40 ? Alarm : Paper;
-                B.Panel(BarX-1.5f,BarY-1.5f,BarW+3,11,Paint(0x081324,.8f),6);
-                B.Panel(BarX,BarY,BarW,8,Paint(0x102031),4);
-                if (Share>0.f) B.Panel(BarX,BarY,BarW*Share,8,BarColor,4);
-                // Leaves the row of effect icons free.
-                const float Top=DialY-DialR-10.f;
+                if (bBag || P.Ride->bOpen)
+                    B.Say(bBag ? TEXT("Bag on board") : TEXT("Trunk open"),Right-96.f,Base-28.f,18,Paper,192.f,2);
+                const float Top=Base-80.f;
                 if (PryorsSeats::IsOpen(P))
                     SeatPicker(B,P,Right-PryorsSeats::Width,Top-62-PryorsSeats::Height(P.Ride->SeatCount()));
             }
@@ -541,11 +505,6 @@ namespace PryorsHUDCanvas
             CompassRose(B,W*.5f,FRotator::NormalizeAxis(PC.GetControlRotation().Yaw));
             const bool HasDistrictIcon=B.MapIcon(EMapIcon::Lighthouse,46,47,20);
             B.Say(GS.bPeaceful ? PryorsText::Show(PryorsMatine::Name()) : GS.Block && GS.Block->bHome ? PryorsType::Upper(PryorsText::Show(TEXT("My Base"))) : GS.Block && GS.Block->Shop.bLab ? FString(TEXT("TESTZONE")) : PryorsType::Upper(FString(District(P.GetWorld(),P.GetActorLocation()))),HasDistrictIcon ? 63 : 46,47,19,Paper,310,0,120);
-            if (P.Ride)
-            {
-                B.MapIcon(EMapIcon::Car,W-27,47,20);
-                B.Say(FString::Printf(TEXT("%.0f km/h"),FMath::Abs(P.Ride->DriverSpeed())*.036),W-46,47,25,Sand,210,2);
-            }
             PlateCapsules(B,P,GS,PC,45,H-94,142);
             B.Say(FString::Printf(TEXT("+ %d"),P.HP+P.TemporaryHP),45,H-62,32,Paper,142);
             return;

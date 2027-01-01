@@ -1,6 +1,7 @@
 #include "PryorsCar.h"
 #include "PryorsSceneryMesh.h"
 #include "PryorsBike.h"
+#include "PryorsTyreMeshes.h"
 #include "PryorsFleetMeshes.h"
 #include "PryorsKoukiParts.h"
 #include "PryorsFleetHeight.h"
@@ -179,6 +180,192 @@ static PryorsDriving::Tune GarageTune(int32 Variant,ENetMode Mode)
 PryorsDriving::Tune APryorsCar::DriveTune() const
 {
     return GarageTune(FleetVariant,GetNetMode());
+}
+
+namespace
+{
+    struct FWorkshopBounds
+    {
+        double Arch;
+        int32 Low,High,Narrow,Wide,Diameter,Camber;
+        double Lock[12];
+    };
+
+    FWorkshopBounds WorkshopBounds(int32 Model,bool Front)
+    {
+        switch (Model)
+        {
+        case 7: return Front ? FWorkshopBounds{0.075,-4,35,-20,3,13,-5,{1.725,1.593,0.902,0.363,0.291,0.254,0.233,0.205,0.2,0.136,0.093,0.075}} : FWorkshopBounds{1.784,-7,37,-20,4,13,-10,{}};
+        case 10: return Front ? FWorkshopBounds{-1.015,-1,40,-20,2,20,-2,{0.79,0.493,0.154,-0.23,-0.672,-0.921,-1.007,-1.015,-1.015,-1.015,-1.015,-1.015}} : FWorkshopBounds{1.997,-11,40,-20,7,20,-15,{}};
+        case 12: return Front ? FWorkshopBounds{0.755,-12,35,-19,8,17,-19,{}} : FWorkshopBounds{2.332,-15,35,-19,13,17,-24,{}};
+        case 13: return Front ? FWorkshopBounds{1.750,-5,32,-19,3,16,-9,{}} : FWorkshopBounds{1.730,-7,32,-19,4,16,-11,{}};
+        case 15: return Front ? FWorkshopBounds{0.258,-3,31,-17,2,15,-5,{}} : FWorkshopBounds{0.155,-4,31,-17,3,15,-7,{}};
+        case 16: return Front ? FWorkshopBounds{2.635,-10,34,-20,7,16,-16,{3.201,3.003,2.793,2.658,2.637,2.635,2.635,2.635,2.635,2.635,2.635,2.635}} : FWorkshopBounds{1.312,-7,36,-20,4,17,-10,{}};
+        case 17: return Front ? FWorkshopBounds{2.5,-12,34,-17,11,20,-24,{}} : FWorkshopBounds{2.5,-12,34,-17,11,20,-24,{}};
+        case 18: return Front ? FWorkshopBounds{12,-15,42,-20,15,20,-24,{}} : FWorkshopBounds{12,-15,42,-20,15,20,-24,{}};
+        case 19: return Front ? FWorkshopBounds{1.953737,-15,32,-16,11,17,-24,{}} : FWorkshopBounds{3.575120,-15,32,-16,11,17,-24,{}};
+        case 20: return Front ? FWorkshopBounds{0.388105,-13,34,-16,9,15,-21,{}} : FWorkshopBounds{1.531982,-15,34,-16,11,15,-24,{}};
+        case 21: return Front ? FWorkshopBounds{-0.867367,-6,37,-18,4,13,-8,{}} : FWorkshopBounds{0.521834,-4,37,-18,2,13,-5,{}};
+        case 11: return Front ? FWorkshopBounds{-.022,-1,32,-18,1,15,-3,{}} : FWorkshopBounds{.042,-5,32,-18,3,15,-9,{}};
+        default: return {};
+        }
+    }
+
+    struct FAxleMeasure
+    {
+        double Radius=0,Width=0,Rim=0,Shoulder=0;
+    };
+
+    FAxleMeasure WorkshopMeasure(int32 Model,bool Front)
+    {
+        if (!APryorsCar::IsFourWheeled(Model)) return {};
+        static FAxleMeasure Measures[UE_ARRAY_COUNT(Variants)][2];
+        auto& Result=Measures[Model][int32(Front)];
+        if (Result.Radius>0.) return Result;
+        const auto& Entry=Variants[Model];
+        TArray<PryorsFleetMeshes::FPart> Parts;
+        if (PryorsFleetMeshes::LoadRaised(Model,Entry.Slug,Entry.Paint,Parts))
+            for (const auto& Part:Parts)
+                if (const auto& Shape=Part.Geometry->Tyre; Shape && (Part.Offset.X>0)==Front)
+                {
+                    const double Width=Shape->Outer-Shape->Inner;
+                    if (Result.Radius==0.) Result={Shape->Radius,Width,Shape->Rim};
+                    if (Part.Offset.Y>0)
+                    {
+                        for (const auto& P:Part.Geometry->Points)
+                            if (FMath::Sqrt(P.X*P.X+P.Z*P.Z)>Shape->Radius-.08f)
+                                Result.Shoulder=FMath::Max(Result.Shoulder,FMath::Abs(double(P.Y)));
+                    }
+                    Result.Radius=FMath::Min(Result.Radius,double(Shape->Radius));
+                    Result.Width=FMath::Min(Result.Width,Width);
+                }
+        return Result;
+    }
+}
+
+FTransform APryorsCar::WorkshopRide() const
+{
+    // Resolve suspension compression in the visual parent. The inverse in
+    // MoveFleetParts leaves the contact patch on the simulated wheel path.
+    auto RiseAt=[&](bool Front)
+    {
+        const auto& A=Front ? Workshop.Front : Workshop.Rear;
+        double Height=A.Height*.1;
+        const auto Bounds=WorkshopBounds(FleetVariant,Front);
+        const double Arch=Bounds.Lock[0]!=0. ? Bounds.Lock[FMath::Clamp(FMath::CeilToInt(WorkshopYaw/5.),0,11)] : Bounds.Arch;
+        const auto M=WorkshopMeasure(FleetVariant,Front);
+        const double Angle=FMath::DegreesToRadians(FMath::Abs(A.Camber)*.1);
+        const double Margin=FleetVariant>=19 ? .85 :
+            FleetVariant==7 || FleetVariant==10 || FleetVariant==16 ? .35 :
+            (M.Width+A.Width*.1)*FMath::Sin(Angle)+.25;
+        for (int32 I=0;I<FleetHubs.Num();++I)
+            if ((FleetHubs[I].X>0)==Front)
+                Height=FMath::Max(Height,WheelStroke(I)+Margin-Arch);
+        return Height;
+    };
+    const double FrontRise=RiseAt(true),RearRise=RiseAt(false);
+    if (!FrontRise && !RearRise) return FTransform::Identity;
+    FVector FrontHub=FVector::ZeroVector,RearHub=FVector::ZeroVector;
+    for (const FVector& Hub:FleetHubs)
+    {
+        if (Hub.X>FrontHub.X) FrontHub=Hub;
+        if (Hub.X<RearHub.X) RearHub=Hub;
+    }
+    const double Span=FrontHub.X-RearHub.X;
+    if (Span<1.) return FTransform::Identity;
+    const FVector Centre=(FrontHub+RearHub)*.5;
+    const double Rise=FrontRise-RearRise;
+    const double Reserve=55.*FMath::Abs(Rise)/Span;
+    const FQuat Tilt(FVector::RightVector,-FMath::Asin(Rise/Span));
+    return FTransform(Tilt,Centre-Tilt.RotateVector(Centre)+FVector(0,0,(FrontRise+RearRise)*.5+Reserve));
+}
+
+#if WITH_EDITOR
+bool APryorsCar::ProbeWorkshopTravel()
+{
+    if (FleetHubs.Num()!=4 || FleetWheels.Num()!=4 || !Workshop.Tuned()) return false;
+    const auto Original=WheelTravel;
+    const auto OriginalSteer=Handwheel;
+    bool Clear=true;
+    WheelTravel.SetNum(4);
+    for (float Lock:{-1.f,0.f,1.f})
+    {
+        Handwheel=Lock;
+        for (int32 Corner=0;Corner<4;++Corner)
+            for (float Stroke:{-15.f,0.f,7.f,10.f,12.f,18.f})
+            {
+                for (int32 I=0;I<4;++I) WheelTravel[I]=I==Corner ? Stroke : 0.f;
+                MoveFleetParts(0.f);
+                const auto Ride=WorkshopRide();
+                for (int32 I=0;I<4;++I)
+                {
+                    const FVector Hub=WheelHub(I);
+                    const auto Bounds=WorkshopBounds(FleetVariant,Hub.X>0);
+                    const double Gap=Bounds.Lock[0]!=0. ? Bounds.Lock[FMath::Clamp(FMath::CeilToInt(WorkshopYaw/5.),0,11)] : Bounds.Arch;
+                    const auto Wheel=Ride.TransformPosition(FleetWheels[I]->GetRelativeLocation());
+                    Clear&=Ride.TransformPosition(Hub).Z+Gap>=Wheel.Z && FVector::Dist2D(Hub,Wheel)<.01;
+                }
+            }
+    }
+    WheelTravel=Original;
+    Handwheel=OriginalSteer;
+    MoveFleetParts(0.f);
+    return Clear;
+}
+#endif
+
+int32 FKoukiBuild::MaxLift(int32 Model,bool FrontAxle)
+{
+    if (Model==APryorsCar::KoukiVariant) return 45;
+    return WorkshopBounds(Model,FrontAxle).High;
+}
+
+int32 FKoukiBuild::MinWidth(int32 Model,bool FrontAxle)
+{
+    if (Model==APryorsCar::KoukiVariant) return -20;
+    return WorkshopBounds(Model,FrontAxle).Narrow;
+}
+
+int32 FKoukiBuild::MaxWidth(int32 Model,bool FrontAxle)
+{
+    if (Model==14) return 30;
+    return WorkshopBounds(Model,FrontAxle).Wide;
+}
+
+int32 FKoukiBuild::MaxCamber(int32 Model,bool FrontAxle)
+{
+    if (Model==14) return 50;
+    return -WorkshopBounds(Model,FrontAxle).Camber;
+}
+
+int32 FKoukiBuild::MaxDiameter(int32 Model,bool FrontAxle)
+{
+    if (Model==14) return 20;
+    return WorkshopBounds(Model,FrontAxle).Diameter;
+}
+
+int32 FKoukiBuild::MinHeight(int32 Model,bool FrontAxle,int32 Camber)
+{
+    FKoukiAxle A;
+    A.Camber=Camber;
+    if (Model==14) return A.MinimumHeight();
+    return WorkshopBounds(Model,FrontAxle).Low;
+}
+
+FVector APryorsCar::WorkshopExtent(int32 Variant)
+{
+    if (!IsFourWheeled(Variant) || Variant==KoukiVariant) return FleetExtent(Variant);
+    static TMap<int32,FVector> Measured;
+    if (const auto* Saved=Measured.Find(Variant)) return *Saved;
+    const auto& Entry=Variants[Variant];
+    TArray<PryorsFleetMeshes::FPart> Parts;
+    if (!PryorsFleetMeshes::LoadRaised(Variant,Entry.Slug,Entry.Paint,Parts)) return FleetExtent(Variant);
+    FVector Extent=FleetExtent(Variant);
+    for (const auto& Part:Parts)
+        for (const auto& Point:Part.Geometry->Points)
+            Extent=Extent.ComponentMax((Part.Offset+FVector(Point)).GetAbs());
+    Measured.Add(Variant,Extent);
+    return Extent;
 }
 
 FVector APryorsCar::FleetExtent(int32 Variant)
@@ -365,16 +552,17 @@ void APryorsCar::ApplyCoat()
     if (GetNetMode()==NM_DedicatedServer || !FApp::CanEverRender() || !Coats().IsValidIndex(Coat)) return;
     for (const auto& Piece:FleetParts) PaintPiece(Piece,Coat);
     for (const auto& Piece:MotorParts) PaintPiece(Piece,Coat);
-    if (FleetVariant==KoukiVariant)
+    if (IsFourWheeled(FleetVariant) && IsCivilianCar(FleetVariant))
     {
-        for (const auto& Piece:FleetParts) PryorsFleetMeshes::ApplyKoukiPaint(Piece,Workshop);
-        for (const auto& Piece:MotorParts) PryorsFleetMeshes::ApplyKoukiPaint(Piece,Workshop);
+        for (const auto& Piece:FleetParts) PryorsFleetMeshes::ApplyWorkshopPaint(Piece,Workshop);
+        for (const auto& Piece:MotorParts) PryorsFleetMeshes::ApplyWorkshopPaint(Piece,Workshop);
     }
     UE_LOG(LogTemp,Verbose,TEXT("PRYORS_COAT car=%s coat=%d net=%d own=%d"),FleetName(),int32(Coat),int32(GetNetMode()),int32(GetOwner()!=nullptr));
 }
 
 void APryorsCar::OnRep_FleetVariant()
 {
+    Workshop=InstalledWorkshop;
     if (FleetReady) ApplyFleetVariant(FleetVariant);
 }
 
@@ -397,13 +585,16 @@ bool APryorsCar::SelectFleetCar(int32 Variant)
     if (!HasAuthority() || Seats() || FMath::Abs(Speed)>25.f ||
         !IsGarageCar(Variant)) return false;
     if (Variant==FleetVariant) return true;
-    if (!ApplyFleetVariant(Variant)) return false;
-    FleetVariant=Variant;
-    if (Variant!=KoukiVariant)
+    if (WorkshopOperator.IsValid()) return false;
+    const auto Previous=Workshop;
+    Workshop={};
+    if (!ApplyFleetVariant(Variant))
     {
-        Workshop={};
-        InstalledWorkshop={};
+        Workshop=Previous;
+        return false;
     }
+    FleetVariant=Variant;
+    InstalledWorkshop={};
     Skin=0; // drawn for the other model
     bArmouredTyres=false;
     ResetDamage();
@@ -443,6 +634,10 @@ bool APryorsCar::ApplyFleetVariant(int32 Variant)
         UE_LOG(LogTemp,Error,TEXT("PRYORS_SKIN missing or invalid skin %s for %s"),*Drawing.ToString(),Entry.Slug);
         Drawing=FName();
     }
+    const bool CustomFleet=bRender && IsFourWheeled(Variant) && Variant!=KoukiVariant &&
+        (Workshop.Paint || Workshop.Rim || Workshop.Tire || Workshop.bSkirts || Workshop.bLip ||
+         Workshop.bSpoiler || Workshop.Front.Diameter || Workshop.Rear.Diameter);
+    if (CustomFleet && !PryorsFleetMeshes::LoadSurfaceMap(Entry.Slug,Parts)) return false;
     TArray<UStaticMesh*> Meshes;
     TArray<TSharedPtr<FPryorsPanelSource>> Sources;
     for (const auto& Part:Parts)
@@ -450,7 +645,8 @@ bool APryorsCar::ApplyFleetVariant(int32 Variant)
         UStaticMesh* Mesh=nullptr;
         if (bRender)
         {
-            const auto Custom=Variant==KoukiVariant ? PryorsKoukiParts::Customize(Part,Workshop) : nullptr;
+            const auto Custom=Variant==KoukiVariant ? PryorsKoukiParts::Customize(Part,Workshop) :
+                CustomFleet ? PryorsKoukiParts::Fit(Part,Workshop,Variant) : nullptr;
             const auto& Visual=Custom ? *Custom : *Part.Geometry;
             Mesh=Part.Name.ToString().StartsWith(TEXT("Roda_"))
                 ? PryorsFleetMeshes::Build(Visual,Visual.Points,Drawing)
@@ -563,7 +759,8 @@ bool APryorsCar::ApplyFleetVariant(int32 Variant)
         auto* Piece=NewObject<UStaticMeshComponent>(this);
         Piece->SetupAttachment(Body);
         Piece->SetCollisionEnabled(ECollisionEnabled::NoCollision);
-        Piece->SetStaticMesh(PryorsFleetMeshes::BuildDentable(*Part.Geometry,Cover));
+        const auto Custom=CustomFleet ? PryorsKoukiParts::Fit(Part,Workshop,Variant,true) : nullptr;
+        Piece->SetStaticMesh(PryorsFleetMeshes::BuildDentable(Custom ? *Custom : *Part.Geometry,Cover));
         const int32 Index=MotorParts.Num();
         const FVector Origin=Part.Offset+FVector(0,0,-14);
         if (Index<5) HoodAnchors[Index]=Origin;
@@ -636,22 +833,30 @@ void APryorsCar::MoveFleetParts(float Dt)
             Locked ? 6000. : Pedal!=0 ? 2850. : 1250.);
     }
     else FreeDriveSpeed=VisibleSpeed;
-    for (int32 Index=0;Index<FleetWheels.Num();++Index)
+    auto SteeringAt=[&](const FVector& Hub,bool bFront) -> double
     {
-        const auto& Wheel=FleetWheels[Index];
-        const FVector Hub=WheelHub(Index);
-        const bool bFront=Hub.X>0;
         const double Lock=Driver && !Free && !IsMotorcycle() ?
             (Predicting && Forecast.Wheels.Rolling ? Forecast.Wheels.Lock :
             HasAuthority() && RoadState.Rolling ? RoadState.Lock :
             (VisibleSpeed==0 ? Handwheel : VisibleRack)*PryorsRoad::LockLimit(VisibleSpeed,
                 FMath::Clamp(FMath::Abs(VisibleSpeed)/(VisibleSpeed<0 ? Tune.ReverseSpeed : Tune.ForwardSpeed),0.f,1.f),
                 PryorsRoad::Chassis(FleetVariant))) : 0.;
-        const double Steer=!bFront ? 0. : IsMotorcycle()
+        return !bFront ? 0. : IsMotorcycle()
             ? PryorsBike::Curve(VisibleSpeed,VisibleSpeed==0 ? Handwheel : VisibleRack,DriveTune(),PryorsBike::Grip(TyreFlats())).Fork
                 +FMath::DegreesToRadians(.65f*FMath::Clamp(VisibleSlip,-18.f,18.f))*FMath::Clamp(-VisibleSlip*VisibleRack,0.f,1.f)
             : Driver && !Free ? FMath::Atan2(Tune.Wheelbase*FMath::Sin(Lock),Tune.Wheelbase*FMath::Cos(Lock)-Hub.Y*FMath::Sin(Lock))
             : (Free || VisibleSpeed==0 ? Handwheel : VisibleRack)*.54;
+    };
+    WorkshopYaw=0.;
+    if (Workshop.Tuned() && FleetVariant!=KoukiVariant)
+        for (const auto& H:FleetHubs)
+            if (H.X>0) WorkshopYaw=FMath::Max(WorkshopYaw,FMath::Abs(FMath::RadiansToDegrees(SteeringAt(H,true))));
+    for (int32 Index=0;Index<FleetWheels.Num();++Index)
+    {
+        const auto& Wheel=FleetWheels[Index];
+        const FVector Hub=WheelHub(Index);
+        const bool bFront=Hub.X>0;
+        const double Steer=SteeringAt(Hub,bFront);
         const float Sink=TyreSink.IsValidIndex(Index) ? TyreSink[Index] : 0.f;
         const double RadiusCm=FMath::Max(15.,Hub.Z+14.-Sink);
         // Project chassis translation and rotation onto this tyre's rolling direction.
@@ -679,6 +884,22 @@ void APryorsCar::MoveFleetParts(float Dt)
         }
         if (FleetVariant==KoukiVariant)
             PryorsKoukiParts::PoseWheel(*Wheel,Workshop,Centre,Pitch,Yaw,TyreState(Index)==PryorsTyres::State::Rim);
+        else if (IsFourWheeled(FleetVariant) && (Workshop.Tuned() || Wheel->GetRelativeScale3D().Y!=1.))
+        {
+            const auto& Axle=bFront ? Workshop.Front : Workshop.Rear;
+            const auto M=WorkshopMeasure(FleetVariant,bFront);
+            const bool Bare=TyreState(Index)==PryorsTyres::State::Rim;
+            const double Scale=M.Width>0. ? 1.+Axle.Width*.1/M.Width : 1.;
+            const double Angle=FMath::DegreesToRadians(Axle.Camber*.1);
+            const double Radius=Bare ? M.Rim+Axle.Diameter*.127 : M.Radius;
+            const double Shoulder=Bare ? M.Width*.41 : Workshop.Tire ? M.Width*8.58/22.1 : M.Shoulder;
+            const double Contact=Shoulder*Scale*FMath::Abs(FMath::Sin(Angle))+Radius*FMath::Cos(Angle)-(Bare ? M.Rim : M.Radius);
+            const FTransform FitPose=WorkshopRide();
+            const FQuat Tilt(FVector::ForwardVector,Hub.Y>0 ? -Angle : Angle);
+            const FQuat Spin=FRotator(0,Yaw,0).Quaternion()*Tilt*FRotator(Pitch,0,0).Quaternion();
+            Wheel->SetRelativeTransform(FTransform(FitPose.GetRotation().Inverse()*Spin,
+                FitPose.InverseTransformPosition(Centre+FVector(0,0,Contact)),FVector(1.,Scale,1.)));
+        }
         else Wheel->SetRelativeLocationAndRotation(Centre,FRotator(Pitch,Yaw,0));
     }
     if (const int32 Leaves=DoorLeaves(FleetVariant); Leaves && FleetParts.Num()==PartCount(FleetVariant))

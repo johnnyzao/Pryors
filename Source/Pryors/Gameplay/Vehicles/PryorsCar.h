@@ -7,7 +7,7 @@
 #include "PryorsMotorGears.h"
 #include "PryorsFieldGrid.h"
 #include "PryorsRoadAck.h"
-#include "PryorsKoukiBuild.h"
+#include "PryorsWorkshopBuild.h"
 #include "PryorsCar.generated.h"
 class APryorsCharacter;
 class UAudioComponent;
@@ -40,12 +40,17 @@ class APryorsCar : public AActor
     GENERATED_BODY()
 public:
     APryorsCar();
+#if WITH_EDITOR
+    bool ProbeWorkshopTravel();
+#endif
+    double WorkshopYaw=0.;
+    FTransform WorkshopRide() const;
     FKoukiBuild Workshop;
     UPROPERTY(ReplicatedUsing=OnRep_Workshop) FKoukiBuild InstalledWorkshop;
     UFUNCTION() void OnRep_Workshop();
     bool PreviewWorkshop(const FKoukiBuild& Build);
     bool InstallWorkshop(const FKoukiBuild& Build);
-    UFUNCTION(Server,Reliable) void ServerWorkshop(const FKoukiBuild& Build);
+    UFUNCTION(Server,Reliable) void ServerWorkshop(int32 Model,const FKoukiBuild& Build);
     UFUNCTION(Server,Reliable) void ServerWorkshopStand(bool bEngage);
     TWeakObjectPtr<AController> WorkshopOperator;
     FTransform WorkshopAnchor=FTransform::Identity;
@@ -156,6 +161,7 @@ public:
     bool AllowsOccupant(const APryorsCharacter& Runner) const;
     bool AllowsStorage(const APryorsCharacter& Runner) const;
     static FVector FleetExtent(int32 Variant);
+    static FVector WorkshopExtent(int32 Variant);
     void UpdateHood(float Dt, bool Toggle=false, float Cycle=-1.f);
     UPROPERTY(Replicated) bool bRepairHood=false;
     double RepairHeightOffset() const;

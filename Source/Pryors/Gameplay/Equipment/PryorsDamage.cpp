@@ -389,13 +389,30 @@ void APryorsCar::UpdateBodyDamage(float Dt)
     const auto* Viewer=GetWorld()->GetFirstPlayerController();
     const auto* Camera=Viewer ? Viewer->PlayerCameraManager.Get() : nullptr;
     const FVector Eye=Camera ? Camera->GetCameraLocation() : Base+FVector(-800,0,320);
+    // Keep the disabled plume intact. While the engine runs, spread the
+    // warning over the same eight phases so no layer pops in as damage rises.
+    const bool Warning=Running() && Integrity<=45;
+    const double Severity=FMath::Clamp((45.-Integrity)/24.,0.,1.);
+    double SmokeWidth=Warning ? 112.+20.*Severity : 142.;
+    double SmokeOpacity=Warning ? .38+.13*Severity : .66;
+    bool Sparse=false;
+#if !UE_BUILD_SHIPPING
+    // Matched TestZone reference captures only.
+    static const bool ReferencePlume=FParse::Param(FCommandLine::Get(),TEXT("SmokeReference"));
+    if (ReferencePlume && Warning)
+    {
+        Sparse=true;
+        SmokeWidth=88.;
+        SmokeOpacity=.32;
+    }
+#endif
     for (int32 I=0;I<Plume.Num();++I)
     {
         auto* Cloud=Plume[I].Get();
         const bool Flame=I<9;
         const bool Smoke=I>=16 && I<24;
         const bool Spark=I>=24;
-        if ((!Smoke && BurstAge>1.8f) || (Smoke && Running() && I%2))
+        if ((!Smoke && BurstAge>1.8f) || (Smoke && Sparse && I%2))
         {
             if (Cloud->IsVisible()) Cloud->SetVisibility(false);
             continue;
@@ -420,7 +437,7 @@ void APryorsCar::UpdateBodyDamage(float Dt)
         }
         else
         {
-            const double Width=Smoke ? (Running()?88.:142.) : Flame ? (I<2?240.:152.+I%4*21.) : 154.+I%3*36.;
+            const double Width=Smoke ? SmokeWidth : Flame ? (I<2?240.:152.+I%4*21.) : 154.+I%3*36.;
             const double Size=Width*(Smoke ? .25+T : .26+.84*Ease);
             const double Span=Flame ? (I<2 ? 47. : 147.) : 166.+12.*(I%4);
             const FVector P=Smoke ? Hood+Radial*(6.+10.*T)+FVector(-58*T,0,7+T*198.)
@@ -436,7 +453,7 @@ void APryorsCar::UpdateBodyDamage(float Dt)
                     FLinearColor(3.1f, .22f+.085f*(I%4),.038f)) :
                     FLinearColor(.028f,.044f,.058f)*(I%3==0 ? 2.3f : 1.f);
                 Tint.A=Flame ? FMath::Min(1.f,float(Bloom*1.35)) :
-                    float(Bloom*(Smoke ? (Running()?.32:.66) : .90));
+                    float(Bloom*(Smoke ? SmokeOpacity : .90));
                 Mat->SetVectorParameterValue(TEXT("TintColorAndOpacity"),Tint);
                 PryorsSight::Puff(GetWorld(),P,Size*.5,Tint.A);
             }

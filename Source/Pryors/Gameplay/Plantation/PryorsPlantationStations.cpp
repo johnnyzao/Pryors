@@ -9,7 +9,7 @@
 #include "PryorsHUDShapes.h"
 #include "PryorsNeighbourhood.h"
 #include "PryorsHouseRules.h"
-#include "PryorsKoukiBench.h"
+#include "PryorsCarBench.h"
 #include "PryorsHomeMode.h"
 #include "PryorsPrompt.h"
 #include "PryorsCharacter.h"
@@ -105,7 +105,7 @@ namespace PryorsPlantation
                 }
             if (Near<DBL_MAX) return Found;
             FVector Target;
-            if (PryorsKoukiBench::InCircle(Position,Target)) return {EStation::Workshop,0,Target};
+            if (Ray && PryorsCarBench::AtBench(Position,*Ray,Target)) return {EStation::Workshop,0,Target};
             // Doors last: furniture beside one keeps the key.
             const int32 Kind=PryorsNeighbourhood::Chosen();
             for (int32 I=0;I<FPryorsHomeDoors::Count(Kind);++I)
@@ -344,7 +344,7 @@ void FPryorsPlantationFloor::Interact(APryorsPlayerController& PC,Store& Plantat
     case EStation::Lockers: Home.Open(PC,FPryorsHomePanel::EPage::Store); break;
     case EStation::Workshop:
         // Without the car, the caption already says what is missing.
-        if (PryorsKoukiBench::Nearest(PC) && !PryorsKoukiBench::Open(PC)) PC.CityNotice(TEXT("Blocked"),true);
+        if (PryorsCarBench::Nearest(PC) && !PryorsCarBench::Open(PC)) PC.CityNotice(TEXT("Blocked"),true);
         break;
     case EStation::Door:
         if (Leaves.Moving(Focus.Index)) break;
@@ -419,8 +419,6 @@ void FPryorsPlantationFloor::Tick(APryorsPlayerController& PC,float Dt)
     }
     if (PryorsStreetName::IsOpen()) return;
     if (Home.IsOpen()) { Home.Tick(PC); return; }
-    if (!bBare && !Inside && !PC.bShowMouseCursor && !APryorsHomeMode::Raiding(&World))
-        PryorsKoukiBench::DrawCircles(World,Player->GetActorLocation());
     const FPryorsInteractionRay Ray(*Player);
     const auto Point=Layout.Find(Plantation.View(),Player->GetActorLocation(),PC.GetControlRotation().Vector().GetSafeNormal2D(),Inside,Panel.IsOpen() ? nullptr : &Ray,Panel.IsOpen() ? &Focus : nullptr);
     if (Panel.IsOpen())
@@ -432,7 +430,8 @@ void FPryorsPlantationFloor::Tick(APryorsPlayerController& PC,float Dt)
     else
     {
         Focus=Point;
-        if (Focus.Station==EStation::Workshop && APryorsHomeMode::Raiding(&World)) Focus={};
+        if (Focus.Station==EStation::Workshop && (PC.bShowMouseCursor || APryorsHomeMode::Raiding(&World) ||
+            PryorsCarBench::BehindCar(World,Ray,Focus.Target))) Focus={};
         if (Focus.Station==EStation::GateBox && !PryorsNeighbourhood::Owned()) Focus={};
         if (Focus.Station==EStation::Gate && APryorsHomeMode::Raiding(&World)) Focus={};
         if (Pressed && (bReady || Focus.Station==EStation::Stairs || Focus.Station==EStation::Ladder)) Interact(PC,Plantation,Now);
@@ -459,9 +458,9 @@ void FPryorsPlantationFloor::Draw(AHUD& HUD,UCanvas& Canvas,APryorsPlayerControl
         PryorsPrompt::Action(Board,PC,Focus.Target,PryorsKeys::Name(EPryorsAction::Use),TEXT("Rename"));
     if (bReady && Focus.Station==EStation::Workshop)
     {
-        const bool bParked=PryorsKoukiBench::Nearest(PC)!=nullptr;
-        PryorsPrompt::Action(Board,PC,Focus.Target+FVector(0,0,55),bParked ? PryorsKeys::Name(EPryorsAction::Use) : PryorsPrompt::Locked,
-            bParked ? TEXT("Frame car") : TEXT("Park your Kouki here"));
+        const bool bParked=PryorsCarBench::Nearest(PC)!=nullptr;
+        PryorsPrompt::Action(Board,PC,Focus.Target,bParked ? PryorsKeys::Name(EPryorsAction::Use) : PryorsPrompt::Locked,
+            bParked ? TEXT("Open workshop") : TEXT("Park your empty car first"));
     }
     if (Focus.Station==EStation::Hatch || Focus.Station==EStation::Stairs)
         PryorsPrompt::Action(Board,PC,Focus.Target,PryorsKeys::Name(EPryorsAction::Use),Focus.Station==EStation::Hatch ? TEXT("Go down") : TEXT("Go up"));

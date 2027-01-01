@@ -451,6 +451,21 @@ UStaticMesh* APryorsCar::WornWheel(int32 Wheel) const
     const auto& Source=static_cast<const PryorsFleetMeshes::FGeometry&>(Panels->Source(Part));
     if (FleetVariant==KoukiVariant)
         if (auto* Bare=PryorsKoukiParts::BareWheel(Source,Workshop,WheelHub(Wheel))) return Bare;
+    if (FleetVariant!=KoukiVariant && IsFourWheeled(FleetVariant) && Source.Tyre)
+    {
+        const FVector Hub=WheelHub(Wheel);
+        const auto& Axle=Hub.X>0 ? Workshop.Front : Workshop.Rear;
+        if (Workshop.Rim || Axle.Diameter)
+        {
+            PryorsFleetMeshes::FPart Rim;
+            Rim.Offset=Hub;
+            Rim.Name=Hub.X>0 ? (Hub.Y>0 ? TEXT("Roda_DD") : TEXT("Roda_DE")) :
+                (Hub.Y>0 ? TEXT("Roda_TD") : TEXT("Roda_TE"));
+            Rim.Geometry=StaticCastSharedPtr<PryorsFleetMeshes::FGeometry>(Panels->Shapes[Part]);
+            const auto Bare=PryorsKoukiParts::Fit(Rim,Workshop,FleetVariant,false,true);
+            if (auto* Mesh=PryorsFleetMeshes::Build(*Bare,Bare->Points,SkinAsset(Skin,FleetVariant))) return Mesh;
+        }
+    }
     return PryorsTyreMeshes::Fleet(Source,SkinAsset(Skin,FleetVariant));
 }
 

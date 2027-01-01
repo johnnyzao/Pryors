@@ -1,6 +1,6 @@
 #pragma once
 #include "CoreMinimal.h"
-#include "PryorsKoukiBuild.generated.h"
+#include "PryorsWorkshopBuild.generated.h"
 
 USTRUCT()
 struct FKoukiAxle
@@ -46,5 +46,31 @@ struct FKoukiBuild
             Paint>=0 && Paint<=6 && Finish>=0 && Finish<=4 &&
             Body.A==255 && Secondary.A==255 && Side.A==255 && Trim.A==255 && Rims.A==255 && Interior.A==255;
     }
+    static int32 MaxLift(int32 Model,bool FrontAxle);
+    static int32 MinWidth(int32 Model,bool FrontAxle);
+    static int32 MaxWidth(int32 Model,bool FrontAxle);
+    static int32 MaxCamber(int32 Model,bool FrontAxle);
+    static int32 MaxDiameter(int32 Model,bool FrontAxle);
+    static int32 MinHeight(int32 Model,bool FrontAxle,int32 Camber);
+    static bool HasWing(int32 Model) { return Model!=17 && Model!=18; }
+    static bool CanPaint(int32 Model) { return Model<19; }
+    bool Tuned() const
+    {
+        return Rim || Tire || Front.Height || Rear.Height || Front.Width || Rear.Width ||
+            Front.Camber || Rear.Camber || Front.Diameter || Rear.Diameter;
+    }
+    void RestoreFactoryPaint()
+    {
+        const FKoukiBuild Original;
+        Paint=Finish=0;
+        Body=Original.Body;
+        Secondary=Original.Secondary;
+        Side=Original.Side;
+        Trim=Original.Trim;
+        Rims=Original.Rims;
+        Interior=Original.Interior;
+        bMetal=Original.bMetal;
+    }
+    bool ValidFor(int32 Model) const;
     void Preset(int32 Index);
 };

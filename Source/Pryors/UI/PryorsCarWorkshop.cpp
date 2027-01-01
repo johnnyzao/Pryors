@@ -1,5 +1,5 @@
-#include "PryorsKoukiWorkshop.h"
-#include "PryorsKoukiBench.h"
+#include "PryorsCarWorkshop.h"
+#include "PryorsCarBench.h"
 #include "PryorsCar.h"
 #include "PryorsConnection.h"
 #include "PryorsPlayerState.h"
@@ -20,53 +20,71 @@
 #include "UObject/StrongObjectPtr.h"
 #include "TimerManager.h"
 
-namespace PryorsKoukiWorkshop
+namespace PryorsCarWorkshop
 {
-static FString Slot(APryorsPlayerController& PC)
+static FString ModelSlot(int32 Model,const FString& Id)
+{
+    if (Model==APryorsCar::KoukiVariant) return TEXT("Kouki-v1-")+Id;
+    return FString::Printf(TEXT("Workshop-v1-%d-%s"),Model,*Id);
+}
+
+static FString Slot(APryorsPlayerController& PC,int32 Model)
 {
     const auto* PS=PC.GetPlayerState<APryorsPlayerState>();
     const FString Id=PS && !PS->SocialPlayerId.IsEmpty() ? FPaths::MakeValidFileName(PS->SocialPlayerId) :
         FString::Printf(TEXT("Local%d"),PS ? int32(PS->Profile) : 0);
-    return TEXT("Kouki-v1-")+Id;
+    return ModelSlot(Model,Id);
 }
 
-static bool Load(APryorsPlayerController& PC, FKoukiBuild& Out)
+static bool ReadPreset(const UKoukiWorkshopSave* Save,int32 Model,FKoukiBuild& Out)
 {
-    const FString Key=Slot(PC);
+    if (!Save || Save->Version!=1) return false;
+    auto Candidate=Save->Build;
+    if (!FKoukiBuild::CanPaint(Model)) Candidate.RestoreFactoryPaint();
+    if (!Candidate.ValidFor(Model)) return false;
+    Out=Candidate;
+    return true;
+}
+
+static bool Load(APryorsPlayerController& PC,int32 Model,FKoukiBuild& Out)
+{
+    const FString Key=Slot(PC,Model);
     if (!UGameplayStatics::DoesSaveGameExist(Key,0)) return false;
     auto* Save=Cast<UKoukiWorkshopSave>(UGameplayStatics::LoadGameFromSlot(Key,0));
-    if (!Save || Save->Version!=1 || !Save->Build.Valid()) return false;
-    Out=Save->Build;
-    return true;
+    return ReadPreset(Save,Model,Out);
 }
 
 void LoadLocal(APryorsPlayerController& PC,APryorsCar& Car)
 {
-    if (!PC.IsLocalController() || Car.FleetIndex()!=APryorsCar::KoukiVariant) return;
+    if (!PC.IsLocalController() || !APryorsCar::IsFourWheeled(Car.FleetIndex())) return;
     FKoukiBuild Build;
-    if (Load(PC,Build)) Car.InstallWorkshop(Build);
+    if (Load(PC,Car.FleetIndex(),Build)) Car.InstallWorkshop(Build);
 }
 
 static bool Parked(APryorsPlayerController& PC,APryorsCar& Car,bool bAdmin=true)
 {
-    return (bAdmin ? PC.AdminMode() : PryorsKoukiBench::CanUse(PC,Car)) &&
-        Car.GetOwner()==&PC && Car.FleetIndex()==APryorsCar::KoukiVariant && !Car.IsAirborne() && !Car.IsOverturned() &&
+    return (bAdmin ? PC.AdminMode() : PryorsCarBench::CanUse(PC,Car)) &&
+        Car.GetOwner()==&PC && APryorsCar::IsFourWheeled(Car.FleetIndex()) && !Car.IsAirborne() && !Car.IsOverturned() &&
         !Car.Driver && FMath::Abs(Car.Speed)<=1.f && !Car.Seats() && !Car.HasRemainingRiders();
 }
 
 APryorsCar* Find(APryorsPlayerController& PC)
 {
+    APryorsCar* Best=nullptr;
+    const FVector Origin=PC.GetPawn() ? PC.GetPawn()->GetActorLocation() : PC.GetFocalLocation();
     for (TActorIterator<APryorsCar> It(PC.GetWorld());It;++It)
-        if (Parked(PC,**It)) return *It;
-    return nullptr;
+        if (Parked(PC,**It) && !It->WorkshopOperator.IsValid() &&
+            (!Best || FVector::DistSquared(Origin,It->GetActorLocation())<FVector::DistSquared(Origin,Best->GetActorLocation())))
+            Best=*It;
+    return Best;
 }
 
 static FText Label(const TCHAR* Key) { return FText::FromString(PryorsText::Show(Key)); }
 
-class SKoukiWorkshop final : public SCompoundWidget
+class SCarWorkshop final : public SCompoundWidget
 {
 public:
-    SLATE_BEGIN_ARGS(SKoukiWorkshop) {}
+    SLATE_BEGIN_ARGS(SCarWorkshop) {}
     SLATE_END_ARGS()
     TWeakObjectPtr<APryorsPlayerController> Player;
     TWeakObjectPtr<APryorsCar> Car;
@@ -75,7 +93,7 @@ public:
     TWeakObjectPtr<UGameViewportClient> Viewport;
     FKoukiBuild Draft;
     FText Message;
-    int32 Page=2;
+    int32 Page=2,Model=INDEX_NONE;
     double Azimuth=-60, Distance=490, NextUpdate=0;
     bool bPending=false,bOriginal=false,bClosed=false,bHud=false;
     bool bAdminEntry=false;
@@ -86,7 +104,7 @@ public:
     {
         if (!Camera.IsValid() || !Car.IsValid()) return;
         const FVector Centre=Car->GetActorLocation()-FVector(0,0,9);
-        const FVector Eye=Centre+Car->GetActorRotation().RotateVector(FRotator(13,Azimuth,0).Vector()*Distance);
+        const FVector Eye=Centre+Car->GetActorRotation().RotateVector(FRotator(13,Azimuth,0).Vector()*Distance*FMath::Max(1.,APryorsCar::FleetExtent(Model).X/APryorsCar::FleetExtent(APryorsCar::KoukiVariant).X));
         const FRotator Rotation=(Centre-Eye).Rotation();
         const double Offset=-.30;
         Camera->SetActorLocationAndRotation(Eye,Rotation+FRotator(0,FMath::RadiansToDegrees(FMath::Atan(Offset*1.072)),0));
@@ -108,7 +126,7 @@ public:
         EntranceTime+=Dt;
         SetRenderOpacity(FMath::SmoothStep(.18f,.72f,EntranceTime));
         if (!Player.IsValid() || !Car.IsValid() || !Camera.IsValid() || Car->Driver ||
-            FMath::Abs(Car->Speed)>1.f || Car->GetOwner()!=Player.Get() || Car->FleetIndex()!=APryorsCar::KoukiVariant)
+            FMath::Abs(Car->Speed)>1.f || Car->GetOwner()!=Player.Get() || Car->FleetIndex()!=Model)
         { Close(false); return; }
         if (bSpin) {Azimuth+=Dt*23.;View();}
         if (bPending && Now>=NextUpdate) { ShowBuild(); NextUpdate=Now+.075; }
@@ -118,7 +136,7 @@ public:
         if (bClosed) return;
         if (bApply && Player.IsValid() && Car.IsValid())
         {
-            if (!Parked(*Player.Get(),*Car.Get(),bAdminEntry) || !Draft.Valid()) { Message=Label(TEXT("Park your empty Kouki first")); return; }
+            if (!Parked(*Player.Get(),*Car.Get(),bAdminEntry) || Car->FleetIndex()!=Model || !Draft.ValidFor(Model)) { Message=Label(TEXT("Park your empty car first")); return; }
             bOriginal=false;
             if (Car->HasAuthority())
             {
@@ -127,11 +145,11 @@ public:
             else
             {
                 Car->PreviewWorkshop(Car->InstalledWorkshop);
-                Car->ServerWorkshop(Draft);
+                Car->ServerWorkshop(Model,Draft);
             }
             auto* Save=NewObject<UKoukiWorkshopSave>();
             Save->Build=Draft;
-            if (!UGameplayStatics::SaveGameToSlot(Save,Slot(*Player.Get()),0))
+            if (!UGameplayStatics::SaveGameToSlot(Save,Slot(*Player.Get(),Model),0))
             { Message=Label(TEXT("Save failed")); return; }
         }
         else if (Car.IsValid()) Car->PreviewWorkshop(Car->InstalledWorkshop);
@@ -207,10 +225,12 @@ public:
         const FKoukiAxle& A=I%2 ? Draft.Rear : Draft.Front;
         switch(I/2)
         {
-            case 0:return {A.Height,A.MinimumHeight(),45};
-            case 1:return {A.Width,-20,30};
-            case 2:return {A.Diameter,-10,20};
-            default:return {A.Camber,-50,20};
+            case 0:return {A.Height,FKoukiBuild::MinHeight(Model,I==0,A.Camber),FKoukiBuild::MaxLift(Model,I==0)};
+            case 1:return {A.Width,FKoukiBuild::MinWidth(Model,I==2),FKoukiBuild::MaxWidth(Model,I==2)};
+            case 2:return {A.Diameter,-10,FKoukiBuild::MaxDiameter(Model,I==4)};
+            default:
+                const int32 Limit=FKoukiBuild::MaxCamber(Model,I==6);
+                return {A.Camber,-Limit,FMath::Min(20,Limit)};
         }
     }
     void Adjust(const FTarget& T,int32 Step)
@@ -232,17 +252,20 @@ public:
                 case 0:A.Height=V;break;
                 case 1:A.Width=V;break;
                 case 2:A.Diameter=V;break;
-                default:A.Camber=V;A.Height=FMath::Max(A.Height,A.MinimumHeight());break;
+                default:A.Camber=V;A.Height=FMath::Max(A.Height,FKoukiBuild::MinHeight(Model,T.Index==6,V));break;
             }
         }
         Changed();
     }
     void Switch(int32 I)
     {
+        if (I==2 && !FKoukiBuild::CanPaint(Model)) return;
         Page=I;Zone=-1;Focus=-1;Drag.Reset();Switched=FPlatformTime::Seconds();
     }
     void Activate(FTarget T,int32 Step=1)
     {
+        if (!FKoukiBuild::CanPaint(Model) && (T.Tool==ETool::Paint || T.Tool==ETool::Colour ||
+            T.Tool==ETool::Finish || T.Tool==ETool::Metal || T.Tool==ETool::RGB || T.Tool==ETool::ResetPaint)) return;
         if (T.Slider()) { Adjust(T,Step);return; }
         switch(T.Tool)
         {
@@ -261,7 +284,7 @@ public:
             case ETool::ResetPaint:Draft.Preset(LastPaint);break;
             case ETool::Apply:Close(true);return;
             case ETool::Load:
-                if (!Player.IsValid() || !Load(*Player.Get(),Draft)) {Message=Label(TEXT("No saved setup"));return;}
+                if (!Player.IsValid() || !Load(*Player.Get(),Model,Draft)) {Message=Label(TEXT("No saved setup"));return;}
                 LastPaint=Draft.Paint<6?Draft.Paint:0;Zone=-1;break;
             case ETool::Reset:Draft={};LastPaint=0;Zone=-1;break;
             case ETool::Exit:Close(false);return;
@@ -368,10 +391,10 @@ public:
             }
         };
         P.Label(45,55,17,Upper(bAdminEntry?TEXT("Administration"):TEXT("Home workshop")),Steel,340);
-        P.Label(44,95,46,Upper(TEXT("Kouki Touge")),Bone,340);
+        P.Label(44,95,46,Upper(APryorsCar::FleetName(Model)),Bone,340);
         Word(ETool::Tab,0,40,167,68,TEXT("Parts"),Page==0,20);
         Word(ETool::Tab,1,118,167,92,TEXT("Tuning"),Page==1,20);
-        Word(ETool::Tab,2,220,167,88,TEXT("Paint"),Page==2,20);
+        if (FKoukiBuild::CanPaint(Model)) Word(ETool::Tab,2,220,167,88,TEXT("Paint"),Page==2,20);
         auto Line=[&](ETool Tool,int32 I,float Y,const TCHAR* Key,const TCHAR* Value,const FColor* Colour=nullptr)
         {
             const bool Hot=Hit(Tool,I,45,Y-18,342,36);
@@ -391,7 +414,7 @@ public:
         auto Slider=[&](ETool Tool,int32 I,float X,float Y,float Length)
         {
             const auto R=Range(Tool,I);
-            const float Fraction=float(R.Value-R.Low)/(R.High-R.Low);
+            const float Fraction=float(R.Value-R.Low)/FMath::Max(1,R.High-R.Low);
             const bool Hot=Hit(Tool,I,X,Y-14,Length,28);
             P.Box(X,Y-2,Length,5,Steel,2);
             P.Box(X,Y-2,Length*Fraction,5,Bone,2);
@@ -403,7 +426,7 @@ public:
             static const TCHAR* Rims[]={TEXT("Original"),TEXT("Five spokes"),TEXT("Split spokes")};
             Line(ETool::Rim,0,231,TEXT("Rims"),Rims[Draft.Rim]);
             Line(ETool::Tyre,0,285,TEXT("Tyres"),Draft.Tire?TEXT("Sport"):TEXT("Original"));
-            Line(ETool::Wing,0,339,TEXT("GT wing"),Draft.bSpoiler?TEXT("On"):TEXT("Off"));
+            if (FKoukiBuild::HasWing(Model)) Line(ETool::Wing,0,339,TEXT("GT wing"),Draft.bSpoiler?TEXT("On"):TEXT("Off"));
             Line(ETool::Skirts,0,393,TEXT("Side skirts"),Draft.bSkirts?TEXT("On"):TEXT("Off"));
             Line(ETool::Lip,0,447,TEXT("Front lip"),Draft.bLip?TEXT("On"):TEXT("Off"));
         }
@@ -443,7 +466,8 @@ public:
             static const TCHAR* Finishes[]={TEXT("Gloss"),TEXT("Metallic"),TEXT("Matte"),TEXT("Satin"),TEXT("Colour shift")};
             float Y=223;
             auto Colour=[&](int32 I){Line(ETool::Colour,I,Y,Area(I),nullptr,&Swatch(Draft,I));Y+=38;};
-            Colour(0);Colour(1);
+            Colour(0);
+            Colour(1);
             Line(ETool::Finish,0,Y,TEXT("Finish"),Finishes[Draft.Finish]);Y+=38;
             if (Draft.Finish==4) Colour(2);
             Colour(3);Colour(4);
@@ -467,7 +491,7 @@ public:
         Word(ETool::Exit,0,1207,57,58,TEXT("Exit"));
         Hit(ETool::Exit,0,1174,43,34,32);
         static const TCHAR* PaintNames[]={TEXT("Original"),TEXT("Azulejo"),TEXT("Wine"),TEXT("Eucalyptus"),TEXT("Yolk"),TEXT("Tide")};
-        for (int32 I=0;I<6;++I)
+        for (int32 I=0;FKoukiBuild::CanPaint(Model) && I<6;++I)
         {
             const float X=427+I*128;
             const bool Selected=Draft.Paint==I && !bOriginal;
@@ -479,6 +503,14 @@ public:
                 FSlateBrush Brush;
                 Brush.SetResourceObject(Photos[I].Get());
                 FSlateDrawElement::MakeBox(Out,++Layer,P.At(X+4,Y+4,105,52),&Brush,ESlateDrawEffect::None,FLinearColor::White);
+            }
+            else
+            {
+                FKoukiBuild Sample;
+                Sample.Preset(I);
+                P.Box(X+4,Y+4,105,52,FLinearColor::FromSRGBColor(Sample.Body));
+                P.Box(X+4,Y+43,105,13,FLinearColor::FromSRGBColor(Sample.Secondary));
+                Stamp(P,EMark::Dab,X+13,Y+17,86,20,FLinearColor::FromSRGBColor(Sample.Trim));
             }
             P.Label(X+56,Y+67,14,Upper(PaintNames[I]),Selected||Hot?Ink:Bone,104,true);
         }
@@ -493,6 +525,8 @@ public:
     void Construct(const FArguments&,APryorsPlayerController* PC,APryorsCar* Vehicle,bool FromAdmin)
     {
         bAdminEntry=FromAdmin;
+        Model=Vehicle->FleetIndex();
+        if (!FKoukiBuild::CanPaint(Model)) Page=0;
         SetRenderOpacity(0.f);
         Car=Vehicle;Player=PC;LastView=PC->GetViewTarget();Viewport=PC->GetWorld()->GetGameViewport();
         // Only the inspecting player's view hides lift posts. Collision stays intact.
@@ -531,9 +565,11 @@ public:
         PryorsInk::Warm();
         LastPaint=Draft.Paint<6?Draft.Paint:0;
         int32 Loaded=0;
-        for (int32 I=0; I<6; ++I)
+        for (int32 I=0; FKoukiBuild::CanPaint(Model) && I<6; ++I)
         {
-            const FString Path=FPaths::ProjectContentDir()/FString::Printf(TEXT("Pryors/Fleet/KoukiMenu/Paint%d.png"),I);
+            const FString Path=FPaths::ProjectContentDir()/(Model==APryorsCar::KoukiVariant ?
+                FString::Printf(TEXT("Pryors/Fleet/KoukiMenu/Paint%d.png"),I) :
+                FString::Printf(TEXT("Pryors/Fleet/WorkshopMenu/%d/Paint%d.png"),Model,I));
             Photos[I].Reset(FImageUtils::ImportFileAsTexture2D(Path));
             Loaded+=Photos[I].IsValid()?1:0;
         }
@@ -547,10 +583,124 @@ void Open(APryorsPlayerController& PC,APryorsCar& Car,bool bAdminEntry)
     if (!Viewport || Car.WorkshopOperator.IsValid() || !Parked(PC,Car,bAdminEntry)) return;
     if (Car.HasAuthority()) Car.HoldForWorkshop(&PC);
     else Car.ServerWorkshopStand(true);
-    auto Panel=SNew(SKoukiWorkshop,&PC,&Car,bAdminEntry);
+    auto Panel=SNew(SCarWorkshop,&PC,&Car,bAdminEntry);
+#if WITH_EDITOR
+    if (FParse::Param(FCommandLine::Get(),TEXT("FleetWorkshopShots")) && !FKoukiBuild::CanPaint(Car.FleetIndex()))
+    {
+        using ETool=SCarWorkshop::ETool;
+        Panel->Switch(2);
+        Panel->Activate({ETool::Paint,4,0,0,0,0});
+        Panel->Activate({ETool::Compare,0,0,0,0,0});
+        Panel->Activate({ETool::Compare,0,0,0,0,0});
+        FKoukiBuild Bad=Panel->Draft;
+        Bad.Preset(4);
+        Car.ServerWorkshop(Car.FleetIndex(),Bad);
+        if (Panel->Page==2 || Panel->Draft.Paint || Car.Workshop.Paint || Car.InstalledWorkshop.Paint)
+        {
+            UE_LOG(LogTemp,Error,TEXT("WORKSHOP service paint lock failed"));
+        }
+        else
+        {
+            UE_LOG(LogTemp,Display,TEXT("WORKSHOP service paint lock PASS"));
+        }
+    }
+#endif
     Viewport->AddViewportWidgetContent(Panel,150);
     PC.bShowMouseCursor=true;
     PC.SetInputMode(FInputModeUIOnly().SetWidgetToFocus(Panel).SetLockMouseToViewportBehavior(EMouseLockMode::DoNotLock));
     UE_LOG(LogTemp,Display,TEXT("KOUKI workshop open model=%d"),Car.FleetIndex());
 }
 }
+
+#if WITH_DEV_AUTOMATION_TESTS
+#include "Misc/AutomationTest.h"
+IMPLEMENT_SIMPLE_AUTOMATION_TEST(FWorkshopModelsTest,"Pryors.Vehicles.WorkshopModels",
+    EAutomationTestFlags_ApplicationContextMask | EAutomationTestFlags::ProductFilter)
+bool FWorkshopModelsTest::RunTest(const FString& Parameters)
+{
+    // Check both localisations against the pilot captions without changing the player's language.
+    const TCHAR* Captions[][2]={
+        {TEXT("Kouki workshop"),TEXT("Car workshop")},
+        {TEXT("Your parked Kouki Touge"),TEXT("Your parked car")},
+        {TEXT("Park your empty Kouki first"),TEXT("Park your empty car first")},
+        {TEXT("Park your Kouki here"),TEXT("Park your car here")}
+    };
+    for (const auto& Pair:Captions)
+    {
+        const FString Caption=PryorsText::Show(Pair[1]);
+        TestFalse(TEXT("Fleet caption still names the pilot"),Caption.Contains(TEXT("Kouki")));
+        TestTrue(TEXT("Fleet caption replaces pilot"),!Caption.IsEmpty() && Caption!=PryorsText::Show(Pair[0]));
+    }
+    TSet<FString> Keys;
+    for (int32 Model=7;Model<=21;++Model)
+    {
+        FKoukiBuild Setup;
+        const bool Supported=Model!=8 && Model!=9;
+        TestEqual(TEXT("Stock eligibility"),Setup.ValidFor(Model),Supported);
+        if (!Supported) continue;
+        const FString Key=PryorsCarWorkshop::ModelSlot(Model,TEXT("Local0"));
+        TestFalse(TEXT("Independent model slot"),Keys.Contains(Key));
+        Keys.Add(Key);
+        if (Model==14) TestEqual(TEXT("Existing save"),Key,FString(TEXT("Kouki-v1-Local0")));
+        Setup.Preset(4);
+        if (!FKoukiBuild::CanPaint(Model))
+        {
+            Setup.Rim=2;
+            TestFalse(TEXT("Reject service paint"),Setup.ValidFor(Model));
+            Setup.Paint=0;
+            TestFalse(TEXT("Reject custom colours without recipe"),Setup.ValidFor(Model));
+            auto* Old=NewObject<UKoukiWorkshopSave>();
+            Old->Build=Setup;
+            Old->Build.Paint=4;
+            TestTrue(TEXT("Load service setup"),PryorsCarWorkshop::ReadPreset(Old,Model,Setup));
+            TestTrue(TEXT("Migrate service save"),Setup.ValidFor(Model) && Setup.Rim==2);
+        }
+        Setup.bSpoiler=FKoukiBuild::HasWing(Model);
+        Setup.bLip=Setup.bSkirts=true;
+        Setup.Tire=1;
+        for (int32 Choice=0;Choice<=2;++Choice)
+        {
+            Setup.Rim=Choice;
+            TestTrue(TEXT("Wheel choice"),Setup.ValidFor(Model));
+        }
+        for (bool Front:{true,false})
+        {
+            auto& A=Front ? Setup.Front : Setup.Rear;
+            A.Camber=-FKoukiBuild::MaxCamber(Model,Front);
+            A.Width=FKoukiBuild::MaxWidth(Model,Front);
+            A.Diameter=FKoukiBuild::MaxDiameter(Model,Front);
+            A.Height=FKoukiBuild::MinHeight(Model,Front,A.Camber);
+            TestTrue(TEXT("Full build"),Setup.ValidFor(Model));
+            --A.Height;
+            TestFalse(TEXT("Beyond arch"),Setup.ValidFor(Model));
+            ++A.Height;
+            ++A.Width;
+            TestFalse(TEXT("Beyond width"),Setup.ValidFor(Model));
+            --A.Width;
+            ++A.Diameter;
+            TestFalse(TEXT("Beyond diameter"),Setup.ValidFor(Model));
+            --A.Diameter;
+        }
+        auto* Save=NewObject<UKoukiWorkshopSave>();
+        Save->Build=Setup;
+        TArray<uint8> Bytes;
+        if (!UGameplayStatics::SaveGameToMemory(Save,Bytes)) return false;
+        auto* Copy=Cast<UKoukiWorkshopSave>(UGameplayStatics::LoadGameFromMemory(Bytes));
+        if (!Copy || !FKoukiBuild::StaticStruct()->CompareScriptStruct(&Setup,&Copy->Build,0)) return false;
+        Setup.Front.Height=FKoukiBuild::MaxLift(Model,true);
+        Setup.Rear.Width=FKoukiBuild::MinWidth(Model,false);
+        TestTrue(TEXT("Measured limits"),Setup.Front.Height>0 && Setup.Rear.Width<0 && Setup.ValidFor(Model));
+        ++Setup.Front.Height;
+        TestFalse(TEXT("Beyond lift"),Setup.ValidFor(Model));
+        --Setup.Front.Height;
+        Setup.Front.Camber=-51;
+        TestFalse(TEXT("Invalid camber"),Setup.ValidFor(Model));
+        Setup={};
+        const FKoukiBuild Stock;
+        TestTrue(TEXT("Reset"),FKoukiBuild::StaticStruct()->CompareScriptStruct(&Setup,&Stock,0));
+        Setup.bSpoiler=true;
+        TestEqual(TEXT("Wing compatibility"),Setup.ValidFor(Model),FKoukiBuild::HasWing(Model));
+    }
+    return Keys.Num()==13;
+}
+#endif

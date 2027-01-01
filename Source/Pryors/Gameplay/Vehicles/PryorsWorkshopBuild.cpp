@@ -1,4 +1,4 @@
-#include "PryorsKoukiBuild.h"
+#include "PryorsWorkshopBuild.h"
 #include "PryorsCar.h"
 #include "PryorsConnection.h"
 #include "LotFourAudio.h"
@@ -22,17 +22,38 @@ void FKoukiBuild::Preset(int32 Index)
     Finish=R.Surface; bMetal=R.Metallic;
 }
 
+bool FKoukiBuild::ValidFor(int32 Model) const
+{
+    if (!APryorsCar::IsFourWheeled(Model) || !Valid()) return false;
+    if (Model==APryorsCar::KoukiVariant) return true;
+    if (!CanPaint(Model))
+    {
+        const FKoukiBuild Original;
+        if (Paint || Finish || Body!=Original.Body || Secondary!=Original.Secondary || Side!=Original.Side ||
+            Trim!=Original.Trim || Rims!=Original.Rims || Interior!=Original.Interior || bMetal!=Original.bMetal) return false;
+    }
+    const auto Fits=[Model](const FKoukiAxle& A,bool FrontAxle)
+    {
+        if (!A.Height && !A.Width && !A.Diameter && !A.Camber) return true;
+        const int32 Limit=MaxCamber(Model,FrontAxle);
+        return A.Height>=MinHeight(Model,FrontAxle,A.Camber) && A.Height<=MaxLift(Model,FrontAxle) &&
+            A.Width>=MinWidth(Model,FrontAxle) && A.Width<=MaxWidth(Model,FrontAxle) &&
+            A.Diameter<=MaxDiameter(Model,FrontAxle) && A.Camber>=-Limit && A.Camber<=FMath::Min(20,Limit);
+    };
+    return Fits(Front,true) && Fits(Rear,false) && (!bSpoiler || HasWing(Model));
+}
+
 bool APryorsCar::PreviewWorkshop(const FKoukiBuild& Build)
 {
-    if (FleetVariant!=KoukiVariant || !Build.Valid()) return false;
+    if (!Build.ValidFor(FleetVariant)) return false;
     const FKoukiBuild Old=Workshop;
     Workshop=Build;
     if (!FleetReady || !FApp::CanEverRender() || GetNetMode()==NM_DedicatedServer) return true;
-    if (Old.Rim!=Build.Rim || Old.Tire!=Build.Tire || Old.bSpoiler!=Build.bSpoiler ||
+    if ((FleetVariant!=KoukiVariant && (Old.Paint==0)!=(Build.Paint==0)) || Old.Rim!=Build.Rim || Old.Tire!=Build.Tire || Old.bSpoiler!=Build.bSpoiler ||
         Old.bSkirts!=Build.bSkirts || Old.bLip!=Build.bLip ||
         Old.Front.Diameter!=Build.Front.Diameter || Old.Rear.Diameter!=Build.Rear.Diameter)
     {
-        if (ApplyFleetVariant(KoukiVariant)) return true;
+        if (ApplyFleetVariant(FleetVariant)) return true;
         Workshop=Old;
         return false;
     }
@@ -44,7 +65,7 @@ bool APryorsCar::PreviewWorkshop(const FKoukiBuild& Build)
 
 void APryorsCar::OnRep_Workshop()
 {
-    if (FleetVariant==KoukiVariant) PreviewWorkshop(InstalledWorkshop);
+    if (IsFourWheeled(FleetVariant)) PreviewWorkshop(InstalledWorkshop);
     else Workshop=InstalledWorkshop; // The variant may arrive in the same initial bunch.
 }
 
@@ -85,7 +106,7 @@ void APryorsCar::HoldForWorkshop(AController* Operator)
     if (!HasAuthority()) return;
     if (Operator)
     {
-        if (WorkshopOperator.IsValid() || Operator!=GetOwner() || FleetVariant!=KoukiVariant ||
+        if (WorkshopOperator.IsValid() || Operator!=GetOwner() || !IsFourWheeled(FleetVariant) ||
             Driver || Seats() || HasRemainingRiders() || IsAirborne() || IsOverturned() || FMath::Abs(Speed)>1.f) return;
         WorkshopAnchor=GetActorTransform();
         Speed=0; Brake=true; ClearContact(); ResetMotion();
@@ -100,9 +121,9 @@ void APryorsCar::ServerWorkshopStand_Implementation(bool bEngage)
     if (PC && (!bEngage || PC->AdminMode())) HoldForWorkshop(bEngage ? PC : nullptr);
 }
 
-void APryorsCar::ServerWorkshop_Implementation(const FKoukiBuild& Build)
+void APryorsCar::ServerWorkshop_Implementation(int32 Model,const FKoukiBuild& Build)
 {
     auto* PC=Cast<APryorsPlayerController>(GetOwner());
-    if (!PC || !PC->AdminMode() || WorkshopOperator.Get()!=PC || !Build.Valid()) return;
-    if (!InstallWorkshop(Build)) PC->CityNotice(TEXT("Park your empty Kouki first"),true);
+    if (!PC || !PC->AdminMode() || WorkshopOperator.Get()!=PC || Model!=FleetVariant || !Build.ValidFor(Model)) return;
+    if (!InstallWorkshop(Build)) PC->CityNotice(TEXT("Park your empty car first"),true);
 }

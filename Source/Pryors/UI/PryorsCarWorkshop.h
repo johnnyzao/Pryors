@@ -1,7 +1,7 @@
 #pragma once
-#include "PryorsKoukiBuild.h"
+#include "PryorsWorkshopBuild.h"
 #include "GameFramework/SaveGame.h"
-#include "PryorsKoukiWorkshop.generated.h"
+#include "PryorsCarWorkshop.generated.h"
 
 UCLASS()
 class UKoukiWorkshopSave : public USaveGame
@@ -14,7 +14,7 @@ public:
 
 class APryorsPlayerController;
 class APryorsCar;
-namespace PryorsKoukiWorkshop
+namespace PryorsCarWorkshop
 {
     APryorsCar* Find(APryorsPlayerController& PC);
     void Open(APryorsPlayerController& PC,APryorsCar& Car,bool bAdminEntry=true);
