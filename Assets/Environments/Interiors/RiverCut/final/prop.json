@@ -1,0 +1,70 @@
+{
+  "id": "RiverCut",
+  "title": "RiverCut",
+  "family": "BankStudy",
+  "sheet": "../../../Shared/BankStudy",
+  "size_cm": [
+    88,
+    52,
+    188
+  ],
+  "budget": 600,
+  "moves": {},
+  "meshes": {
+    "": {
+      "parts": [
+        "Body"
+      ],
+      "collision": [
+        {
+          "centre_cm": [
+            0,
+            0,
+            14
+          ],
+          "size_cm": [
+            52,
+            88,
+            28
+          ]
+        },
+        {
+          "centre_cm": [
+            0,
+            24,
+            108
+          ],
+          "size_cm": [
+            34,
+            32,
+            160
+          ]
+        },
+        {
+          "centre_cm": [
+            0,
+            -24,
+            92
+          ],
+          "size_cm": [
+            34,
+            32,
+            128
+          ]
+        },
+        {
+          "centre_cm": [
+            -14,
+            0,
+            120
+          ],
+          "size_cm": [
+            6,
+            16,
+            10
+          ]
+        }
+      ]
+    }
+  }
+}

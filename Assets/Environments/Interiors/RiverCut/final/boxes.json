@@ -1,0 +1,71 @@
+{
+  "id": "RiverCut",
+  "size": [
+    88,
+    52,
+    188
+  ],
+  "boxes": [
+    {
+      "name": "Base",
+      "material": "body",
+      "group": "fixed",
+      "center": [
+        0,
+        0,
+        14
+      ],
+      "size": [
+        52,
+        88,
+        28
+      ]
+    },
+    {
+      "name": "Pillar1",
+      "material": "face",
+      "group": "fixed",
+      "center": [
+        0,
+        24,
+        108
+      ],
+      "size": [
+        34,
+        32,
+        160
+      ]
+    },
+    {
+      "name": "Pillar-1",
+      "material": "face",
+      "group": "fixed",
+      "center": [
+        0,
+        -24,
+        92
+      ],
+      "size": [
+        34,
+        32,
+        128
+      ]
+    },
+    {
+      "name": "Tie",
+      "material": "dark",
+      "group": "fixed",
+      "center": [
+        14,
+        0,
+        120
+      ],
+      "size": [
+        6,
+        16,
+        10
+      ]
+    }
+  ],
+  "motions": {}
+}

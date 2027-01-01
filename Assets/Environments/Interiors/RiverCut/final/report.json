@@ -1,0 +1,29 @@
+{
+ "LOD0": {
+  "SM_RiverCut_Body_LOD0": 162,
+  "total": 162,
+  "size_cm": [
+   52.0,
+   88.0,
+   188.0
+  ]
+ },
+ "LOD1": {
+  "SM_RiverCut_Body_LOD1": 66,
+  "total": 66,
+  "size_cm": [
+   52.0,
+   88.0,
+   188.0
+  ]
+ },
+ "LOD2": {
+  "SM_RiverCut_Body_LOD2": 46,
+  "total": 46,
+  "size_cm": [
+   52.0,
+   88.0,
+   188.0
+  ]
+ }
+}

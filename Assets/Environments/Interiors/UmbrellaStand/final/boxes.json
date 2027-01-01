@@ -1,0 +1,371 @@
+{
+  "id": "UmbrellaStand",
+  "size": [
+    72,
+    32,
+    56
+  ],
+  "boxes": [
+    {
+      "name": "Post-1-1",
+      "material": "dark",
+      "group": "fixed",
+      "center": [
+        -14.5,
+        -34.5,
+        27.75
+      ],
+      "size": [
+        2,
+        2,
+        51.5
+      ]
+    },
+    {
+      "name": "Foot-1-1",
+      "material": "dark",
+      "group": "fixed",
+      "center": [
+        -14.5,
+        -34.5,
+        1
+      ],
+      "size": [
+        3,
+        3,
+        2
+      ]
+    },
+    {
+      "name": "Post-11",
+      "material": "dark",
+      "group": "fixed",
+      "center": [
+        -14.5,
+        34.5,
+        27.75
+      ],
+      "size": [
+        2,
+        2,
+        51.5
+      ]
+    },
+    {
+      "name": "Foot-11",
+      "material": "dark",
+      "group": "fixed",
+      "center": [
+        -14.5,
+        34.5,
+        1
+      ],
+      "size": [
+        3,
+        3,
+        2
+      ]
+    },
+    {
+      "name": "Post1-1",
+      "material": "dark",
+      "group": "fixed",
+      "center": [
+        14.5,
+        -34.5,
+        27.75
+      ],
+      "size": [
+        2,
+        2,
+        51.5
+      ]
+    },
+    {
+      "name": "Foot1-1",
+      "material": "dark",
+      "group": "fixed",
+      "center": [
+        14.5,
+        -34.5,
+        1
+      ],
+      "size": [
+        3,
+        3,
+        2
+      ]
+    },
+    {
+      "name": "Post11",
+      "material": "dark",
+      "group": "fixed",
+      "center": [
+        14.5,
+        34.5,
+        27.75
+      ],
+      "size": [
+        2,
+        2,
+        51.5
+      ]
+    },
+    {
+      "name": "Foot11",
+      "material": "dark",
+      "group": "fixed",
+      "center": [
+        14.5,
+        34.5,
+        1
+      ],
+      "size": [
+        3,
+        3,
+        2
+      ]
+    },
+    {
+      "name": "Tray",
+      "material": "trim",
+      "group": "fixed",
+      "center": [
+        0,
+        0,
+        4.25
+      ],
+      "size": [
+        27,
+        67,
+        0.5
+      ]
+    },
+    {
+      "name": "Rim-1",
+      "material": "trim",
+      "group": "fixed",
+      "center": [
+        -15,
+        0,
+        54.75
+      ],
+      "size": [
+        2,
+        72,
+        2.5
+      ]
+    },
+    {
+      "name": "Side-1",
+      "material": "trim",
+      "group": "fixed",
+      "center": [
+        0,
+        -35,
+        54.75
+      ],
+      "size": [
+        28,
+        2,
+        2.5
+      ]
+    },
+    {
+      "name": "Lip-1",
+      "material": "body",
+      "group": "fixed",
+      "center": [
+        -13.25,
+        0,
+        6
+      ],
+      "size": [
+        0.5,
+        67,
+        3
+      ]
+    },
+    {
+      "name": "Return-1",
+      "material": "body",
+      "group": "fixed",
+      "center": [
+        0,
+        -33.25,
+        6
+      ],
+      "size": [
+        26,
+        0.5,
+        3
+      ]
+    },
+    {
+      "name": "Bar-1-1",
+      "material": "trim",
+      "group": "fixed",
+      "center": [
+        -7.375,
+        -11.6,
+        54.75
+      ],
+      "size": [
+        13.25,
+        1.5,
+        2.5
+      ]
+    },
+    {
+      "name": "Bar-11",
+      "material": "trim",
+      "group": "fixed",
+      "center": [
+        -7.375,
+        11.6,
+        54.75
+      ],
+      "size": [
+        13.25,
+        1.5,
+        2.5
+      ]
+    },
+    {
+      "name": "Rim1",
+      "material": "trim",
+      "group": "fixed",
+      "center": [
+        15,
+        0,
+        54.75
+      ],
+      "size": [
+        2,
+        72,
+        2.5
+      ]
+    },
+    {
+      "name": "Side1",
+      "material": "trim",
+      "group": "fixed",
+      "center": [
+        0,
+        35,
+        54.75
+      ],
+      "size": [
+        28,
+        2,
+        2.5
+      ]
+    },
+    {
+      "name": "Lip1",
+      "material": "body",
+      "group": "fixed",
+      "center": [
+        13.25,
+        0,
+        6
+      ],
+      "size": [
+        0.5,
+        67,
+        3
+      ]
+    },
+    {
+      "name": "Return1",
+      "material": "body",
+      "group": "fixed",
+      "center": [
+        0,
+        33.25,
+        6
+      ],
+      "size": [
+        26,
+        0.5,
+        3
+      ]
+    },
+    {
+      "name": "Bar1-1",
+      "material": "trim",
+      "group": "fixed",
+      "center": [
+        7.375,
+        -11.6,
+        54.75
+      ],
+      "size": [
+        13.25,
+        1.5,
+        2.5
+      ]
+    },
+    {
+      "name": "Bar11",
+      "material": "trim",
+      "group": "fixed",
+      "center": [
+        7.375,
+        11.6,
+        54.75
+      ],
+      "size": [
+        13.25,
+        1.5,
+        2.5
+      ]
+    },
+    {
+      "name": "Spine",
+      "material": "trim",
+      "group": "fixed",
+      "center": [
+        0,
+        0,
+        54.75
+      ],
+      "size": [
+        1.5,
+        68,
+        2.5
+      ]
+    },
+    {
+      "name": "Support-1",
+      "material": "dark",
+      "group": "fixed",
+      "center": [
+        0,
+        -34,
+        3.55
+      ],
+      "size": [
+        27,
+        2,
+        0.9
+      ]
+    },
+    {
+      "name": "Support1",
+      "material": "dark",
+      "group": "fixed",
+      "center": [
+        0,
+        34,
+        3.55
+      ],
+      "size": [
+        27,
+        2,
+        0.9
+      ]
+    }
+  ],
+  "motions": {}
+}

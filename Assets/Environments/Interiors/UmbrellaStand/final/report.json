@@ -1,0 +1,29 @@
+{
+ "LOD0": {
+  "SM_UmbrellaStand_Body_LOD0": 568,
+  "total": 568,
+  "size_cm": [
+   32.0,
+   72.0,
+   56.0
+  ]
+ },
+ "LOD1": {
+  "SM_UmbrellaStand_Body_LOD1": 196,
+  "total": 196,
+  "size_cm": [
+   32.0,
+   72.0,
+   56.0
+  ]
+ },
+ "LOD2": {
+  "SM_UmbrellaStand_Body_LOD2": 130,
+  "total": 130,
+  "size_cm": [
+   32.0,
+   72.0,
+   56.0
+  ]
+ }
+}
