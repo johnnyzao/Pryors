@@ -1293,7 +1293,7 @@ static const double* StockHoldValues(int32 Design)
     static double Rows[][StockValues]={
         {1.,1.5,0.,4., 6.,3.,1.,3., -2.5,10.5,0., .1,.35, 0., 6.,45., 29.37,-3.09,8.38}, // MK4-A
         {},
-        {6.,4.,1.,0., 7.5,4.,1.,0., -6.,5.5,0., .1,.35, 0., 1.5,60., 35.,-6.3,-2.5}, // R-880, whose pump starts 3 cm behind the palm
+        {6.,4.,1.,0., 7.5,4.,1.,0., -6.,5.5,0., .1,.35, 0., 1.5,24., 35.,-6.3,-2.5}, // R-880, whose pump starts 3 cm behind the palm
         {8.5,3.,1.,0., 17.,5.,3.,0., -5.,10.,0., .1,.35, 1., 4.,60., 28.61,-3.59,2.1}, // AWX
         {4.5,2.5,1.,0., 8.5,4.,1.,0., -2.5,10.5,0., .1,.35, 0., 6.,45., 27.15,-3.06,1.91}, // KA-47
         {0.,0.,0.,0., 0.,0.,0.,0., -2.5,5.5,0., .1,.35, 0., 1.5,45., 12.7,-4.04,3.18}, // MX7
@@ -3409,7 +3409,7 @@ void UPryorsBodyMesh::FinalizeBoneTransform()
                 Mid=Ref.FindBoneIndex(bRight ? TEXT("lowerarm_r") : TEXT("lowerarm_l")), End=Ref.FindBoneIndex(bRight ? TEXT("hand_r") : TEXT("hand_l"));
                 Hold && (Slide>0. || bTrial) && Pose.IsValidIndex(Collar) && Pose.IsValidIndex(Top) && Pose.IsValidIndex(Mid) && Pose.IsValidIndex(End))
             {
-                const double Share=FMath::SmoothStep(0.,1.,Weight);
+                const double Share=FMath::SmoothStep(0.,1.,Weight)*(bTrial ? 1. : FMath::SmoothStep(0.,1.,double(ShootWeight)));
                 // A trial's collar comes forward while the elbow still bends.
                 const double Full=((Pose[Mid].GetLocation()-Pose[Top].GetLocation()).Size()+(Pose[End].GetLocation()-Pose[Mid].GetLocation()).Size())*(bTrial ? .97 : 1.)-.4;
                 const FVector Along=Weapon.TransformVectorNoScale(FVector::ForwardVector), Root=Pose[Collar].GetLocation();
@@ -4377,9 +4377,11 @@ void UPryorsBodyMesh::FinalizeBoneTransform()
         LetGo=FMath::FInterpConstantTo(LetGo,bLowers ? 1.f : 0.f,PoseDelta,bLowers ? 10.f : 7.f);
         if (bArmed || Relief.Share[0]>0. || Relief.Share[1]>0. || Steady.Busy() || Calm.Busy()) Before=Settled;
         // The R-38 is worked crouched with the elbow down: turned up to the ear it was no relief.
+        // Crouched with the R-880, the support elbow also stays under the shoulder-hand line instead of flipping up.
         const double Low=Before.Num() && bArmed && FPryorsCylinder::Loads(int32(Runner->DesignIndex())) ? 12.*FMath::Clamp(double(CrouchUpper),0.,1.) : 0.;
+        const double PumpLow=Before.Num() && bArmed && Runner->DesignIndex()==PryorsPump::Design ? 20.*FMath::Clamp(double(CrouchUpper),0.,1.) : 0.;
         bool bEased=Before.Num() && PryorsReloadClip::Relieve(Relief,Settled,Mesh->GetRefSkeleton(),bRavenHands,bArmed,PoseDelta,
-            MirrorWeight<=.5f ? FVector2D(0.,Low) : FVector2D(Low,0.));
+            MirrorWeight<=.5f ? FVector2D(PumpLow,Low) : FVector2D(Low,PumpLow));
         // The arms still go back to the aim after it, also when the reload was cut short.
         LoadedAgo=Runner->Clock()<Runner->ReloadUntil ? 0.f : LoadedAgo+PoseDelta;
         const bool bLoads=bArmed && LoadedAgo<.9f;
