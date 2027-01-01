@@ -16,6 +16,7 @@
 #include "PryorsConnection.h"
 #include "PryorsRunnerAppearance.h"
 #include "PryorsSettings.h"
+#include "PryorsSettingsPanel.h"
 #include "Animation/AnimSingleNodeInstance.h"
 #include "Animation/AnimationAsset.h"
 #include "Audio.h"
@@ -1904,18 +1905,26 @@ namespace PryorsWalkthrough
                 if (Now-Changed<.4) break;
                 Tap(EKeys::Tab);
                 if (!Controller->ControlsOpen()) return Finish(false);
-                for (int32 I=0;I<int32(EPryorsAction::Shoulder);++I) Tap(EKeys::Down);
-                if (Controller->Keys().Action()!=EPryorsAction::Shoulder) return Finish(false);
+                // The first controls column follows display order, independent of saved action IDs.
+                const auto SelectAction=[&](EPryorsAction Target)
+                {
+                    const auto& Keys=Controller->Keys();
+                    if (!Keys.IsAction()) return false;
+                    const int32 Steps=PryorsSettingsPanel::KeyOrder(Target)-PryorsSettingsPanel::KeyOrder(Keys.Action());
+                    for (int32 I=0;I<FMath::Abs(Steps);++I) Tap(Steps<0 ? EKeys::Up : EKeys::Down);
+                    return Controller->Keys().IsAction() && Controller->Keys().Action()==Target;
+                };
+                if (!SelectAction(EPryorsAction::Shoulder)) return Finish(false);
                 Tap(EKeys::Enter);
                 Tap(EKeys::Gamepad_FaceButton_Bottom);
                 if (!Controller->Keys().bWarning || !Controller->CapturingKey()) return Finish(false);
                 Tap(EKeys::O);
                 if (Controller->CapturingKey() || PryorsKeys::Get(EPryorsAction::Shoulder)!=EKeys::O) return Finish(false);
-                while (Controller->Keys().Row>int32(EPryorsAction::Slow)) Tap(EKeys::Up);
+                if (!SelectAction(EPryorsAction::Slow)) return Finish(false);
                 Tap(EKeys::Enter);
                 Tap(EKeys::ThumbMouseButton2);
                 // A key that used to be fixed takes part in the normal swap.
-                while (Controller->Keys().Row<int32(EPryorsAction::Reload)) Tap(EKeys::Down);
+                if (!SelectAction(EPryorsAction::Reload)) return Finish(false);
                 Tap(EKeys::Enter);
                 Tap(EKeys::M);
                 if (!Controller->Keys().bConfirm || PryorsKeys::Get(EPryorsAction::Map)!=EKeys::M)
