@@ -720,7 +720,12 @@ void APryorsCharacter::TryPickup()
 {
     if (Swimming()) return;
     if (Downed()) return ServerInteract(KnockRevision(DownAt,true),false);
-    if (Ride) return ServerHatch();
+    if (Ride)
+    {
+        auto* PC=Cast<APryorsPlayerController>(Controller);
+        if (!PC || !PC->OpenSeatedTrunk(*this)) ServerHatch();
+        return;
+    }
     if (const auto* GS=GetWorld()->GetGameState<APryorsGameState>())
     {
         const auto* PC=Cast<APryorsPlayerController>(Controller);

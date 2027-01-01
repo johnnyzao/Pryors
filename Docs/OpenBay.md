@@ -101,11 +101,27 @@ Four server-controlled officers walk separate street routes per city. Site alarm
 
 Check dispatch with `Tests/police_dispatch.cpp` (C++20, include `Tests/Journey`). Run `python -B Tools/RunTest.py -n 3 -- Tests/police_custody.py --development` for surrender, rescue and payment and `python -B Tools/RunTest.py -n 3 -- Tests/police_patrol.py --development` for a street encounter. Set `PRYORS_PATROL_CITY=Marina` for the second city. The tests use assisted placement, a listen server and two remote players.
 
-Cargo can travel in the boot. **E** gets in, a tap inside moves the lid and holding it gets out. Use **E** at the back of the car to transfer objects between the backpack and the boot.
+**E** enters the car. Tap it inside to open or close the trunk inventory, or hold it to get out. Drivers and passengers can close it with **Esc**. On foot, use **E** at the trunk.
 
 Sell the loot on foot on the marked strip of the loading wharf. Being outside the strip or inside a vehicle does not count. Leaving the zone before the two seconds are up interrupts the delivery. Ponte LuÃƒÂ­s I carries traffic only. The six outer approaches are designated exits for unsold cargo in the replacement layout.
 
 ## Transferring inventory during the visit
+
+The vehicle opens on Trunk. Cargo has its own tab. Both show occupancy. Take all acts on the current tab. One special cargo item takes one cargo slot and returns to a 3 by 2 footprint in the backpack. Access follows the vehicle lock. Vehicle replacement preserves both compartments in the dropped container. Motorcycles have only underseat storage.
+
+| Trunk cells | Cargo slots | Garage vehicles |
+| ---: | ---: | --- |
+| 6 | 0 | Spark 600, Wind RS |
+| 12 | 1 | Auroch Sturm, Rennard Blitz, Kouki Touge |
+| 18 | 1 | Sopra Kaido |
+| 18 | 2 | Nightline Kaiju, Tartan Mulligan |
+| 24 | 3 | Adler Blitz |
+| 30 | 3 | Stern Kanzler |
+| 30 | 4 | Karsen Scout |
+| 36 | 4 | Stahl Vektor |
+| 36 | 5 | Auroch Koloss |
+| 42 | 6 | Ironhorn Goliath |
+| 48 | 8 | Proxity Hauler |
 
 **B** opens the backpack, the equipment and the Hotbar. Use **Interact** (**E** by default) next to a house, cabinet, crate or cargo dropped by another player to look through the loot. To open the boot, use the same interaction on foot at the back of the stopped vehicle. You can then get in and drive with the panel open. The mouse is free to select and drag, and **Esc** closes the panel. The keys for **Personal inventory** and **Interact** can be changed in **Settings Ã¢â€ â€™ Controls**.
 
@@ -227,7 +243,7 @@ The [initial journey plan](Future/Prompt-Lobby-Shop-BlackMarket.md#regras-decidi
 
 See the [prices and losses per type of exit](Economy.md#fim-da-visita). Every role can leave even without loot. Abandoning the visit or closing the game in the city costs the same as dying. On death you return to the house or, without one, to the lobby.
 
-Cargo can travel in the boot. **E** gets in, a tap inside moves the lid and holding it gets out. Use **E** at the back of the car to transfer objects between the backpack and the boot.
+**E** enters the car. Tap it inside to open or close the trunk inventory, or hold it to get out. Drivers and passengers can close it with **Esc**. On foot, use **E** at the trunk.
 
 Stay on foot for two seconds on the marked strip of the loading wharf or next to the side counter to sell the loot and open the world map. Being outside the strip or inside a vehicle does not count. Leaving the zone before the two seconds are up interrupts the delivery. Ponte LuÃƒÂ­s I carries traffic only. The six outer approaches are designated exits for unsold cargo in the replacement layout.
 

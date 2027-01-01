@@ -53,6 +53,7 @@ void APryorsPlayerController::GetLifetimeReplicatedProps(TArray<FLifetimePropert
     DOREPLIFETIME(APryorsPlayerController,FieldTitle);
     DOREPLIFETIME(APryorsPlayerController,FieldSubtitle);
     DOREPLIFETIME(APryorsPlayerController,FieldContainerCells);
+    DOREPLIFETIME(APryorsPlayerController,FieldCargoSlots);
     DOREPLIFETIME(APryorsPlayerController,FieldOwnerTag);
     DOREPLIFETIME(APryorsPlayerController,FieldOwner);
 }

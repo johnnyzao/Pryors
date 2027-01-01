@@ -200,6 +200,7 @@ public:
     void SelectFieldItem(int32 Id);
     bool FieldInput(const FInputKeyEventArgs& Args,APryorsCharacter& Runner);
     static class APryorsCar* FieldNearbyBoot(APryorsCharacter& Runner);
+    bool OpenSeatedTrunk(APryorsCharacter& Runner);
     PryorsFieldInventoryUI::FView FieldView() const;
     void FieldTick(APryorsCharacter& Runner);
     void ResetTestZoneInventory(APryorsCharacter& Runner);
@@ -402,6 +403,7 @@ private:
     friend struct FPryorsAlphaNet;
     friend struct FPryorsDamageTest;
     friend struct FPryorsFieldProbeAccess;
+    friend struct FPryorsCargoTest;
     friend struct FPryorsLootTest;
     friend struct FPryorsHomeKitProbe;
     friend struct FPryorsLobbySafeProbe;
@@ -454,6 +456,9 @@ private:
     FString FieldSubtitle;
     UPROPERTY(Replicated)
     uint8 FieldContainerCells=30;
+    UPROPERTY(Replicated)
+    uint8 FieldCargoSlots=0;
+    bool bFieldCargoTab=false;
     // Who owns the open container (a garage car): guild tag and player name. Empty for an unowned source.
     UPROPERTY(Replicated)
     FString FieldOwnerTag;

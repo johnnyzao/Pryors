@@ -54,6 +54,7 @@ public:
     FString Title;
     // Server only. All viewers receive the same capacity, even after partial looting.
     uint8 BagCells=PryorsFieldGrid::Capacity;
+    uint8 VehicleSlots=0;
     static constexpr float BagLifetime=300.f;
     UPROPERTY(Replicated)
     double BagExpiresAt=0;

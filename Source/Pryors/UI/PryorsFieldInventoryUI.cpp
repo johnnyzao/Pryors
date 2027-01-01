@@ -255,15 +255,16 @@ namespace
             if (!Personal)
             {
                 External={Selling ? X : Pack.X+(GridW+Space)*S,Y,GridW*S,H};
-                Compartment(External,Tabs,ExternalGrid,false);
+                Compartment(External,Tabs,ExternalGrid,V.CargoSlots>0);
                 if (Selling) ExternalGrid=PackArea(External);
-                else if (V.ExternalCells>PryorsFieldGrid::Capacity)
+                else if (V.CargoSlots || V.ExternalCells>PryorsFieldGrid::Capacity)
                 {
                     // Same fit as a tall offer, with the whole panel above the footer available.
-                    const int32 Tall=V.ExternalCells/Columns;
-                    const float Step=FMath::Min(Cell+CellGap,(PanelH-Head-Foot+CellGap)/Tall);
+                    const int32 Tall=V.OutsideRows();
+                    const float Offset=Head+(V.CargoSlots ? TabH+TabGap : 0.f);
+                    const float Step=FMath::Min(Cell+CellGap,(PanelH-Offset-Foot+CellGap)/Tall);
                     const float Side=Columns*Step-CellGap;
-                    ExternalGrid={External.X+(Pad+(GridSide-Side)*.5f)*S,Y+Head*S,Side*S,(Tall*Step-CellGap)*S};
+                    ExternalGrid={External.X+(Pad+(GridSide-Side)*.5f)*S,Y+Offset*S,Side*S,(Tall*Step-CellGap)*S};
                 }
             }
             Actions[1]={Equipment.X+Pad*S,FootY,(26+9)*S+CaptionWidth(TEXT("Close"),S),Foot*S};
@@ -317,6 +318,7 @@ namespace
                 if (ExternalGrid.Contains(Point)) return {EZone::External,0,0};
             }
             // The tabs of the storage follow the two buttons.
+            if (V.CargoSlots && Tabs.Contains(Point)) return {EZone::Action,Point.X<Tabs.CX() ? 5 : 6,0};
             for (int32 I=0;I<FView::StoreTabs;++I)
                 if (StoreTabs[I].Contains(Point)) return {EZone::Action,2+I,0};
             if (StoreGrid.Contains(Point))
@@ -1084,7 +1086,7 @@ namespace
     }
 
     // The compartment tab above a multi-compartment grid: white while open, with the number of objects inside.
-    void DrawTab(const FHUDText& B,const FLayout& L,const FArea& A,const FString& Name,int32 Count,bool bOpen=true)
+    void DrawTab(const FHUDText& B,const FLayout& L,const FArea& A,const FString& Name,int32 Count,bool bOpen=true,int32 Limit=0)
     {
         const float S=L.S;
         const float Cut=9*S;
@@ -1092,7 +1094,8 @@ namespace
         const auto Ink=bOpen ? Night : Pale;
         Polygon(B,Corners,bOpen ? Gold : Paint(0xffffff,.08f));
         B.DrawLabel(Name,A.X+18*S,A.CY(),22*S,Ink,A.W*.7f,0,EFace::Name,0);
-        B.DrawLabel(FString::FromInt(Count),A.X+A.W-16*S,A.CY(),22*S,Ink,0,2,EFace::Label,0);
+        B.DrawLabel(Limit ? FString::Printf(TEXT("%d/%d"),Count,Limit) : FString::FromInt(Count),
+            A.X+A.W-16*S,A.CY(),Limit ? 18*S : 22*S,Ink,0,2,EFace::Label,0);
     }
 
     void DrawArenaSafe(const FHUDText& B,const FView& V,const FLayout& L,const FHit& Over)
@@ -1185,7 +1188,14 @@ namespace
             B.Line(A.CX()+Arm,A.CY()-Arm,A.CX()-Arm,A.CY()+Arm,Cross,1.4f*S);
         };
 
-        const int32 VisibleRows=!Personal && V.Mode==EMode::Vehicle && V.SourceName==TEXT("Underseat storage") ? 1 : bAsPack ? PackRows(V) : Stored ? Rows : V.ExternalCells/Columns;
+        const int32 VisibleRows=!Personal && V.Mode==EMode::Vehicle && V.SourceName==TEXT("Underseat storage") ? 1 : bAsPack ? PackRows(V) : Stored ? Rows : V.OutsideRows();
+        const bool HasCargo=Zone==EZone::External && V.CargoSlots>0;
+        if (HasCargo)
+        {
+            const float Half=(L.Tabs.W-L.G)*.5f;
+            DrawTab(B,L,{L.Tabs.X,L.Tabs.Y,Half,L.Tabs.H},PryorsText::Show(TEXT("Trunk")),V.TrunkUsed,!V.bCargoTab,V.TrunkLimit);
+            DrawTab(B,L,{L.Tabs.X+Half+L.G,L.Tabs.Y,Half,L.Tabs.H},PryorsText::Show(TEXT("Cargo")),V.CargoUsed,V.bCargoTab,V.CargoSlots);
+        }
         for (int32 N=0;N<Columns*VisibleRows;++N)
         {
             const auto* I=AtCell(Items,N);
@@ -1216,7 +1226,7 @@ namespace
         }
 
         // The fence uses this space for the receipt and item details.
-        if (V.Mode!=EMode::Fence)
+        if (!HasCargo && V.Mode!=EMode::Fence && V.Mode!=EMode::Vehicle)
         {
             const float Pitch=(Study::Cell+Study::CellGap)*S, Side=Study::Cell*S;
             for (float Y=Grid.Y+Pitch*VisibleRows;Y+Side<=L.FootY-4*S;Y+=Pitch)
@@ -1709,7 +1719,7 @@ namespace
         };
         const int32 Tall=PackRows(V);
         for (int32 N=0;N<Columns*Tall;++N) if (V.PackDrop & (uint64(1)<<N)) Open(CellArea(L.PackGrid,N,L.G));
-        const int32 OutsideRows=V.Mode==EMode::Fence ? Tall : V.ExternalCells/Columns;
+        const int32 OutsideRows=V.Mode==EMode::Fence ? Tall : V.OutsideRows();
         for (int32 N=0;N<Columns*OutsideRows;++N)
             if (V.BagDrop.IsValidIndex(N) ? bool(V.BagDrop[N]) : N<64 && (V.ExternalDrop & (uint64(1)<<N)))
                 Open(CellArea(L.ExternalGrid,N,L.G));
@@ -1727,6 +1737,8 @@ namespace
         else if (Over.Zone==EZone::Hotbar) Highlight(B,L,L.Keys[Over.Cell],V.bCanDrop);
         else if (Over.Zone==EZone::Equipment) Highlight(B,L,L.Slot(Over.Cell),V.bCanDrop);
         else if (Over.Zone==EZone::Pouch) Highlight(B,L,L.PouchArea(Over.Cell,*I),V.bCanDrop);
+        else if (V.bCargoTab && Over.Zone==EZone::External)
+            Highlight(B,L,CellArea(L.ExternalGrid,Over.Cell,L.G),V.bCanDrop);
         else if (Over.Zone==EZone::Pack || Over.Zone==EZone::External || Over.Zone==EZone::Store)
         {
             const auto& Grid=Over.Zone==EZone::Pack ? L.PackGrid : Over.Zone==EZone::Store ? L.StoreGrid : L.ExternalGrid;

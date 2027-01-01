@@ -5,6 +5,7 @@
 #include "PryorsCar.h"
 #include "PryorsCharacter.h"
 #include "PryorsConnection.h"
+#include "PryorsFieldInventoryUI.h"
 #include "PryorsKeys.h"
 #include "Containers/Ticker.h"
 #include "Engine/GameViewportClient.h"
@@ -14,6 +15,63 @@
 #include "Misc/CommandLine.h"
 #include "Misc/ConfigCacheIni.h"
 #include "Misc/Parse.h"
+
+struct FPryorsCargoTest
+{
+    static bool Run(APryorsPlayerController& PC,APryorsCar& Car)
+    {
+        using namespace PryorsFieldGrid;
+        using PryorsInventory::EZone;
+        constexpr int32 Expected[]={1,0,0,5,2,3,2,1,1,1,8,6,4,3,4};
+        constexpr int32 Trunks[]={12,6,6,30,18,30,18,12,18,12,48,42,30,24,36};
+        for (int32 Variant:APryorsCar::GarageCars)
+        {
+            if (Variant<7 || Variant>21) return false;
+            const int32 Cells=Trunks[Variant-7],Slots=Expected[Variant-7];
+            if (CargoSlots(Variant)!=Slots || TrunkCells(Variant)!=Cells ||
+                TrunkCells(Variant,{1,0})!=Cells+(Slots ? 6 : 0) || CargoSlots(Variant,{1,0})!=Slots ||
+                CargoSlots(Variant,{0,1})!=Slots+(Slots ? 1 : 0) || TrunkCells(Variant,{0,1})!=Cells) return false;
+            TArray<FPryorsFieldItem> Stock;
+            for (int32 N=0;N<Slots;++N) Stock.Add(FPryorsFieldItem{100+N,SpecialCargo,uint8(CargoStart+N),false});
+            const FPryorsFieldItem Small{200,UtilityBase,0,false};
+            if (!CanPlace(Stock,Small,Cells-1,0,Cells) || CanPlace(Stock,Small,Cells,0,Cells) ||
+                CargoPosition(Stock,Slots,INDEX_NONE,0)!=INDEX_NONE) return false;
+        }
+        const auto SavedPack=PC.FieldPack;
+        const auto SavedStock=Car.FieldStock;
+        const auto Move=[&](int32 Id,int32 Cell,EZone Zone=EZone::External)
+        {
+            return PC.MoveFieldItem(PC.FieldAuthorityRequest,Id,uint8(Zone),Cell)!=0;
+        };
+        PC.FieldPack.Add(FPryorsFieldItem{940001,SpecialCargo,0,false});
+        bool Ok=PC.FieldView().CargoSlots==2 && !Move(940001,0) && Move(940001,INDEX_NONE);
+        PC.FieldPack.Add(FPryorsFieldItem{940002,SpecialCargo,0,false});
+        Ok=Ok && !Move(940002,CargoStart) && Move(940002,CargoStart+1);
+        PC.FieldPack.Add(FPryorsFieldItem{940003,SpecialCargo,0,false});
+        Ok=Ok && !Move(940003,INDEX_NONE) && !Move(940003,CargoStart+2);
+        PC.FieldPack.Add(FPryorsFieldItem{940004,UtilityBase,0,false});
+        Ok=Ok && !Move(940004,CargoStart) && !Move(940004,18) && Move(940004,17) && Car.FieldStock.Num()==3;
+        const auto Trunk=PC.FieldView();
+        Ok=Ok && !Trunk.bCargoTab && Trunk.TrunkLimit==18 && Trunk.TrunkUsed==1 && Trunk.CargoUsed==2 &&
+            Trunk.External.Num()==1 && Trunk.ExternalOpen(17) && !Trunk.ExternalOpen(18);
+        PC.bFieldCargoTab=true;
+        const auto CargoView=PC.FieldView();
+        Ok=Ok && CargoView.External.Num()==2 && CargoView.StorageCell(1)==CargoStart+1 &&
+            CargoView.ExternalOpen(1) && !CargoView.ExternalOpen(2) && CargoView.External[0].Width==1;
+        PC.bFieldCargoTab=false;
+        Car.StorageUpgrades={1,0};
+        Ok=Ok && Move(940004,23) && PC.FieldView().TrunkLimit==24 && PC.FieldView().CargoSlots==2;
+        Car.StorageUpgrades={1,1};
+        Ok=Ok && Move(940003,INDEX_NONE) && PC.FieldView().CargoUsed==3 && Move(940003,INDEX_NONE,EZone::Pack);
+        Ok=Ok && Move(940004,0);
+        Car.StorageUpgrades={};
+        PC.FieldPack.RemoveAll([](const FPryorsFieldItem& P){return P.Id==940003;});
+        Ok=Ok && Move(940001,INDEX_NONE,EZone::Pack) && Car.FieldStock.Num()==2;
+        PC.FieldPack=SavedPack;
+        Car.FieldStock=SavedStock;
+        return Ok;
+    }
+};
 
 // Pryors.TestCarKey in the TestZone, with -PryorsKeys and a private -UserDir.
 // One key interacts and enters the car. Real key presses, one step at a time.
@@ -107,13 +165,15 @@ namespace
                 break;
             case 3:
                 if (Age<.5) break;
-                Check(bIn && Car->bOpen,TEXT("tap_opens_trunk"));
+                Check(bIn && Car->bOpen && PC->bShowMouseCursor &&
+                    PC->FieldView().Mode==PryorsInventory::EMode::Vehicle,TEXT("tap_opens_trunk"));
+                Check(FPryorsCargoTest::Run(*PC,*Car),TEXT("cargo_separate_and_fleet_limits"));
                 Tap(EKeys::E);
                 Next();
                 break;
             case 4:
                 if (Age<.5) break;
-                Check(bIn && !Car->bOpen,TEXT("tap_closes_trunk"));
+                Check(bIn && !Car->bOpen && !PC->FieldOpen() && !PC->bShowMouseCursor,TEXT("tap_closes_trunk"));
                 Key(EKeys::E,true);
                 Next();
                 break;

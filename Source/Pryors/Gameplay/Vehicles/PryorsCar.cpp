@@ -288,6 +288,8 @@ bool APryorsCar::RetireDelivery(APryorsCar* Replacement)
         Drop=APryorsFieldCache::Create(*World,APryorsFieldCache::VehicleCargo,Floor.ImpactPoint,
             FleetName(),MoveTemp(Items),FRotationMatrix::MakeFromZX(Floor.ImpactNormal,GetActorForwardVector()).Rotator());
         if (!Drop) return false;
+        Drop->VehicleSlots=CargoSpaces();
+        Drop->BagCells=TrunkCells();
     }
     Mode->ReleaseCargo(this);
     if (!Destroy())
@@ -2055,7 +2057,7 @@ void APryorsCharacter::ReleaseUseKey()
 {
     const bool bTap=GUseTap.Who==this && Ride && !Out() && !bKnocked;
     CancelUseTap();
-    if (bTap) ServerHatch();
+    if (bTap) TryPickup();
     else if (PryorsKeys::CarSharesUse()) ReleaseCar();
     ReleaseUse();
 }

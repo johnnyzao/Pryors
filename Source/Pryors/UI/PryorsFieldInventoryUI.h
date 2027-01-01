@@ -134,9 +134,15 @@ namespace PryorsFieldInventoryUI
         // Signed remaining strength: positive for arrivals, negative for refusals.
         TMap<int32,float> Pulses;
         int32 ExternalCells=PryorsFieldGrid::Capacity;
+        int32 CargoSlots=0;
+        bool bCargoTab=false;
+        int32 TrunkUsed=0,TrunkLimit=0,CargoUsed=0;
+        int32 OutsideRows() const { return (ExternalCells+PryorsFieldGrid::Columns-1)/PryorsFieldGrid::Columns; }
+        int32 StorageCell(int32 Cell) const { return bCargoTab && Cell>=0 ? PryorsFieldGrid::CargoStart+Cell : Cell; }
         TBitArray<> BagDrop;
         bool ExternalOpen(int32 Index) const
         {
+            if (CargoSlots) return Index>=0 && Index<ExternalCells;
             return Index>=0 && Index<ExternalCells &&
                 (ExternalCells>PryorsFieldGrid::Capacity || (ExternalMask & (1u<<Index)));
         }

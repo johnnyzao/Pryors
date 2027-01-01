@@ -54,7 +54,7 @@ void APryorsGameMode::Store(APryorsCar* Car)
     auto* GS=GetGameState<APryorsGameState>();
     if (!Car || Car->IsMotorcycle() || !Car->Running() || GS->Cargo || GS->bLocked) return;
     if (GS->bCity && !GS->Block &&
-        PryorsFieldGrid::FirstFit(Car->FieldStock,{MAX_int32,PryorsFieldGrid::Case,0,false})==INDEX_NONE)
+        PryorsFieldGrid::FirstFit(Car->FieldStock,{MAX_int32,PryorsFieldGrid::Case,0,false},0,Car->TrunkCells())==INDEX_NONE)
     {
         if (Holder.IsValid())
             if (auto* PC=Cast<APryorsPlayerController>(Holder->GetController()))

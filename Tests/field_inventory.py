@@ -243,9 +243,11 @@ def exercise(probe, capture):
     assert state["view"] == 0 and state["w"] and state["car_speed"] > 100, state
     probe.key("W", False)
     state = probe.tap("E")
-    assert state["view"] == 0 and state["ride"], state
+    assert state["view"] == 3 and state["ride"] and state["cursor"], state
+    state = probe.tap("E")
+    assert state["view"] == 0 and state["ride"] and not state["cursor"], state
     probe.run("carkey E")
-    print("PASS / E only opens at the rear, loading and unloading with the car moving", flush=True)
+    print("PASS / rear and seated trunk access, loading and unloading while moving", flush=True)
 
 
 def exercise_consumables(probe, capture):

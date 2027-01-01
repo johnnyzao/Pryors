@@ -104,6 +104,7 @@ Never set small text or numbers in Grenze Gotisch, and never a whole word of it 
 - One real place, one strong image and very little interface. Panels over a photograph were refused as cheap.
 - **PLAY** enters the basement. Wardrobe, Season Pass and Collection are three photographs on the workbench. Settings and Quit stay apart.
 - Settings is the electrical panel, the guild is the key cabinet and the store is the hard case. Keep the objects.
+- **Vehicle cargo, approved 31 December 2026.** Use Trunk and Cargo tabs with separate used and available counts in the existing inventory panel. Open Trunk first. Keep six columns and vary trunk rows by model. One special cargo item uses one independent space. Motorcycles have only the six underseat cells.
 - The inventory and the city shops keep their layout and colours. Only the letters changed. Three ink redesigns were refused.
 - Home storage, the gate box and similar pages look like the game inventory, not like a big menu page.
 - The inventory gestures are the same in every place with the item grid, the seller and the home storage included: the right button opens the card, with Split inside, and Ctrl transfers only with the click held.

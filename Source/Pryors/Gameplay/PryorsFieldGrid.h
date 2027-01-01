@@ -87,6 +87,48 @@ namespace PryorsFieldGrid
     inline constexpr uint8 HotbarCell=255;
     // A container. The backpack has the rows of its level: PackCells in PryorsTradeRules.h.
     inline constexpr int32 Columns=6, Rows=5, Capacity=Columns*Rows;
+    // Independent address range for vehicle cargo. Backpack and trunk cells start at zero.
+    inline constexpr int32 CargoStart=192;
+    struct FStorageUpgrades
+    {
+        int32 ExtraRows=0;
+        int32 ExtraCargo=0;
+    };
+    inline constexpr int32 TrunkCells(int32 Variant,FStorageUpgrades Mods={})
+    {
+        // Indexed by fleet variant from Sturm through Vektor. Bikes have fixed underseat storage.
+        constexpr int32 RowsByModel[]={2,1,1,5,3,5,3,2,3,2,8,7,5,4,6};
+        if (Variant<7 || Variant>21) return Capacity;
+        if (Variant==8 || Variant==9) return Columns;
+        return Columns*(RowsByModel[Variant-7]+FMath::Clamp(Mods.ExtraRows,0,9-RowsByModel[Variant-7]));
+    }
+    inline constexpr uint8 SpecialCargo=134;
+    inline constexpr int32 BaseCargoSlots(int32 Variant)
+    {
+        switch (Variant)
+        {
+        case 7: case 14: case 15: case 16: return 1;
+        case 11: case 13: return 2;
+        case 12: case 20: return 3;
+        case 19: case 21: return 4;
+        case 10: return 5;
+        case 18: return 6;
+        case 17: return 8;
+        default: return 0;
+        }
+    }
+    inline constexpr int32 CargoSlots(int32 Variant,FStorageUpgrades Mods={})
+    {
+        const int32 Base=BaseCargoSlots(Variant);
+        return Base ? Base+FMath::Clamp(Mods.ExtraCargo,0,54-Base) : 0;
+    }
+    inline int32 CargoPosition(const TArray<FPryorsFieldItem>& Stock,int32 Slots,int32 Requested,int32 Ignore)
+    {
+        for (int32 N=CargoStart;N<CargoStart+Slots;++N)
+            if ((Requested==INDEX_NONE || Requested==N) && !Stock.ContainsByPredicate([=](const FPryorsFieldItem& P)
+                { return P.Id!=Ignore && P.Cell==N; })) return N;
+        return INDEX_NONE;
+    }
     inline constexpr int32 PackRows=9, PackLimit=Columns*PackRows;
 
     inline constexpr uint8 UtilityBase=70;

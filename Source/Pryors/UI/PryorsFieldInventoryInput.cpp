@@ -457,9 +457,15 @@ PryorsFieldInventoryUI::FView APryorsPlayerController::FieldView() const
     }
     V.SourceName=FieldTitle;
     V.SourceDetail=FieldSubtitle;
-    if (V.Mode==EMode::Loot && FieldContainerCells>Capacity) V.ExternalCells=FieldContainerCells;
+    if (V.Mode==EMode::Vehicle || V.Mode==EMode::Loot)
+    {
+        V.CargoSlots=FieldCargoSlots;
+        V.bCargoTab=V.CargoSlots && bFieldCargoTab;
+        if (V.Mode==EMode::Vehicle || V.CargoSlots || FieldContainerCells>Capacity)
+            V.ExternalCells=V.bCargoTab ? V.CargoSlots : FieldContainerCells;
+    }
     BayHeists::StockGrid ContainerGrid{FieldContainerCells};
-    if (V.Mode==EMode::Loot && FieldContainerCells<Columns*Rows)
+    if (!V.CargoSlots && V.Mode==EMode::Loot && FieldContainerCells<Columns*Rows)
     {
         for (const auto& Entry:V.External)
             ContainerGrid.Occupied|=ContainerGrid.Mask(Entry.Cell,Entry.Width,Entry.Height);
@@ -488,6 +494,16 @@ PryorsFieldInventoryUI::FView APryorsPlayerController::FieldView() const
     Detail(V.Pack,FieldPack,false);
     Detail(V.Equipment,FieldEquipment,true);
     Detail(V.External,FieldExternal,false);
+    if (V.CargoSlots)
+    {
+        V.TrunkLimit=FieldContainerCells;
+        for (const auto& Entry:V.External)
+            if (Entry.Cell>=CargoStart) ++V.CargoUsed;
+            else V.TrunkUsed+=Entry.Width*Entry.Height;
+        V.External.RemoveAll([&](const FItem& Entry){return (Entry.Cell>=CargoStart)!=V.bCargoTab;});
+        if (V.bCargoTab)
+            for (auto& Entry:V.External) { Entry.Cell-=CargoStart; Entry.Width=Entry.Height=1; }
+    }
     V.Pack.RemoveAll([](const FItem& Entry){return Entry.Cell==HotbarCell;});
     V.UsedCells=Used(FieldPack);
     V.PackCells=FieldPackCells();
@@ -675,7 +691,7 @@ PryorsFieldInventoryUI::FView APryorsPlayerController::FieldView() const
             const bool bSeat=V.Mode==EMode::Vehicle && FieldTitle==TEXT("Underseat storage");
             const bool bSource=V.Mode==EMode::Loot || V.Mode==EMode::Vehicle;
             const bool bOwn=V.Mode==EMode::Player || V.Mode==EMode::Fence;
-            const bool bSmall=V.Mode==EMode::Loot && FieldContainerCells<Columns*Rows;
+            const bool bSmall=!V.CargoSlots && V.Mode==EMode::Loot && FieldContainerCells<Columns*Rows;
             const int32 Ignored=Item->Id;
             // Whatever goes into a container stops being personal, so it joins the stacks there.
             FPryorsFieldItem Outgoing=*Item;
@@ -694,6 +710,9 @@ PryorsFieldInventoryUI::FView APryorsPlayerController::FieldView() const
             {
                 if (Cell<0) return false;
                 if (To==EZone::Pack) return CanPlace(FieldPack,*Item,Cell,Ignored,V.PackCells) || FindStack(FieldPack,*Item,Cell)!=INDEX_NONE;
+                if (V.bCargoTab)
+                    return Item->Kind==SpecialCargo && CargoPosition(FieldExternal,V.CargoSlots,V.StorageCell(Cell),Ignored)!=INDEX_NONE;
+                if ((V.CargoSlots || bSeat) && Item->Kind==SpecialCargo) return false;
                 if (bSeat && !FitsUnderSeat(Item->Kind,Cell)) return false;
                 if (bSmall ? !BayHeists::PlanDeposit(FieldContainerCells,FieldExternal,*Item,Cell,
                         From==&FieldExternal,Describe,StackLimit,FindStack).Allowed :
@@ -719,6 +738,8 @@ PryorsFieldInventoryUI::FView APryorsPlayerController::FieldView() const
                 const auto* To=Target.Zone==EZone::Pack ? &FieldPack : Target.Zone==EZone::Pouch ? &FieldPouch :
                     Target.Zone==EZone::External && bSource ? &FieldExternal : nullptr;
                 if (!To || Cell<0) return false;
+                if ((V.CargoSlots || bSeat) && (From==&FieldExternal || To==&FieldExternal) &&
+                    (Item->Kind==SpecialCargo || (To==&FieldExternal && (V.bCargoTab || Cell>=V.ExternalCells)))) return false;
                 const auto* Other=Find(*To,To==&FieldPouch ? PouchOccupant(FieldPouch,*Item,Cell) : Occupant(*To,*Item,Cell));
                 // What is already on offer keeps its place.
                 if (!Other || FenceSelection.Contains(Other->Id)) return false;
@@ -734,7 +755,7 @@ PryorsFieldInventoryUI::FView APryorsPlayerController::FieldView() const
                 return CanSwap(*From,CellsOf(From),*To,CellsOf(To),*Item,Cell);
             };
 
-            const int32 Cell=TargetCell(Target,FieldGrabOffset);
+            const int32 Cell=V.bCargoTab && Target.Zone==EZone::External ? Target.Cell : TargetCell(Target,FieldGrabOffset);
             if (Target.Zone==EZone::Pack || (Target.Zone==EZone::External && !bFenceOpen)) V.bCanDrop=Fits(Target.Zone,Cell);
             else if (Target.Zone==EZone::Equipment) V.bCanDrop=Mounts(Target.Cell);
             else if (Target.Zone==EZone::Pouch) V.bCanDrop=Pouches(Target.Cell);
@@ -761,7 +782,12 @@ PryorsFieldInventoryUI::FView APryorsPlayerController::FieldView() const
                 if (Target.Zone==EZone::External) V.bCanDrop=From==&FieldPack && Item->Kind==Cash && !Item->bPersonal;
                 return V;
             }
-            if (bSource && V.ExternalCells>Capacity)
+            if (V.bCargoTab)
+            {
+                for (int32 At=0;At<V.CargoSlots;++At)
+                    if (Fits(EZone::External,At)) V.ExternalDrop|=uint64(1)<<At;
+            }
+            else if (bSource && V.ExternalCells>Capacity)
             {
                 V.BagDrop.Init(false,V.ExternalCells);
                 for (int32 At=0;At<V.ExternalCells;++At)
@@ -774,7 +800,7 @@ PryorsFieldInventoryUI::FView APryorsPlayerController::FieldView() const
                         for (int32 X=0;X<Def.Width;++X) V.BagDrop[At+Y*Columns+X]=true;
                 }
             }
-            else if (bSource) V.ExternalDrop=Places(EZone::External,FieldExternal,V.ExternalMask,Capacity);
+            else if (bSource) V.ExternalDrop=Places(EZone::External,FieldExternal,V.ExternalMask,V.ExternalCells);
             for (int32 At=0;At<=PouchMount;++At) if (Mounts(At)) V.MountDrop|=1u<<At;
             for (int32 At=0;At<V.PouchSpaces;++At) if (Pouches(At)) V.PouchDrop|=1u<<At;
             for (int32 At=0;At<V.SlotCount;++At) if (Binds(At)) V.KeyDrop|=1u<<At;
@@ -801,6 +827,7 @@ void APryorsPlayerController::SetFieldMode(uint8 ModeValue)
     FenceSelection.Reset();
     FenceCounts.Reset();
     FieldLocalMode=ModeValue;
+    bFieldCargoTab=false;
     FieldPendingDelete=FieldPressed=FieldSelected=FieldCard=0;
     FieldSplit={};
     FieldPlaced={};
@@ -2007,7 +2034,7 @@ bool APryorsPlayerController::FieldInput(const FInputKeyEventArgs& Args,APryorsC
         if (Target.Zone==EZone::Pack || Target.Zone==EZone::External)
         {
             const auto* Item=Find(Target.Zone==EZone::Pack ? FieldPack : FieldExternal,FieldPressed);
-            if (Item) FieldGrabOffset={Target.Cell%Columns-Item->Cell%Columns,Target.Cell/Columns-Item->Cell/Columns};
+            if (Item && !(V.bCargoTab && Target.Zone==EZone::External)) FieldGrabOffset={Target.Cell%Columns-Item->Cell%Columns,Target.Cell/Columns-Item->Cell/Columns};
         }
         return true;
     }
@@ -2024,7 +2051,8 @@ bool APryorsPlayerController::FieldInput(const FInputKeyEventArgs& Args,APryorsC
             DiscardFieldItem(Pressed);
             return true;
         }
-        const int32 Cell=V.Mode==EMode::ArenaSafe && Target.Zone==EZone::External ? 0 : TargetCell(Target,FieldGrabOffset);
+        const int32 Cell=V.Mode==EMode::ArenaSafe && Target.Zone==EZone::External ? 0 :
+            V.bCargoTab && Target.Zone==EZone::External ? V.StorageCell(Target.Cell) : TargetCell(Target,FieldGrabOffset);
         if (Cell>=0)
         {
             // What does not fit waits for the refusal of the server.
@@ -2060,6 +2088,15 @@ bool APryorsPlayerController::FieldInput(const FInputKeyEventArgs& Args,APryorsC
             }
             return true;
         }
+        if (V.CargoSlots && (Target.Cell==5 || Target.Cell==6))
+        {
+            bFieldCargoTab=Target.Cell==6;
+            FieldSelected=0;
+            EndFieldSweep();
+            FieldQueue.Reset();
+            bFieldTakeAll=false;
+            return true;
+        }
         // Footer buttons of inventory study 01: Take all (container footer) and Close (equipment footer).
         const auto* Box=Cast<APryorsFieldCache>(FieldSource.Get());
         if (Target.Cell==0 && (bFieldTakeAll || FieldQueue.Num()))
@@ -2072,10 +2109,11 @@ bool APryorsPlayerController::FieldInput(const FInputKeyEventArgs& Args,APryorsC
             FieldSweepFrom=Zone(EZone::External);
             FieldSweepTo=Zone(EZone::Pack);
             FieldSwept.Reset();
-            bFieldTakeAll=Box!=nullptr;
+            bFieldTakeAll=Box!=nullptr && !V.CargoSlots;
             const double Now=FieldTakeAt=GetWorld()->GetRealTimeSeconds();
             for (const auto& Item : FieldExternal)
             {
+                if (V.CargoSlots && (Item.Cell>=CargoStart)!=V.bCargoTab) continue;
                 const double* At=FieldArrivals.Find(Item.Id);
                 if (!Item.Id || (At && Now-*At<PryorsLootReveal::Lock)) continue;
                 FieldQueue.Add(Item.Id);
@@ -2086,7 +2124,7 @@ bool APryorsPlayerController::FieldInput(const FInputKeyEventArgs& Args,APryorsC
     }
     else if (Target.Zone==EZone::Hotbar && FieldSelected)
         ServerFieldMove(FieldRequest,FieldSelected,Zone(EZone::Hotbar),Target.Cell);
-    else if (FieldSelected && Target.Cell>=0) ServerFieldMove(FieldRequest,FieldSelected,Zone(Target.Zone),Target.Cell);
+    else if (FieldSelected && Target.Cell>=0) ServerFieldMove(FieldRequest,FieldSelected,Zone(Target.Zone),Target.Zone==EZone::External ? V.StorageCell(Target.Cell) : Target.Cell);
     return true;
 }
 

@@ -1,5 +1,11 @@
 # Vehicle workshop
 
+## Storage module support
+
+The [fleet table](OpenBay.md#transferring-inventory-during-the-visit) defines stock capacity. On the server, APryorsCar::StorageUpgrades accepts independent ExtraRows (six cells each) and ExtraCargo (one space each). Both default to zero. Motorcycles ignore both. The current inventory supports nine rows per tab. This is a technical display bound. No price, progression, installation menu or saved upgrade entitlement has been defined.
+
+When installation is enabled, restore validated modules for the owned vehicle before loading its stock. Reject a reduction if it would hide items. Never grant upgrades from a client-supplied count. Tests/car_key.py checks all stock limits and independent increases in Unreal. Before releasing installation, verify saved ownership after reconnect and the same two counts for a passenger.
+
 The workshop belongs on the player's plot. Paints remain separate from skins. The historical ten-car study is not required by the game.
 
 ## Fleet integration, 31 December 2026

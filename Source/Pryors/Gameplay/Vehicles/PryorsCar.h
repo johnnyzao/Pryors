@@ -91,6 +91,10 @@ public:
     bool Running() const { return Integrity>PryorsDriving::DisabledAt; }
     // Stock stays on the server. An authorized open view receives a private copy.
     TArray<FPryorsFieldItem> FieldStock;
+    // Server-owned, zero until the workshop installs a storage module.
+    PryorsFieldGrid::FStorageUpgrades StorageUpgrades;
+    int32 TrunkCells() const { return PryorsFieldGrid::TrunkCells(FleetIndex(),StorageUpgrades); }
+    int32 CargoSpaces() const { return PryorsFieldGrid::CargoSlots(FleetIndex(),StorageUpgrades); }
     // Replicated surface anchors are independent of structural deformation.
     UPROPERTY(ReplicatedUsing=OnRep_Pits) TArray<uint64> Pits;
     bool PanelContact(const FVector& Start,const FVector& End,FHitResult& Hit,uint64& Anchor,uint8& Kind);

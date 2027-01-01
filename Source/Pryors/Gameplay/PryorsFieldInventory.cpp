@@ -716,6 +716,14 @@ bool APryorsCar::AllowsStorage(const APryorsCharacter& Runner) const
     return Runner.OnFootNow() && PC && PC->FieldCarries(BayHeists::PickKind);
 }
 
+bool APryorsPlayerController::OpenSeatedTrunk(APryorsCharacter& Runner)
+{
+    if (!bFieldReady || !Bay(GetWorld()) || !Runner.Ride) return false;
+    if (!FieldOpen() && !Trading() && !SettingsOpen() && !MapOpen() && Runner.Ride->CanAccessBoot(Runner))
+        RequestField(Mode(EMode::Vehicle),Runner.Ride.Get());
+    return true;
+}
+
 bool APryorsCar::CanAccessBoot(const APryorsCharacter& Runner) const
 {
     return CanUseCar(Runner,*this);
@@ -777,6 +785,8 @@ void APryorsPlayerController::SyncFieldTarget(APryorsCharacter& Runner)
     if (auto* Box=Cast<APryorsFieldCache>(Target))
     {
         FieldSubtitle=Box->Title;
+        FieldCargoSlots=Box->VehicleSlots;
+        if (Box->Kind==APryorsFieldCache::VehicleCargo) FieldContainerCells=Box->BagCells;
         Box->ShowFolder();
         const uint8 Status=Box->Stock.IsEmpty() ? 2 : 1;
         if ((Box->FurnitureIndex!=INDEX_NONE || Box->HeistSite<=-2) && Box->FurnitureState!=Status) Box->SetFurnitureState(Status);
@@ -798,7 +808,9 @@ void APryorsPlayerController::SyncFieldTarget(APryorsCharacter& Runner)
         FieldSubtitle=Car->FleetName();
         FieldCarOwner(*Car);
         const auto* State=GetWorld()->GetGameState<APryorsGameState>();
-        SyncCase(Car->FieldStock,State && State->Cargo==Car);
+        FieldCargoSlots=Car->CargoSpaces();
+        FieldContainerCells=Car->TrunkCells();
+        SyncCase(Car->FieldStock,State && State->Cargo==Car,FieldContainerCells);
     }
     if (const auto* Items=Stock(Target); Items && *Items!=FieldExternal) FieldExternal=*Items;
 }
@@ -1042,6 +1054,7 @@ void APryorsPlayerController::ServerFieldAccess_Implementation(int32 Request,uin
     FieldTitle.Reset();
     FieldSubtitle.Reset();
     FieldContainerCells=Columns*Rows;
+    FieldCargoSlots=0;
     auto* Runner=Cast<APryorsCharacter>(GetPawn());
     if (!Wanted || !Runner || Runner->Out() || Runner->Surrendered() || Runner->InCustody() ||
         bVaultRejected || !bFieldReady || !Bay(GetWorld()))
@@ -1181,7 +1194,7 @@ void APryorsPlayerController::ServerFieldAccess_Implementation(int32 Request,uin
     }
     else if (Wanted==Mode(EMode::Vehicle))
     {
-        if (auto* Car=Cast<APryorsCar>(Target); Car && Runner->OnFootNow() && CanUseCar(*Runner,*Car))
+        if (auto* Car=Cast<APryorsCar>(Target); Car && CanUseCar(*Runner,*Car))
         {
             if (!Car->AllowsStorage(*Runner))
             {
@@ -2269,10 +2282,19 @@ int32 APryorsPlayerController::MoveFieldItem(int32 Request,int32 ItemId,uint8 Ra
         Zone==EZone::External ? External : nullptr;
     const auto RoomOf=[this,External](const TArray<FPryorsFieldItem>* Grid)
     {
+        if (Grid==External && (FieldCargoSlots || FieldAuthorityMode==Mode(EMode::Vehicle))) return int32(FieldContainerCells);
         return Grid==&FieldPack ? FieldPackCells() : Grid==External ? FMath::Max(Capacity,int32(FieldContainerCells)) : Capacity;
     };
     const int32 Cells=RoomOf(Destination);
-    if (!Destination || Cell<INDEX_NONE || Cell>=Cells) return 0;
+    const bool bCargo=Destination && Destination==External && Item.Kind==SpecialCargo &&
+        (FieldAuthorityMode==Mode(EMode::Vehicle) || (Searched && Searched->Kind==APryorsFieldCache::VehicleCargo));
+    if (!Destination || Cell<INDEX_NONE || (!bCargo && Cell>=Cells)) return 0;
+    if (bCargo)
+    {
+        if (Item.Count!=1) return 0;
+        Cell=CargoPosition(*Destination,FieldCargoSlots,Cell,Source==Destination ? ItemId : 0);
+        if (Cell==INDEX_NONE) return 0;
+    }
     // A drop never joins a stack that is still closed.
     if (Destination==External && Searched && Cell!=INDEX_NONE && Searched->HidesCell(Cell)) return 0;
     if (Destination==External && Item.bPersonal && !Supplies(Item.Kind) && Item.Kind!=Silk && Item.Kind!=Watch)
@@ -2449,7 +2471,7 @@ int32 APryorsPlayerController::MoveFieldItem(int32 Request,int32 ItemId,uint8 Ra
     const bool bGivesUp=Destination==External && Item.bPersonal && Supplies(Item.Kind);
     if (bGivesUp && PryorsTrade::Amount(Wallet.Carry,Item.Kind)<Item.Count) return 0;
     const int32 Ignored=Source==Destination ? ItemId : FieldLeaving;
-    if (Cell==INDEX_NONE ? Source!=Destination : !CanPlace(*Destination,Item,Cell,Ignored,Cells))
+    if (!bCargo && (Cell==INDEX_NONE ? Source!=Destination : !CanPlace(*Destination,Item,Cell,Ignored,Cells)))
     {
         FPryorsFieldItem Arriving=Item;
         if (Destination==External) Arriving.bPersonal=false;
@@ -2504,7 +2526,7 @@ int32 APryorsPlayerController::MoveFieldItem(int32 Request,int32 ItemId,uint8 Ra
         }
     }
     if (Cell==INDEX_NONE) Cell=FurnitureCell!=INDEX_NONE ? FurnitureCell : FirstFit(*Destination,Item,Ignored,Cells);
-    if ((bUnderSeat && !FitsUnderSeat(Item.Kind,Cell)) || !CanPlace(*Destination,Item,Cell,Ignored,Cells))
+    if ((bUnderSeat && !FitsUnderSeat(Item.Kind,Cell)) || (!bCargo && !CanPlace(*Destination,Item,Cell,Ignored,Cells)))
         return 0;
     if (Source==Destination)
     {
@@ -2586,6 +2608,7 @@ int32 APryorsPlayerController::SwapFieldItem(int32 Request,int32 ItemId,uint8 Ra
     auto* To=Zone==EZone::Pack ? &FieldPack : Zone==EZone::Pouch ? &FieldPouch : Zone==EZone::External ? External : nullptr;
     auto* From=Find(FieldPack,ItemId) ? &FieldPack : Find(FieldEquipment,ItemId) ? &FieldEquipment :
         Find(FieldPouch,ItemId) ? &FieldPouch : External && Find(*External,ItemId) ? External : nullptr;
+    if (To==External && (FieldCargoSlots || FieldAuthorityMode==Mode(EMode::Vehicle)) && Cell>=FieldContainerCells) return 0;
     if (!To || !From || Cell>=(To==&FieldPack ? FieldPackCells() : To==External ? FMath::Max(Capacity,int32(FieldContainerCells)) : Capacity)) return 0;
     const auto Item=*Find(*From,ItemId);
     const int32 OtherId=To==&FieldPouch ? PouchOccupant(FieldPouch,Item,Cell) : Occupant(*To,Item,Cell);
@@ -2600,6 +2623,8 @@ int32 APryorsPlayerController::SwapFieldItem(int32 Request,int32 ItemId,uint8 Ra
     auto* Box=Cast<APryorsFieldCache>(FieldTarget.Get());
     const auto* Car=Cast<APryorsCar>(FieldTarget.Get());
     const bool bExternal=From==External || To==External;
+    if (bExternal && (Car || (Box && Box->Kind==APryorsFieldCache::VehicleCargo)) &&
+        (Item.Kind==SpecialCargo || Other.Kind==SpecialCargo)) return 0;
     if (bExternal && Box && (Box->IsHidden(ItemId) || Box->IsHidden(OtherId) || (From!=To && Box->HeistSite==37))) return 0;
     const auto CellsOf=[&](const TArray<FPryorsFieldItem>* Grid)
     {

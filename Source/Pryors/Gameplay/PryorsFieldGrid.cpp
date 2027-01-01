@@ -341,6 +341,7 @@ bool PryorsFieldGrid::CanPlace(const TArray<FPryorsFieldItem>& Items,const FPryo
     for (const FPryorsFieldItem& Present : Items)
     {
         if (Present.Cell==HotbarCell || (IgnoreId>0 && Present.Id==IgnoreId)) continue;
+        if (Present.Kind==SpecialCargo && Present.Cell>=CargoStart) continue;
         const FTraits OtherShape=Traits(Present.Kind);
         if (Present.Id<=0 || !Fits(Present.Cell,OtherShape,Cells>PackLimit ? Cells : PackLimit) || Overlaps(Cell,Shape,Present.Cell,OtherShape)) return false;
     }
@@ -375,7 +376,7 @@ namespace
     bool LaidWithin(const TArray<FPryorsFieldItem>& Items,int32 Cells,int32 Moved,int32 Returned=0)
     {
         using namespace PryorsFieldGrid;
-        if (Cells>=3*Columns && Cells%Columns==0)
+        if (Cells>=2*Columns && Cells%Columns==0)
         {
             // A death bag can extend past a 64-bit mask. Check those grids by footprint.
             if (Cells>PackLimit)
@@ -393,7 +394,7 @@ namespace
             uint64 Taken=0;
             for (const auto& Item : Items)
             {
-                if (Item.Cell==HotbarCell) continue;
+                if (Item.Cell==HotbarCell || (Item.Kind==SpecialCargo && Item.Cell>=CargoStart)) continue;
                 const FTraits Shape=Traits(Item.Kind);
                 const uint64 Room=CellBits(Item.Cell,Shape.Width,Shape.Height);
                 if (!Room || (Taken&Room) || ((Item.Id==Moved || Item.Id==Returned) && !Fits(Item.Cell,Shape,Cells))) return false;
