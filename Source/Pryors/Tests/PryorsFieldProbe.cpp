@@ -2703,6 +2703,11 @@ void PryorsFieldProbe::Run(APryorsPlayerController& Controller,const FString& Co
         const FKey Key=KeyByName(Parts[2]);
         bOk=Editor.Capture(Key) && !Editor.bWarning && PryorsKeys::Get(Binding,Editor.bAlt)==Key;
     }
+    else if (Verb==TEXT("ctrlat") && Parts.Num()==4)
+    {
+        bOk=PointAt(Controller,ZoneByName(Parts[2]),FCString::Atoi(*Parts[3]));
+        if (bOk) SendKey(Controller,*Client->Viewport,EKeys::LeftControl,true);
+    }
     else if (Verb==TEXT("point") && Parts.Num()==4)
         bOk=PointAt(Controller,ZoneByName(Parts[2]),FCString::Atoi(*Parts[3]));
     else if (Verb==TEXT("wheel") && Parts.Num()==5)

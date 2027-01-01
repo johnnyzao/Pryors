@@ -1492,8 +1492,33 @@ bool APryorsPlayerController::TryDirectLoot(APryorsCharacter& Runner,int32 Revis
     return false;
 }
 
+bool APryorsPlayerController::FieldBlocksCrouch() const
+{
+    if (FieldOpen() && FieldLocalMode!=Mode(EMode::Loot)) return true;
+    if (!FieldTransferOnlyKey.IsValid() || !IsInputKeyDown(FieldTransferOnlyKey)) return false;
+    for (bool Alt : {false,true})
+    {
+        const FKey Other=PryorsKeys::Get(EPryorsAction::Crouch,Alt);
+        if (Other.IsValid() && Other!=FieldTransferOnlyKey && IsInputKeyDown(Other)) return false;
+    }
+    return true;
+}
+
 bool APryorsPlayerController::FieldInput(const FInputKeyEventArgs& Args,APryorsCharacter& Runner)
 {
+    // Sample once. Moving the pointer or taking the last item must not change stance.
+    if (Args.Event==IE_Released && Args.Key==FieldTransferOnlyKey) FieldTransferOnlyKey=EKeys::Invalid;
+    if (Args.Event==IE_Pressed && PryorsKeys::Is(EPryorsAction::Crouch,Args.Key))
+    {
+        if (Args.Key==FieldTransferOnlyKey) FieldTransferOnlyKey=EKeys::Invalid;
+        if (FieldLocalMode==Mode(EMode::Loot) && PryorsKeys::Is(EPryorsAction::FastMove,Args.Key))
+        {
+            FVector2D Point;
+            float Width=0,Height=0;
+            if (FieldMouse(Point,Width,Height) && Hit(FieldView(),Width,Height,Point).Id)
+                FieldTransferOnlyKey=Args.Key;
+        }
+    }
     if (Args.Event==IE_Released && FieldSweepKey.IsValid() &&
         (Args.Key==EKeys::LeftMouseButton || Args.Key==FieldSweepKey))
     {
@@ -1545,7 +1570,7 @@ bool APryorsPlayerController::FieldInput(const FInputKeyEventArgs& Args,APryorsC
     {
         using A=EPryorsAction;
         // A modifier let go over a dialog must not look held afterwards.
-        if (Args.Event==IE_Released && (Key==EKeys::X || PryorsKeys::Is(A::FastMove,Key))) return false;
+        if (Args.Event==IE_Released && (Key==EKeys::X || PryorsKeys::Is(A::FastMove,Key) || PryorsKeys::Is(A::Crouch,Key))) return false;
         for (A Action : {A::Forward,A::Backward,A::Left,A::Right,A::Run})
             if (PryorsKeys::Is(Action,Key)) return false;
     }

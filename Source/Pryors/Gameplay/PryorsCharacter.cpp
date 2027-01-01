@@ -328,7 +328,7 @@ void APryorsCharacter::Left(){ AddMovementInput(ViewHeading(*this,true),-1); }
 void APryorsCharacter::Rise(){ if (GetCharacterMovement()->IsFlying()) AddMovementInput(FVector::UpVector); }
 void APryorsCharacter::Duck()
 {
-    if (const auto* PC=Cast<APryorsPlayerController>(Controller); PC && PC->FieldOpen()) return;
+    if (const auto* PC=Cast<APryorsPlayerController>(Controller); PC && PC->FieldBlocksCrouch()) return;
     if (!OnFootNow()) return;
     if (GetCharacterMovement()->IsFlying()) { AddMovementInput(FVector::UpVector,-1); return; }
     if (GetCharacterMovement()->IsFalling() || Swimming()) return;

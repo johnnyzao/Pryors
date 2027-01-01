@@ -204,6 +204,7 @@ public:
     bool bShop=false, bBagMenu=false;
     bool Trading() const { return bShop || bBagMenu; }
     bool FieldOpen() const { return FieldLocalMode!=0; }
+    bool FieldBlocksCrouch() const;
     bool CanSelectUtility(uint8 Slot) const;
     void ExpireAdminWeapons(APryorsCharacter& Runner);
     bool FieldReady() const { return bFieldReady; }
@@ -527,6 +528,7 @@ private:
     double FieldAskedAt=0;
     // Quick move held down: the modifier plus the left button passes every object of one grid under the pointer.
     FKey FieldSweepKey;
+    FKey FieldTransferOnlyKey;
     uint8 FieldSweepFrom=0,FieldSweepTo=0;
     FVector2D FieldSweepPoint=FVector2D::ZeroVector;
     TSet<int32> FieldSwept;

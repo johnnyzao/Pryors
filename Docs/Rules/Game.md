@@ -4,6 +4,8 @@ The [base and the city, with the Porto and Marina maps,](../../Docs/OpenBay.md) 
 
 ### Movement during looting
 
+When searching a body or container, sample the pointer when the shared crouch and quick move key goes down. Over an item, reserve the hold for quick move. Otherwise crouch until release. Moving the pointer or transferring an item never changes the stance. Quick move still requires a click and works while crouched.
+
 On foot, keep movement and sprint active while searching a container or a body. Close the loot grid when the source leaves interaction reach. Jump closes the grid and uses the normal jump input in the same frame. Closing adds no movement or jump cooldown and does not wait for a server reply. The server independently checks reach for transfers. Keep ordinary jump eligibility and item reveal timing.
 
 ### Loot reel timing

@@ -874,7 +874,7 @@ def exercise_fast_move(probe):
     wide = state["source_wide"]
     assert wide > 0, state
     pack_count, source_count = state["pack"], state["external"]
-    probe.key("LeftControl", True)
+    probe.run(f"ctrlat external {state['source_cell']}")
     # Atomic presses: between commands the pointer drifts, and with the button down that is a sweep.
     state = probe.press("external", state["source_cell"], "left")
     assert state["pack_wide"] == wide and state["pack"] == pack_count + 1, state
@@ -902,7 +902,7 @@ def exercise_fast_move(probe):
     probe.until(lambda state: state["crouched"], "crouch after closing inventory")
     probe.key("LeftControl", False)
     probe.until(lambda state: not state["crouched"], "stand after releasing Ctrl")
-    print("PASS / Ctrl + click, wheel, and crouch only outside the inventory", flush=True)
+    print("PASS / Ctrl over loot, wheel, personal inventory and regular crouch", flush=True)
 
 
 def exercise_gestures(probe):
@@ -1320,6 +1320,20 @@ def main():
                 probe.until(lambda state: state["ready"] and not state["view"], "inventory ready")
                 probe.run("emptybag")
                 time.sleep(1)
+                probe.run("ctrlat external 0")
+                probe.point("ground", -2)
+                time.sleep(.25)
+                standing = probe.run("state")
+                assert not standing["crouched"] and standing["external"] == 2, standing
+                probe.key("LeftControl", False)
+                probe.run("ctrlat pack 0")
+                probe.until(lambda s: s["crouched"] and s["view"] == 2, "crouch on empty cell")
+                over = probe.point("external", 0)
+                assert over["crouched"] and over["external"] == 2, over
+                moved = probe.press("external", 0, "left")
+                assert moved["crouched"] and moved["external"] == 1 and moved["pack"] == 1, moved
+                probe.key("LeftControl", False)
+                probe.until(lambda s: not s["crouched"] and s["view"] == 2, "stand with bag open")
                 probe.click("action", 0)
                 final = probe.until(lambda s: not s["view"], "Take all closed the empty bag")
                 assert not final["cursor"] and not final["dragged"], final
