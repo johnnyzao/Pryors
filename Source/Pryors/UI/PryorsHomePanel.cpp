@@ -276,7 +276,7 @@ void FPryorsHomePanel::DrawRent(AHUD& HUD,UCanvas& Canvas,const APryorsPlayerCon
         (bStreet ? PryorsText::Show(TEXT("No weekly rent")) : PryorsText::Show(TEXT("Weekly rent"))+TEXT("   ")+Thousands(WeeklyRent)),PryorsInk::Bone);
     const bool bShort=Base.AvailableNotes()<PriceNow;
     const bool bFailed=bError && FPlatformTime::Seconds()<FeedbackUntil;
-    Detail(60,!bLoaded ? TEXT("Balance unavailable") : Base.House ? TEXT("Already housed") : bShort ? TEXT("Not enough money at home") :
+    Detail(60,!bLoaded ? TEXT("Balance unavailable") : Base.House ? TEXT("Already housed") : bShort ? TEXT("Not enough money") :
         bFailed ? TEXT("Not saved. Nothing changed.") : bStreet ? (bBrickChoice ? TEXT("Brick house") : TEXT("Ranch")) : TEXT("First house included. Weekly payments paused."),
         !bLoaded || Base.House || bShort || bFailed ? PryorsTide::Alert : PryorsInk::Bone);
     const FVector2D Mouse(X,Y);
