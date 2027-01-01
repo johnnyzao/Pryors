@@ -1,6 +1,7 @@
 """Build the value-only rules with MSVC, without starting an Unreal process."""
 import argparse
 import csv
+import json
 from pathlib import Path
 import re
 import shutil
@@ -10,6 +11,27 @@ import journey_profile
 
 TESTS = Path(__file__).resolve().parent
 ROOT = TESTS.parent
+
+
+def porto_items(dest, ranks, source):
+    """Derive expected persistent IDs, stock rules and labels independently from the design sheet."""
+    with (ROOT / "Docs/PortoLoot.csv").open(encoding="utf-8-sig", newline="") as stream:
+        rows = list(csv.DictReader(stream))
+    kinds = {row["Ref"]: kind for kind, row in enumerate(rows, 188)}
+    assert len(rows) == len(kinds) == 60
+    sources = {"House01": 1, "House02": 2, "House03": 3, "House06": 6, "Street01": 101, "Street07": 107, **kinds}
+    book = (source / "Core/PryorsPortuguese.inl").read_text(encoding="utf-8-sig")
+    translations = set(re.findall(r'^\{TEXT\("([^"]+)"\),TEXT\("[^"]+"\)\},$', book, re.M))
+    expected = []
+    for row in rows:
+        destination = row["Destination"] if row["Use"] == "Unlock" else ""
+        assert row["Name"] in translations and (not destination or destination in translations), row["Ref"]
+        lead = kinds[row["Destination"]] if row["Use"] == "Lead" else 0
+        fields = [kinds[row["Ref"]], row["Ref"], row["Name"], ranks[row["Rank"]], int(row["Width"]),
+                  int(row["Height"]), int(row["BaseCr"]), sources[row["Source"]], int(row["ChancePct"]),
+                  destination, lead]
+        expected.append("{" + ",".join(json.dumps(value, ensure_ascii=False) for value in fields) + "},")
+    (dest / "PortoItems.inl").write_text("\n".join(expected), encoding="utf-8")
 
 
 def prepare(dest, source, overlay, live_current=False):
@@ -44,6 +66,7 @@ def prepare(dest, source, overlay, live_current=False):
     write("PryorsTrade.h", '#pragma once\n#include "PryorsTradeRules.h"\n'
           'namespace PryorsTrade { inline const char* ItemName(int){return "";} }')
     write("PryorsFieldGrid.generated.h", "")
+    write("PryorsPortoItems.h", read("Gameplay/PryorsPortoItems.h"))
     for header in ("PryorsPortoFinds.h", "PryorsTownLootRules.h"):
         write(header, read("Gameplay/Modes/Simulation/" + header))
     # Field sale rules need the price-list IDs but no actors or replicated desks.
@@ -117,6 +140,7 @@ def main():
             for header in ("PryorsPlantationRules.h", "PryorsPlantationApi.h"):
                 shutil.copy(source / "Gameplay/Plantation" / header, dest)
             ranks = {"Uncommon": 1, "Epic": 3, "Legendary": 4, "Mythic": 5}
+            porto_items(dest, ranks, source)
             legacy = {"Common": 0, "Rare": 2, "Covert": 4}
             with (ROOT / "Docs/RarityInventory.csv").open(encoding="utf-8") as file:
                 rows = list(csv.reader(file))[1:]

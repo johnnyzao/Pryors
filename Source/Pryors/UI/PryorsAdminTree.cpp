@@ -320,9 +320,9 @@ void FPryorsAdminMenu::BuildTree(const APryorsPlayerController& PC)
         const auto Lone=[](int32 Id) { return Id==Grid::PoliceFile || Id==BayHeists::DispatchCodeKind; };
         Shelf(TEXT("Tools"),[](int32 Id) { return Id==100 || Id==101 || Id==106 || (Id>=139 && Id<=141); });
         Shelf(TEXT("Keys##items"),[](int32 Id) { return (Id>=102 && Id<=105) || Id==107 || Id==108 ||
-            Grid::IsPracticeKey(Id) || PryorsPortoKeys::Find(Id); });
+            Grid::IsPracticeKey(Id) || PryorsPortoKeys::Find(Id) || PryorsPortoItems::IsCredential(Id); });
         const int32 GoodsAt=Loot->Kids.Num();
-        Shelf(TEXT("Groceries"),[](int32 Id) { return Grid::IsGrocery(Id); });
+        Shelf(TEXT("Groceries"),[](int32 Id) { return Grid::IsGrocery(Id) || (Id>=PryorsPortoItems::W01 && Id<=PryorsPortoItems::W06); });
         // Everything else that can be stolen, so a new item needs no change here.
         Shelf(TEXT("Valuables"),[&](int32 Id) { return !Lone(Id); });
         Loot->Kids.Swap(GoodsAt,GoodsAt+1);

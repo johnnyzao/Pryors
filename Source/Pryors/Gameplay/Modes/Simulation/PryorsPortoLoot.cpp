@@ -24,6 +24,7 @@ namespace PortoLootTest
     void Start(UWorld& World,const TMap<FName,TArray<FVector>>& Sites);
     void Visit(UWorld& World,TMap<FName,TArray<FVector>>&& Sites,const FString& Directory);
 }
+namespace PortoAccessTest { void Start(UWorld& World); }
 #endif
 
 APryorsPortoTable::APryorsPortoTable()
@@ -92,6 +93,7 @@ void UPryorsPortoLoot::OnWorldBeginPlay(UWorld& World)
     if (World.GetNetMode()==NM_Client)
     {
 #if !UE_BUILD_SHIPPING
+        if (FParse::Param(FCommandLine::Get(),TEXT("PryorsPortoRoutesCheck"))) PortoAccessTest::Start(World);
         if (FParse::Param(FCommandLine::Get(),TEXT("PryorsPortoLootCheck"))) PortoLootTest::Start(World,{});
 #endif
         return;
@@ -115,8 +117,8 @@ void UPryorsPortoLoot::StockInteriors()
     int32 ProbeKind=0;
     if (bCheck && FParse::Param(FCommandLine::Get(),TEXT("unattended")))
         FParse::Value(FCommandLine::Get(),TEXT("PryorsPortoLootKind="),ProbeKind);
-    TMap<FName,TArray<FVector>> Sites;
 #endif
+    TMap<FName,TArray<FVector>> Sites;
     TArray<FVector> Occupied;
     TMap<FName,int32> Counts;
     auto Add=[&](const TCHAR* Code,const FTransform& Pose,FVector Local,uint8 Kind,
@@ -142,13 +144,11 @@ void UPryorsPortoLoot::StockInteriors()
 #if !UE_BUILD_SHIPPING
             if (SourceSite)
                 UE_LOG(LogTemp,Display,TEXT("PORTO_LOOT placed=%s number=%d kind=%d"),Code,TableNumber,int32(Kind));
-            if (bVisit || bCheck)
-            {
-                // Keep one accounting code per site and probe each physical table separately.
-                const FName Target=TableNumber==1 ? FName(Code) : FName(*FString::Printf(TEXT("%s_%d"),Code,TableNumber));
-                Sites.FindOrAdd(Target).Add(Top);
-            }
 #endif
+            // The routes use only surfaces verified in this world, including
+            // the individual tables of a multi-table landmark.
+            const FName Target=TableNumber==1 ? FName(Code) : FName(*FString::Printf(TEXT("%s_%d"),Code,TableNumber));
+            Sites.FindOrAdd(Target).Add(Top);
             Occupied.Add(Top);
             ++Num;
             return;
@@ -215,8 +215,10 @@ void UPryorsPortoLoot::StockInteriors()
             Table->Destroy();
         }
     }
+    StockRoutes(Sites);
     SeedKeys();
 #if !UE_BUILD_SHIPPING
+    if (FParse::Param(FCommandLine::Get(),TEXT("PryorsPortoRoutesCheck"))) PortoAccessTest::Start(World);
     if (bCheck) PortoLootTest::Start(World,Sites);
     if (bVisit) PortoLootTest::Visit(World,MoveTemp(Sites),Shots);
     int32 Covered=0,Actual=0,ReplicatedTables=0;

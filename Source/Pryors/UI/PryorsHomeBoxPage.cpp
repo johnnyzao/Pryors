@@ -1,5 +1,6 @@
 #include "PryorsHomePanel.h"
 
+#include "Algo/Count.h"
 #include "Engine/Canvas.h"
 #include "Heists/HeistCapacity.h"
 #include "PryorsCharacter.h"
@@ -10,13 +11,16 @@
 #include "PryorsFieldInventoryUI.h"
 #include "PryorsGateBox.h"
 #include "PryorsHomeSecurity.h"
+#include "PryorsHomeKeyRack.h"
 #include "PryorsHomeStore.h"
 #include "PryorsKeys.h"
 #include "PryorsNeighbourhood.h"
 #include "PryorsOnline.h"
+#include "PryorsPortoItems.h"
 #include "PryorsSfx.h"
 #include "PryorsTide.h"
 #include "PryorsTrade.h"
+#include "FieldSound.h"
 
 // The storage and the backpack, and the gate box beside them when it is the one open, drawn and moved like the
 // inventory of the game. Opened at the lockers, at the box itself or from the computer.
@@ -57,8 +61,10 @@ namespace PryorsHomeBoxPage
         return X<0 || Y<0 ? INDEX_NONE : Y*Grid::Columns+X;
     }
 
-    bool Settle(FBase& Base,int32 From,int32 FromCell,int32 To,int32 ToCell)
+    bool Settle(FBase& Base,int32 From,int32 FromCell,int32 To,int32 ToCell,bool bKeyRack=false)
     {
+        // A full destination must not replace a different key or equipment.
+        if (bKeyRack && From!=To) return Shift(Base,From,FromCell,To,ToCell);
         return Shift(Base,From,FromCell,To,ToCell) || TradePlaces(Base,From,FromCell,To,ToCell);
     }
 
@@ -84,12 +90,25 @@ namespace PryorsHomeBoxPage
         return bMoved;
     }
     // As much of the backpack as the storage takes.
-    bool EmptyPack(FBase& Base,int32 Locker)
+    bool EmptyPack(FBase& Base,int32 Locker,bool bKeyRack=false)
     {
         bool bMoved=false;
         const auto Packed=Base.Rooms[FBase::Backpack];
-        for (const auto& Item : Packed) bMoved|=Send(Base,FBase::Backpack,Item.Cell,Locker,false);
+        for (const auto& Item : Packed)
+            if (!bKeyRack || Grid::IsPortoCredential(Item.Kind))
+                bMoved|=Send(Base,FBase::Backpack,Item.Cell,Locker,false);
         return bMoved;
+    }
+
+    // Hide unrelated items without offering their occupied cells as free.
+    bool OnRack(FView& V,int32 Room,const FPryorsFieldItem& Item)
+    {
+        if (Grid::IsPortoCredential(Item.Kind)) return true;
+        const auto Def=Grid::Describe(Item.Kind);
+        const uint64 Occupied=Grid::CellBits(Item.Cell,Def.Width,Def.Height);
+        if (Room==FBase::Backpack) V.PackBlocked|=Occupied;
+        else V.StoreMask&=~uint32(Occupied);
+        return false;
     }
 }
 
@@ -115,6 +134,7 @@ PryorsFieldInventoryUI::FView FPryorsHomePanel::ItemsView(FVector2D Cursor) cons
     using namespace PryorsHomeBoxPage;
     FView V;
     V.Mode=EMode::Home;
+    V.bKeyRack=Page==EPage::KeyRack;
     V.SlotCount=0;
     V.Cursor=Cursor;
     const double Left=1-(FPlatformTime::Seconds()-Pulse.At)/PulseSeconds;
@@ -122,6 +142,7 @@ PryorsFieldInventoryUI::FView FPryorsHomePanel::ItemsView(FVector2D Cursor) cons
     {
         for (const auto& Item : Contents(Base,Room))
         {
+            if (V.bKeyRack && !OnRack(V,Room,Item)) continue;
             Cards.Add(StoredCard(Item));
             if (Left>0 && Pulse.Room==Room && Pulse.Cell==Item.Cell) V.Pulses.Add(Item.Id,float(Pulse.bOk ? Left : -Left));
             if (Grab.bMoved && Grab.Room==Room && Grab.Cell==Item.Cell) V.Dragged=Item.Id;
@@ -142,7 +163,9 @@ PryorsFieldInventoryUI::FView FPryorsHomePanel::ItemsView(FVector2D Cursor) cons
     else Fill(V.Store,Locker);
     Fill(V.Pack,FBase::Backpack);
     V.StoreTab=bArmoury ? 2 : Locker;
-    for (int32 I=0;I<Lockers;++I) V.StoreCounts[I]=Base.Rooms[I].Num();
+    for (int32 I=0;I<Lockers;++I)
+        V.StoreCounts[I]=V.bKeyRack ? int32(Algo::CountIf(Base.Rooms[I],[](const auto& Item){return Grid::IsPortoCredential(Item.Kind);})) :
+            Base.Rooms[I].Num();
     if (bArmoury) V.StoreCounts[2]=WeaponDesigns::Count;
     if (bArmoury)
     {
@@ -163,6 +186,11 @@ PryorsFieldInventoryUI::FView FPryorsHomePanel::ItemsView(FVector2D Cursor) cons
         V.SourceDetail=TEXT("Firewalls");
         V.SourceCount=Base.Box.Firewalls;
         V.SourceUsed=FString::Printf(TEXT("%d / %d"),V.External.Num(),Total);
+    }
+    else if (V.bKeyRack)
+    {
+        V.StoreName=TEXT("Key rack");
+        V.PackAction=TEXT("Store keys");
     }
     else V.PackAction=TEXT("Empty the backpack");
     V.CloseName=bDirect || Page==EPage::Store ? TEXT("Close") : TEXT("Back");
@@ -265,9 +293,16 @@ void FPryorsHomePanel::TickItems(APryorsPlayerController& PC)
     PC.GetViewportSize(W,H);
     const float Scale=FMath::Min(W/1152.f,H/684.f);
     if (Scale<=0 || !PC.GetMousePosition(X,Y)) return;
-    const FVector2D Pt(X/Scale,Y/Scale);
+    ItemsPointer(PC,W/Scale,H/Scale,{X/Scale,Y/Scale},PC.WasInputKeyJustPressed(EKeys::LeftMouseButton),
+        PC.WasInputKeyJustPressed(EKeys::RightMouseButton));
+}
+
+void FPryorsHomePanel::ItemsPointer(APryorsPlayerController& PC,float W,float H,FVector2D Pt,bool bLeft,bool bRight)
+{
+    using namespace PryorsHomeBoxPage;
+    const bool OnlineStore=PryorsOnline::On() && Page==EPage::Store;
     const FView Screen=ItemsView(Pt);
-    const FHit Over=Hit(Screen,W/Scale,H/Scale,Pt);
+    const FHit Over=Hit(Screen,W,H,Pt);
     const int32 Room=RoomOf(Over.Zone);
     const auto Move=[&](int32 From,int32 Cell,int32 To,int32 ToCell,TFunctionRef<bool(FBase&)> Change)
     {
@@ -287,10 +322,23 @@ void FPryorsHomePanel::TickItems(APryorsPlayerController& PC)
         {
             // Cells follow the file, so it must be the one on screen.
             const FBase Shown=Base;
-            bOk=Commit(PC,[&](FBase& Changed) { return Same(Changed,Shown) && Change(Changed); },false);
+            bOk=Commit(PC,[&](FBase& Changed)
+            {
+                return (!Screen.bKeyRack || (Changed.House && Changed.House==Shown.House && Changed.Pack==Shown.Pack)) &&
+                    Same(Changed,Shown) && Change(Changed);
+            },false);
             if (bOk) FeedbackUntil=0; else Feedback=TEXT("Not saved. Nothing changed.");
-            if (bOk && From!=To) TransferCue(&PC);
-            if (bOk && PC.GetWorld()) PryorsNeighbourhood::ShowDevices(*PC.GetWorld());
+            if (bOk && Screen.bKeyRack)
+            {
+                if (PryorsHomeKeyRack::Stored(Shown)!=PryorsHomeKeyRack::Stored(Base))
+                    FieldSound::Play(PC,FieldSound::ECue::Key,PryorsNeighbourhood::KeyRack().GetLocation());
+                if (const auto* Moved=At(Shown.Rooms[From],Cell); Moved && ToCell==INDEX_NONE)
+                    for (int32 I=0;I<FBase::RoomCount;++I)
+                        for (const auto& Each : Trial.Rooms[I])
+                            if (Each.Id==Moved->Id) { To=I; ToCell=Each.Cell; }
+            }
+            else if (bOk && From!=To) TransferCue(&PC);
+            if (bOk && Page==EPage::Box && PC.GetWorld()) PryorsNeighbourhood::ShowDevices(*PC.GetWorld());
         }
         Pulse={bOk ? To : From,bOk ? ToCell : Cell,bOk,FPlatformTime::Seconds()};
     };
@@ -299,7 +347,6 @@ void FPryorsHomePanel::TickItems(APryorsPlayerController& PC)
         Move(From,Cell,INDEX_NONE,INDEX_NONE,[&](FBase& Changed) { return Send(Changed,From,Cell,Locker,Page==EPage::Box); });
     };
 
-    const bool bLeft=PC.WasInputKeyJustPressed(EKeys::LeftMouseButton),bRight=PC.WasInputKeyJustPressed(EKeys::RightMouseButton);
     const auto Cue=[&](PryorsSfx::EMenu Sound) { PryorsSfx::Menu(&PC,Sound); };
     if (bArmoury && Page==EPage::Store && PC.WasInputKeyJustPressed(EKeys::R))
     {
@@ -425,7 +472,7 @@ void FPryorsHomePanel::TickItems(APryorsPlayerController& PC)
     };
     if (Doomed.Room!=INDEX_NONE)
     {
-        const bool bYes=PC.WasInputKeyJustPressed(EKeys::E) || (bLeft && PryorsTide::Centered(W/Scale,H/Scale).Button(true).Contains(Pt));
+        const bool bYes=PC.WasInputKeyJustPressed(EKeys::E) || (bLeft && PryorsTide::Centered(W,H).Button(true).Contains(Pt));
         if (!bYes && !bLeft && !bRight) return;
         const auto What=Doomed;
         Doomed={};
@@ -435,8 +482,8 @@ void FPryorsHomePanel::TickItems(APryorsPlayerController& PC)
     }
     if (Parting.Room!=INDEX_NONE)
     {
-        const auto Bar=SplitBar(W/Scale,H/Scale);
-        const auto Modal=SplitDialog(W/Scale,H/Scale);
+        const auto Bar=SplitBar(W,H);
+        const auto Modal=SplitDialog(W,H);
         const int32 Step=(PC.WasInputKeyJustPressed(EKeys::MouseScrollUp) || PC.WasInputKeyJustPressed(EKeys::Right) ? 1 : 0)-
             (PC.WasInputKeyJustPressed(EKeys::MouseScrollDown) || PC.WasInputKeyJustPressed(EKeys::Left) ? 1 : 0);
         Parting.Count=FMath::Clamp(Parting.Count+Step*FMath::Max(1,Parting.Total/100),1,Parting.Total-1);
@@ -477,7 +524,7 @@ void FPryorsHomePanel::TickItems(APryorsPlayerController& PC)
             const int32 Steps=FMath::Clamp(FMath::CeilToInt32(FVector2D::Distance(Passing.At,Pt)/12.),1,96);
             for (int32 N=1;N<=Steps;++N)
             {
-                const FHit Passed=Hit(Shown,W/Scale,H/Scale,FMath::Lerp(Passing.At,Pt,double(N)/Steps));
+                const FHit Passed=Hit(Shown,W,H,FMath::Lerp(Passing.At,Pt,double(N)/Steps));
                 if (RoomOf(Passed.Zone)!=Passing.Room) continue;
                 const auto Item=Under(Passed);
                 if (!Item.Id || Passing.Seen.Contains(Item.Cell)) continue;
@@ -581,9 +628,9 @@ void FPryorsHomePanel::TickItems(APryorsPlayerController& PC)
                 Opened={};
                 Passing={};
             }
-            else if (Over.Cell==0 && Page==EPage::Store)
+            else if (Over.Cell==0 && (Page==EPage::Store || Screen.bKeyRack))
             {
-                if (!Base.Rooms[FBase::Backpack].IsEmpty()) Move(FBase::Backpack,INDEX_NONE,INDEX_NONE,INDEX_NONE,[&](FBase& Changed) { return EmptyPack(Changed,Locker); });
+                if (!Screen.Pack.IsEmpty()) Move(FBase::Backpack,INDEX_NONE,INDEX_NONE,INDEX_NONE,[&](FBase& Changed) { return EmptyPack(Changed,Locker,Screen.bKeyRack); });
             }
             else if (Over.Cell==0 && Any(Base.Box)) Move(BoxRoom,INDEX_NONE,INDEX_NONE,INDEX_NONE,[&](FBase& Changed) { return Empty(Changed,Locker); });
             // The same way out as the key.
@@ -612,7 +659,7 @@ void FPryorsHomePanel::TickItems(APryorsPlayerController& PC)
     if (Over.Zone==EZone::Ground) { Ask({Held.Room,Held.Cell}); return; }
     const int32 To=Dropped(Over,Held.Offset);
     if (Room==Held.Room && To==Held.Cell) return;
-    Move(Held.Room,Held.Cell,Room,To,[&](FBase& Changed) { return Room!=INDEX_NONE && To!=INDEX_NONE && Settle(Changed,Held.Room,Held.Cell,Room,To); });
+    Move(Held.Room,Held.Cell,Room,To,[&](FBase& Changed) { return Room!=INDEX_NONE && To!=INDEX_NONE && Settle(Changed,Held.Room,Held.Cell,Room,To,Screen.bKeyRack); });
 }
 
 void FPryorsHomePanel::DrawItems(AHUD& HUD,UCanvas& Canvas,const APryorsPlayerController& PC) const
@@ -628,7 +675,7 @@ void FPryorsHomePanel::DrawItems(AHUD& HUD,UCanvas& Canvas,const APryorsPlayerCo
         const FHit Over=Hit(View,W,H,View.Cursor);
         const int32 Room=RoomOf(Over.Zone),Cell=Dropped(Over,Grab.Offset);
         FBase Trial=Base;
-        View.bCanDrop=Room!=INDEX_NONE && Cell!=INDEX_NONE && ((Room==Grab.Room && Cell==Grab.Cell) || Settle(Trial,Grab.Room,Grab.Cell,Room,Cell));
+        View.bCanDrop=Room!=INDEX_NONE && Cell!=INDEX_NONE && ((Room==Grab.Room && Cell==Grab.Cell) || Settle(Trial,Grab.Room,Grab.Cell,Room,Cell,View.bKeyRack));
         // Every free place and open stack that takes it, as in the inventory.
         const auto Holding=Contents(Base,Grab.Room);
         if (const auto* Held=At(Holding,Grab.Cell))
@@ -658,6 +705,65 @@ void FPryorsHomePanel::DrawItems(AHUD& HUD,UCanvas& Canvas,const APryorsPlayerCo
 #if WITH_DEV_AUTOMATION_TESTS
 #include "Misc/AutomationTest.h"
 
+IMPLEMENT_SIMPLE_AUTOMATION_TEST(FPryorsHomeKeyRackInventoryTest,"Pryors.Home.KeyRack.Inventory",
+    EAutomationTestFlags_ApplicationContextMask | EAutomationTestFlags::ProductFilter)
+
+bool FPryorsHomeKeyRackInventoryTest::RunTest(const FString&)
+{
+    using namespace PryorsHomeBoxPage;
+    using PryorsHomeStore::StoreCargo;
+    namespace Rack=PryorsHomeKeyRack;
+    constexpr int32 PackRoom=FBase::Backpack;
+    int32 Tested=0;
+    for (int32 N=0;N<256;++N)
+    {
+        const uint8 Kind=uint8(N);
+        if (!Grid::IsPortoCredential(Kind)) continue;
+        ++Tested;
+        FBase Base,Reloaded;
+        const FPryorsFieldItem Key{99,Kind,0,false};
+        if (!TestTrue(TEXT("No storage without a home"),StoreCargo(Base,Key) && !EmptyPack(Base,0,true) &&
+            Rack::Stored(Base)==Rack::FHooks{})) continue;
+        Base.House=1;
+        const int32 Id=Base.Rooms[PackRoom][0].Id;
+        TestTrue(TEXT("Two independent copies use two hooks"),StoreCargo(Base,Key) && EmptyPack(Base,1,true) &&
+            Base.Rooms[1].Num()==2 && Base.Rooms[1][0].Id==Id && Base.Rooms[1][1].Id!=Id &&
+            Base.Rooms[PackRoom].IsEmpty() && Rack::Stored(Base)[30]==Kind && Rack::Stored(Base)[31]==Kind);
+        TestTrue(TEXT("Take one and retain the other across a profile reload"),Send(Base,1,0,1,false) &&
+            Base.Rooms[PackRoom].Num()==1 && Base.Rooms[PackRoom][0].Id==Id && Reloaded.Decode(Base.Encode()) &&
+            !Rack::Stored(Reloaded)[30] && Rack::Stored(Reloaded)[31]==Kind &&
+            Grid::Units(Reloaded.Rooms[PackRoom],Kind)==1 && Grid::Units(Reloaded.Rooms[1],Kind)==1);
+    }
+    TestEqual(TEXT("All Porto credentials"),Tested,10+PryorsPortoItems::KeyCount);
+    FBase Full;
+    Full.House=1;
+    for (int32 I=0;I<Rack::Hooks;++I)
+        TestTrue(TEXT("Each hook accepts one key"),PryorsHomeStore::Arrive(Full,{1,PryorsPortoItems::B08,0,false}) &&
+            Rack::Stored(Full)[I]==PryorsPortoItems::B08);
+    for (int32 I=0;I<RoomCells(Full,PackRoom);++I)
+        TestTrue(TEXT("Fill the backpack"),StoreCargo(Full,{2,PryorsPortoItems::R02,0,false}));
+    const FString Before=Full.Encode();
+    TestTrue(TEXT("Full in either direction leaves both rooms unchanged"),!EmptyPack(Full,0,true) &&
+        !Send(Full,0,0,0,false) && !Settle(Full,PackRoom,0,1,0,true) && !Settle(Full,0,0,PackRoom,0,true) &&
+        Full.Encode()==Before);
+
+    FBase Mixed,Reloaded;
+    Mixed.House=1;
+    if (!TestTrue(TEXT("Only credentials leave the backpack"),StoreCargo(Mixed,{1,PryorsPortoItems::H01,0,false}) &&
+        StoreCargo(Mixed,{2,PryorsPortoItems::C05,0,false}) && EmptyPack(Mixed,0,true) &&
+        Mixed.Rooms[PackRoom].Num()==1 && Mixed.Rooms[PackRoom][0].Kind==PryorsPortoItems::H01 &&
+        Rack::Stored(Mixed)[0]==PryorsPortoItems::C05)) return false;
+    FView Screen;
+    Screen.bKeyRack=true;
+    TestTrue(TEXT("The two cells under a hidden object cannot be selected"),Screen.VisibleStoreTabs()==2 &&
+        !OnRack(Screen,PackRoom,Mixed.Rooms[PackRoom][0]) && Screen.PackBlocked==3 &&
+        !OnRack(Screen,0,Mixed.Rooms[PackRoom][0]) && !(Screen.StoreMask&3));
+    TestTrue(TEXT("Normal storage can also hold the goods after reload"),Send(Mixed,PackRoom,0,1,false) &&
+        Reloaded.Decode(Mixed.Encode()) && Grid::Units(Reloaded.Rooms[1],PryorsPortoItems::H01)==1 &&
+        !Rack::Stored(Reloaded)[30] && Rack::Stored(Reloaded)[0]==PryorsPortoItems::C05);
+    return true;
+}
+
 IMPLEMENT_SIMPLE_AUTOMATION_TEST(FPryorsHomeStoreTest,"Pryors.Home.Store",
     EAutomationTestFlags_ApplicationContextMask | EAutomationTestFlags::ProductFilter)
 
@@ -669,9 +775,20 @@ bool FPryorsHomeStoreTest::RunTest(const FString&)
     const auto Used=[](const FBase& Home,bool bPack) { return bPack ? Grid::Used(Home.Rooms[FBase::Backpack]) : Grid::Used(Home.Rooms[0])+Grid::Used(Home.Rooms[1]); };
     constexpr uint8 Rifle=Grid::WeaponBase+4, Rounds=Grid::AmmoBase+Grid::RifleAmmo;
     FPryorsFieldItem Gun{900,Rifle,Grid::HotbarCell,false};
-    Gun.Rarity=Grid::Legendary;
+    Gun.Rarity=Grid::LowestRarity(Rifle-Grid::WeaponBase);
     Gun.Loaded=7;
-    for (const uint8 Kind : {Grid::Cash,Grid::Watch,Grid::PoliceFile,Grid::PouchBase,uint8(105),uint8(132)}) TestFalse(TEXT("Never kept"),Keeps(Kind));
+    for (const uint8 Kind : {Grid::Cash,Grid::Watch,Grid::PoliceFile,Grid::PouchBase,Grid::PurpleHouseKey,uint8(132)}) TestFalse(TEXT("Never kept"),Keeps(Kind));
+    constexpr uint8 Credentials[]={102,103,104,105,181,182,183,184,185,186};
+    for (const uint8 Kind : Credentials)
+    {
+        FBase Stored,Reloaded;
+        Stored.House=1;
+        FPryorsFieldItem Key{900,Kind,0,false};
+        TestTrue(TEXT("Separate physical keys"),Arrive(Stored,Key) && Arrive(Stored,Key) && Grid::Units(Stored.Rooms[0],Kind)==2);
+        TestTrue(TEXT("Pack only one copy"),Shift(Stored,0,0,FBase::Backpack,0) && Reloaded.Decode(Stored.Encode()) &&
+            Grid::Units(Reloaded.Rooms[0],Kind)==1 && Grid::Units(Reloaded.Rooms[FBase::Backpack],Kind)==1 &&
+            Reloaded.Encode()==Stored.Encode());
+    }
 
     FBase Base;
     TestTrue(TEXT("Without a plot, only the backpack"),Arrive(Base,Gun) && Base.Rooms[FBase::Backpack].Num()==1 && !Send(Base,FBase::Backpack,0,0,false) && !EmptyPack(Base,0));
@@ -681,7 +798,7 @@ bool FPryorsHomeStoreTest::RunTest(const FString&)
     Base.House=1;
     TestTrue(TEXT("Into the storage"),Send(Base,FBase::Backpack,8,0,false) && Base.Rooms[0].Num()==1 && Base.Rooms[FBase::Backpack].IsEmpty());
     const FString Text=Base.Encode();
-    TestTrue(TEXT("Saved whole"),Copy.Decode(Text) && Copy.Encode()==Text && Copy.Rooms[0][0].Rarity==Grid::Legendary && Copy.Rooms[0][0].Loaded==7);
+    TestTrue(TEXT("Saved whole"),Copy.Decode(Text) && Copy.Encode()==Text && Copy.Rooms[0][0].Rarity==Gun.Rarity && Copy.Rooms[0][0].Loaded==7);
 
     // Stacks fill before a new place is taken.
     FPryorsFieldItem Ammo{901,Rounds,0,false};
@@ -724,8 +841,14 @@ bool FPryorsHomeStoreTest::RunTest(const FString&)
     const FString Plain=TEXT("0,0,0,0,0,0,0,0,0,0,0,1,0,0,");
     FBase Tools;
     Tools.House=1;
-    TestTrue(TEXT("The terminal and what goes in the gate box are kept, and firewalls stack"),Arrive(Tools,{903,Grid::Terminal,0,false}) && Arrive(Tools,{904,Grid::GateAlarm,0,false}) &&
-        Arrive(Tools,{905,Grid::Firewall,0,false}) && Arrive(Tools,{906,Grid::Firewall,0,false}) && Tools.Rooms[0].Num()==3 && Used(Tools,false)==4 && Copy.Decode(Tools.Encode()) && Copy.Encode()==Tools.Encode());
+    const auto StoreTool=[&](int32 Id,uint8 Kind)
+    {
+        FPryorsFieldItem Tool{Id,Kind,0,false};
+        Tool.Rarity=Grid::Describe(Kind).Rarity;
+        return Arrive(Tools,Tool);
+    };
+    TestTrue(TEXT("The terminal and what goes in the gate box are kept, and firewalls stack"),StoreTool(903,Grid::Terminal) && StoreTool(904,Grid::GateAlarm) &&
+        StoreTool(905,Grid::Firewall) && StoreTool(906,Grid::Firewall) && Tools.Rooms[0].Num()==3 && Used(Tools,false)==4 && Copy.Decode(Tools.Encode()) && Copy.Encode()==Tools.Encode());
     TestTrue(TEXT("Known text"),Copy.Decode(Plain+TEXT("064000001000000")));
     TestTrue(TEXT("A removed object only disappears"),Copy.Decode(Plain+TEXT("0FF000001000000")) && !PryorsHomeStore::Any(Copy));
     for (const TCHAR* Bad : {TEXT(""),TEXT("064"),TEXT("06400000100000g"),TEXT("364000001000000"),TEXT("064000000000000")})
@@ -761,7 +884,7 @@ bool FPryorsHomeStoreTest::RunTest(const FString&)
                 if (const FHit Over=Hit(View,1216,684,FVector2D(X,Y)); Over.Zone==Zone) Cells.Add(Over.Cell);
         return Cells.Num();
     };
-    TestTrue(TEXT("Two grids, two lockers and two buttons"),Reach(EZone::Store)==Grid::Capacity && Reach(EZone::Pack)==Grid::Capacity && !Reach(EZone::External) && Reach(EZone::Action)==4);
+    TestTrue(TEXT("Two grids, two lockers, armoury and two buttons"),Reach(EZone::Store)==Grid::Capacity && Reach(EZone::Pack)==Grid::Capacity && !Reach(EZone::External) && Reach(EZone::Action)==FView::StoreTabs+2);
     // Each backpack shows its own rows, and what a larger one left below can still be reached.
     for (int32 Pack=0;Pack<=PryorsTrade::Duffel5;++Pack)
     {
@@ -812,6 +935,8 @@ bool FPryorsHomeBoxTest::RunTest(const FString&)
     const auto Saved=[&] { return Copy.Decode(Base.Encode()) && Copy.Encode()==Base.Encode() && Same(Copy,Base); };
     TestTrue(TEXT("A click takes a stack to the storage"),Send(Base,BoxRoom,2,0) && Base.Box.Firewalls==35 && Base.Rooms[0].Num()==1 && Base.Rooms[0][0].Count==5 && !At(Cards(Base),2));
     TestTrue(TEXT("The space left open stays open once saved"),Saved() && !Copy.Box.Places.IsEmpty() && Cards(Copy).Num()==7 && !At(Cards(Copy),2));
+    TestTrue(TEXT("A firewall taken from the gate regains its catalogue rarity"),Copy.Rooms[0].Num()==1 &&
+        Copy.Rooms[0][0].Rarity==Grid::Describe(Grid::Firewall).Rarity);
     FPryorsFieldItem Bell{1,Grid::GateAlarm,0,false};
     TestTrue(TEXT("The alarm goes where it is dropped"),PryorsHomeStore::Arrive(Base,Bell) && Shift(Base,0,1,BoxRoom,2) && Base.Box.bAlarm && At(Cards(Base),2)->Kind==Grid::GateAlarm && Saved());
     TestTrue(TEXT("Only one alarm"),PryorsHomeStore::Arrive(Base,Bell) && Shift(Base,BoxRoom,7,1) && !Shift(Base,0,1,BoxRoom,7) && !Send(Base,0,1,0) && Count(Base,Grid::GateAlarm)==2);

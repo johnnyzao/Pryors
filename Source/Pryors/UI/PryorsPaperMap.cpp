@@ -2,17 +2,24 @@
 #include "PryorsCharacter.h"
 #include "PryorsConnection.h"
 #include "PryorsCity.h"
+#include "PryorsFieldGrid.h"
 #include "PryorsInk.h"
 #include "PryorsMaps.h"
 #include "PryorsPortoSales.h"
+#include "PryorsPortoItems.h"
+#include "PryorsPortoLoot.h"
 #include "PryorsPlayerState.h"
 #include "PryorsRiver.h"
 #include "PryorsRoles.h"
 #include "Heists/PryorsHouse.h"
 #include "Heists/Missions/HeistMissions.h"
 #include "Heists/Events/HeistEvents.h"
+#include "Engine/TargetPoint.h"
 #include "EngineUtils.h"
 #include "UObject/StrongObjectPtr.h"
+#if WITH_DEV_AUTOMATION_TESTS
+#include "Misc/AutomationTest.h"
+#endif
 
 namespace PryorsPaperMap
 {
@@ -32,6 +39,7 @@ namespace
         FString Action,Tool,Alarm;
         int Status=-1;
         double Angle=0;
+        bool bCarriedKey=false;
         FSpot(FVector InAt,FString InName,int InIcon,FString InAction={},FString InTool={},FString InAlarm={},int InStatus=-1,double InAngle=0)
             :At(InAt),Name(MoveTemp(InName)),Icon(InIcon),Action(MoveTemp(InAction)),Tool(MoveTemp(InTool)),Alarm(MoveTemp(InAlarm)),Status(InStatus),Angle(InAngle){}
     };
@@ -43,6 +51,8 @@ namespace
         bool Held=false,Dragging=false,Expanded=true,Missions=false;
         FVector Goal=FVector::ZeroVector;
         TArray<FSpot> Spots;
+        TMap<uint8,TWeakObjectPtr<ATargetPoint>> KeyLandmarks;
+        double NextLandmarkScan=0;
         TStrongObjectPtr<UTexture2D> Chart,Streets,Icons,Grain;
         FSheet()
         {
@@ -124,6 +134,110 @@ namespace
         for (const auto& Job:Jobs) if (Id>=Job.First && Id<=Job.Last) return &Job;
         return nullptr;
     }
+    // Keep an existing business on the sheet when its key leaves the pack.
+    bool HasSiteKey(const TArray<FPryorsFieldItem>& Pack,int32 Site)
+    {
+        const int32 Kind=Site==31 ? BayHeists::MedicalPass :
+            Site>=6 && Site<=8 ? BayHeists::ContainerAt(Site,2).RequiredItem : 0;
+        return Kind && PryorsFieldGrid::Units(Pack,uint8(Kind))>0;
+    }
+
+    void CarriedLocks(const TArray<FPryorsFieldItem>& Pack,TFunctionRef<void(const PryorsPortoItems::FItem&)> Visit)
+    {
+        uint32 Seen=0;
+        static_assert(PryorsPortoItems::KeyCount<=32);
+        for (const auto& Entry:Pack)
+        {
+            if (!PryorsPortoItems::IsCredential(Entry.Kind)) continue;
+            const uint32 Bit=1u<<(Entry.Kind-PryorsPortoItems::First);
+            if (!(Seen & Bit)) Visit(*PryorsPortoItems::Find(Entry.Kind));
+            Seen|=Bit;
+        }
+    }
+
+    void CarriedLandmarks(const TArray<FPryorsFieldItem>& Pack,TFunctionRef<void(const PryorsPortoKeys::FKey&)> Visit)
+    {
+        for (const auto& Key:PryorsPortoKeys::Items)
+            if (PryorsFieldGrid::Units(Pack,Key.Kind)>0) Visit(Key);
+    }
+
+#if WITH_DEV_AUTOMATION_TESTS
+    IMPLEMENT_SIMPLE_AUTOMATION_TEST(FPortoCarriedKeysTest,"Pryors.City.CarriedKeys",
+        EAutomationTestFlags::ClientContext | EAutomationTestFlags::EditorContext | EAutomationTestFlags::CommandletContext | EAutomationTestFlags::ProductFilter)
+
+    bool FPortoCarriedKeysTest::RunTest(const FString&)
+    {
+        constexpr int Sites[]={5,10,11,18,22,23};
+        TArray<FPryorsFieldItem> Cargo;
+        for (int32 Kind=PryorsPortoItems::Last;Kind>=PryorsPortoItems::First;--Kind)
+        {
+            for (int32 Copy=0;Copy<2;++Copy)
+                Cargo.Add(FPryorsFieldItem{Cargo.Num()+1,uint8(Kind),uint8(Cargo.Num()),false});
+            TSet<uint8> Seen;
+            int32 Calls=0;
+            CarriedLocks(Cargo,[&](const PryorsPortoItems::FItem& Item){ Seen.Add(Item.Kind); ++Calls; });
+            if (!TestEqual(TEXT("One marker per key, none for clues"),Calls,FMath::Max(0,int32(PryorsPortoItems::C06)-Kind+1))
+                || !TestEqual(TEXT("Unique destinations"),Seen.Num(),Calls)) return false;
+        }
+        for (int Combination=0;Combination<729;++Combination)
+        {
+            TArray<FPryorsFieldItem> Pack;
+            TArray<int32> Expected,Actual;
+            int Remaining=Combination;
+            for (int I=0;I<6;++I,Remaining/=3)
+            {
+                if (Remaining%3) Expected.Add(Sites[I]);
+                for (int Copy=0;Copy<Remaining%3;++Copy)
+                    Pack.Add(FPryorsFieldItem{Pack.Num()+1,uint8(181+I),uint8(Pack.Num()),false});
+            }
+            CarriedLandmarks(Pack,[&](const PryorsPortoKeys::FKey& Key){ Actual.Add(Key.Site); });
+            if (!TestTrue(TEXT("One destination per carried landmark"),Actual==Expected)) return false;
+        }
+        constexpr int Businesses[]={6,7,8,31};
+        for (int Mask=0;Mask<16;++Mask)
+        {
+            TArray<FPryorsFieldItem> Pack;
+            for (int I=0;I<4;++I)
+                if (Mask & (1<<I)) Pack.Add(FPryorsFieldItem{I+1,uint8(102+I),uint8(I),false});
+            for (int I=0;I<4;++I)
+                if (!TestEqual(TEXT("Only matching sites"),HasSiteKey(Pack,Businesses[I]),bool(Mask & (1<<I)))) return false;
+        }
+        return true;
+    }
+#endif
+
+    // Locations belong to the level. Never infer the contents of a reserve
+    // from a replicated display, or hide a destination when a rival takes it.
+    void KeyDestinations(FSheet& S,const APryorsPlayerController& PC,
+        TFunctionRef<void(const FVector&,const TCHAR*,const TCHAR*)> Visit)
+    {
+        auto* World=PC.GetWorld();
+        const auto& Pack=PC.SeizablePack();
+        if (Pack.IsEmpty() || !PryorsMaps::IsTwin(World)) return;
+        CarriedLocks(Pack,[&](const PryorsPortoItems::FItem& Item)
+        {
+            FVector At;
+            if (UPryorsPortoLoot::Destination(World,Item.Kind,At)) Visit(At,Item.Destination,Item.Name);
+        });
+        CarriedLandmarks(Pack,[&](const PryorsPortoKeys::FKey& Key)
+        {
+            auto* Point=S.KeyLandmarks.FindRef(Key.Site).Get();
+            if ((!Point || Point->GetWorld()!=World) && FPlatformTime::Seconds()>=S.NextLandmarkScan)
+            {
+                S.KeyLandmarks.Reset();
+                S.NextLandmarkScan=FPlatformTime::Seconds()+1.;
+                for (TActorIterator<ATargetPoint> It(World);It;++It)
+                {
+                    if (!It->ActorHasTag(TEXT("PortoLandmarkMission"))) continue;
+                    for (const auto& Entry:PryorsPortoKeys::Items)
+                        if (It->ActorHasTag(FName(*FString::Printf(TEXT("PortoMission%02d"),int32(Entry.Site)))))
+                            S.KeyLandmarks.Add(Entry.Site,*It);
+                }
+                Point=S.KeyLandmarks.FindRef(Key.Site).Get();
+            }
+            if (Point && Point->GetWorld()==World) Visit(Point->GetActorLocation(),PryorsPortoFinds::Location(Key.Site),Key.Name);
+        });
+    }
     void Collect(FSheet& S,const APryorsCharacter& Player,const APryorsPlayerController& PC,
         const FTeamOverlay& Team,const FObjective& Target)
     {
@@ -140,12 +254,17 @@ namespace
                 {
                     FString Name=PryorsText::Show(Job->Name);
                     if (Job->Last>Job->First) Name+=FString::Printf(TEXT(" %d"),It->SiteId-Job->First+1);
-                    S.Spots.Emplace(It->SitePoint,Name,Job->Icon,Job->Action,Job->Tool ? Job->Tool : TEXT(""),
+                    auto& Spot=S.Spots.Emplace_GetRef(It->SitePoint,Name,Job->Icon,Job->Action,Job->Tool ? Job->Tool : TEXT(""),
                         Job->Alarm ? Job->Alarm : TEXT(""),It->SiteStatus);
+                    Spot.bCarriedKey=Rob && HasSiteKey(PC.SeizablePack(),It->SiteId);
                 }
             }
             if (Rob && S.Filter<=1)
             {
+                KeyDestinations(S,PC,[&](const FVector& At,const TCHAR* Place,const TCHAR* Name)
+                {
+                    S.Spots.Emplace_GetRef(At,Place,12,Name).bCarriedKey=true;
+                });
                 for (TActorIterator<APryorsPortoSale> Buyer(World);Buyer;++Buyer)
                 {
                     S.Spots.Emplace(Buyer->GetActorLocation(),Buyer->bCargo ? TEXT("Special cargo") : TEXT("Sell loot"),
@@ -242,7 +361,7 @@ void DrawMiniLocations(const FHUDShapes& B,const APryorsCharacter& Player,const 
     const auto Bone=PryorsInk::Bone.CopyWithNewOpacity(Opacity);
     TArray<FVector2D,TInlineAllocator<24>> Occupied;
     Occupied.Add(Project(Player.GetActorLocation()));
-    const auto Pin=[&](const FVector& At,int Icon,float Angle=0)
+    const auto Pin=[&](const FVector& At,int Icon,float Angle=0,bool CarriedKey=false)
     {
         const auto Q=Project(At);
         if (!Inside(Q)) return;
@@ -251,6 +370,7 @@ void DrawMiniLocations(const FHUDShapes& B,const APryorsCharacter& Player,const 
         const bool Exit=Icon==11;
         if (!Exit)
         {
+            if (CarriedKey) B.Ring(Q.X,Q.Y,10,Black,1.5f);
             B.Shape(Q.X,Q.Y,9,false,Bone);
             B.Shape(Q.X,Q.Y,8,false,Black);
         }
@@ -271,8 +391,10 @@ void DrawMiniLocations(const FHUDShapes& B,const APryorsCharacter& Player,const 
     if (Police && PC.ReportUntil>0) Pin(PC.Report,15);
     const bool Rob=PryorsRoles::CanRob(Player);
     if (!Rob && !Police) return;
+    const bool PortoKeys=Rob && PryorsMaps::IsTwin(World);
+    if (PortoKeys) KeyDestinations(Sheet(PC),PC,[&](const FVector& At,const TCHAR*,const TCHAR*){ Pin(At,12,0,true); });
     for (TActorIterator<APryorsHouse> It(World);It;++It)
-        if (const auto* Job=VisibleJob(**It,Rob,Police)) Pin(It->SitePoint,Job->Icon);
+        if (const auto* Job=VisibleJob(**It,Rob,Police)) Pin(It->SitePoint,Job->Icon,0,PortoKeys && HasSiteKey(PC.SeizablePack(),It->SiteId));
 }
 
 FVector2D Probe(int32 W,int32 H,double U,double V)
@@ -458,6 +580,7 @@ void Draw(const FHUDShapes& B,const APryorsCharacter& Player,APryorsPlayerContro
             const float Phase=FMath::Frac(Player.GetWorld()->GetTimeSeconds()*.7f);
             B.Ring(X,Y,Radius+Phase*12,Tint.CopyWithNewOpacity(1-Phase),1.6f);
         }
+        if (A.bCarriedKey) B.Ring(X,Y,Radius+3,Black,1.6f);
         B.Shape(X,Y,Radius+1.6f,false,Light ? Tint : Bone);
         B.Shape(X,Y,Radius,false,Light ? Bone : Tint);
         Symbol(A.Icon,X,Y,Radius*1.25f,Light ? Tint : Bone,A.Angle);

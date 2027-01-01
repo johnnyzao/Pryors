@@ -1,0 +1,46 @@
+{
+  "R02": {
+    "size_mm": [
+      24.65,
+      57.0,
+      5.68
+    ],
+    "triangles": 1744,
+    "ring_minimum_clearance_mm": 2.201,
+    "clear_square_mm": 4.78,
+    "direct_4mm_fit": true
+  },
+  "B02": {
+    "size_mm": [
+      25.98,
+      75.0,
+      6.38
+    ],
+    "triangles": 1800,
+    "ring_minimum_clearance_mm": 1.288,
+    "clear_square_mm": 3.55,
+    "direct_4mm_fit": false
+  },
+  "R04": {
+    "size_mm": [
+      21.7,
+      65.0,
+      5.04
+    ],
+    "triangles": 1376,
+    "ring_minimum_clearance_mm": 2.397,
+    "clear_square_mm": 4.85,
+    "direct_4mm_fit": true
+  },
+  "B08": {
+    "size_mm": [
+      41.01,
+      64.0,
+      6.6
+    ],
+    "triangles": 712,
+    "ring_minimum_clearance_mm": 3.093,
+    "clear_square_mm": 5.98,
+    "direct_4mm_fit": true
+  }
+}

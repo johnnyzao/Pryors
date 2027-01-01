@@ -310,6 +310,12 @@ void APryorsHomeMode::BeginPlay()
 #if !UE_BUILD_SHIPPING
     extern void RunPryorsHomeKitProbe(APryorsHomeMode&);
     RunPryorsHomeKitProbe(*this);
+    if (FParse::Param(FCommandLine::Get(),TEXT("PryorsKeyRackTest")))
+    {
+        extern void RunPryorsKeyRackProbe(APryorsHomeMode&);
+        RunPryorsKeyRackProbe(*this);
+        return;
+    }
     FString CaptureProbe;
     if (FParse::Param(FCommandLine::Get(),TEXT("PlantationCapture")) &&
         FParse::Value(FCommandLine::Get(),TEXT("PryorsBayProbe="),CaptureProbe) && !CaptureProbe.IsEmpty())

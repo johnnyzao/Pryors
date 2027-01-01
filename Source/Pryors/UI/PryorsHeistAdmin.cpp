@@ -43,6 +43,7 @@ namespace PryorsHeistAdmin
 
     static bool IsItem(int32 Kind)
     {
+        if (PryorsPortoItems::Find(Kind)) return true;
         return Kind == Grid::Silk || Kind == Grid::Watch || Grid::IsPracticeKey(Kind) || Grid::IsElectronicsGoods(Kind) || Grid::IsGrocery(Kind) || (Kind >= Grid::PoliceFile && Kind <= Grid::GateAlarm) ||
             (Kind >= BayHeists::PickKind && Kind <= Jobs::FirstPainting + 2 &&
              Kind != BayHeists::DispatchCodeKind && Grid::Valid(uint8(Kind)));
@@ -67,7 +68,7 @@ namespace PryorsHeistAdmin
             Items.Add({Name, Detail, {}, Category, MenuType::TestAction, Index});
         };
         Add(MenuType::Testing, Open, TEXT("Heists"), TEXT("Loot, interiors, sites, missions and events"));
-        for (int32 Kind = Grid::Silk; Kind <= Grid::GroceryLast; ++Kind)
+        for (int32 Kind = Grid::Silk; Kind <= PryorsPortoItems::Last; ++Kind)
         {
             if (!IsItem(Kind)) continue;
             const auto Def = Grid::Describe(uint8(Kind));

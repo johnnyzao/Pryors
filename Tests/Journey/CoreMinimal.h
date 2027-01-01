@@ -60,6 +60,8 @@ struct FVector
 namespace FParse { inline int HexNumber(const char* text) { return int(std::strtol(text,nullptr,16)); } }
 class UObject;
 class UWorld;
+class AActor;
+template<class T> struct TWeakObjectPtr {};
 constexpr int INDEX_NONE=-1;
 constexpr int32 MAX_int32=INT32_MAX;
 namespace FCString { inline auto Strcmp=std::strcmp; }

@@ -13,7 +13,7 @@ class UCanvas;
 // Plot, phases, safe, pouch and storage in My Base. Every change is saved at once in the practice profile.
 struct FPryorsHomePanel
 {
-    enum class EPage : uint8 { House, Safe, Store, Raid, Box, Rent, Mei, Market, Conversation };
+    enum class EPage : uint8 { House, Safe, Store, Raid, Box, Rent, Mei, Market, Conversation, KeyRack };
     bool BackToMei();
 
     bool IsOpen() const { return bOpen; }
@@ -37,7 +37,7 @@ private:
     // Back to the page of the house, or out.
     void Leave(APryorsPlayerController& PC);
     // The storage and the gate box are the inventory of the game, so they have its scale and pointer.
-    bool ShowsItems() const { return Page==EPage::Store || Page==EPage::Box; }
+    bool ShowsItems() const { return Page==EPage::Store || Page==EPage::Box || Page==EPage::KeyRack; }
     // The other pages have the look of the inventory too, in the scale of PryorsCleanCanvas.h.
     void TickRent(APryorsPlayerController& PC);
     void DrawRent(AHUD& HUD,UCanvas& Canvas,const APryorsPlayerController& PC) const;
@@ -46,12 +46,14 @@ private:
     void HousePointer(APryorsPlayerController& PC,FVector2D Point,bool bPressed,bool bDown,double Now);
 #if !UE_BUILD_SHIPPING
     friend struct FPryorsSCProbe;
+    friend struct FPryorsKeyRackProbe;
     void ProbePurchase(APryorsPlayerController& PC,int32 Phase);
 #endif
     void DrawHouse(AHUD& HUD,UCanvas& Canvas,const APryorsPlayerController& PC) const;
     void TickSafe(APryorsPlayerController& PC);
     void DrawSafe(AHUD& HUD,UCanvas& Canvas,const APryorsPlayerController& PC) const;
     void TickItems(APryorsPlayerController& PC);
+    void ItemsPointer(APryorsPlayerController& PC,float W,float H,FVector2D Pt,bool bLeft,bool bRight);
     void DrawItems(AHUD& HUD,UCanvas& Canvas,const APryorsPlayerController& PC) const;
     PryorsFieldInventoryUI::FView ItemsView(FVector2D Cursor) const;
     int32 RoomOf(PryorsFieldInventoryUI::EZone Zone) const;

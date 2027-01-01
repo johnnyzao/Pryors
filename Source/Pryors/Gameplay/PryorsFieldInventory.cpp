@@ -22,6 +22,7 @@
 #include "PryorsLegendaryJeweller.h"
 #include "PryorsPortoJ1.h"
 #include "PryorsPortoLoot.h"
+#include "PryorsPortoItems.h"
 #include "PryorsValuables.h"
 #include "PryorsCombatKits.h"
 #include "PryorsFieldCache.h"
@@ -737,6 +738,7 @@ bool APryorsPlayerController::CanAccessFieldTarget(const APryorsCharacter& Runne
     }
     if (const auto* Box=Cast<APryorsFieldCache>(FieldTarget.Get()))
     {
+        if (Box->IsA<APryorsPortoLock>() && (!Box->FurnitureState || !PryorsRoles::CanRob(Runner))) return false;
         if (Box->FurnitureIndex!=INDEX_NONE)
         {
             const auto* Home=Cast<APryorsHouse>(Box->GetOwner());
@@ -1080,6 +1082,12 @@ void APryorsPlayerController::ServerFieldAccess_Implementation(int32 Request,uin
     {
         if (auto* Box=Cast<APryorsFieldCache>(Target); Box && Box->CanReach(*Runner))
         {
+            if (Box->IsA<APryorsPortoLock>() && (!PryorsRoles::CanRob(*Runner) ||
+                (!Box->FurnitureState && Box->OpenSeconds()<=0)))
+            {
+                ClientFieldAccess(Request,0);
+                return;
+            }
             // Reserved displays only open through a server shelf gesture.
             // A client-supplied request number cannot imitate this guard.
             if (const auto* Display=Cast<APryorsJewelleryCase>(Box); Display && Display->RequiredKey &&
@@ -1300,6 +1308,19 @@ bool APryorsPlayerController::HasHeistGold() const
 
 bool APryorsPlayerController::GrantHeistItem(uint8 Kind,const APryorsMarket* SourceMarket)
 {
+    if (PryorsPortoItems::Find(Kind))
+    {
+        if (!HasAuthority() || !bFieldReady || !AdminMode() || SavedAdminSession() || SourceMarket) return false;
+        auto* OwnerGame=GetWorld()->GetAuthGameMode<APryorsGameMode>();
+        if (!OwnerGame) return false;
+        FPryorsFieldItem Sample{OwnerGame->AllocateFieldItem(),Kind,0,true};
+        Sample.Rarity=Describe(Kind).Rarity;
+        Sample.bAdminSample=true;
+        Sample.SampleOwner=this;
+        if (!Insert(FieldPack,Sample,INDEX_NONE,FieldPackCells())) return false;
+        ForceNetUpdate();
+        return true;
+    }
     // Only the server-side market pickup supplies a source after its slot and reach checks.
     const auto* Shopper=SourceMarket ? Cast<APryorsCharacter>(GetPawn()) : nullptr;
     const bool bPortoGrocery=Shopper && PryorsFieldGrid::IsGrocery(Kind) && PryorsMaps::IsTwin(GetWorld()) &&
@@ -1485,7 +1506,9 @@ void APryorsPlayerController::RestockFieldAmmo()
 bool APryorsPlayerController::TakeHome(APryorsCharacter& Runner,bool bMove,bool bHardcore)
 {
     const bool bPrivateStandalone=bHardcore && GetWorld() && GetWorld()->GetNetMode()==NM_Standalone;
-    if (!HasAuthority() || !bFieldReady || (!UsesNotes() && !bPrivateStandalone)) return true;
+    if (!HasAuthority() || !bFieldReady) return true;
+    const bool bCredentialsOnly=!UsesNotes() && !bPrivateStandalone;
+    if (bCredentialsOnly && !UPryorsProgress::Of(GetWorld())) return true;
     SyncMagazines(Runner);
     // The rounds every visit starts with are free, so only the others are kept.
     int32 Free[AmmoCount]={};
@@ -1498,7 +1521,16 @@ bool APryorsPlayerController::TakeHome(APryorsCharacter& Runner,bool bMove,bool 
     for (const auto* Items : {&FieldPack,&FieldPouch,&FieldEquipment})
         for (auto Item : *Items)
         {
-            if (Item.bPersonal || !PryorsHomeStore::Keeps(Item.Kind)) continue;
+            if (Item.bAdminSample || Item.bPersonal || !PryorsHomeStore::Keeps(Item.Kind)) continue;
+            // Online weapons and credits have separate service records. Only the
+            // carried list survives in this wallet, even when a house is owned.
+            if (bCredentialsOnly)
+            {
+                if (!IsPortoCredential(Item.Kind)) continue;
+                if (!PryorsHomeStore::StoreCargo(Home,Item)) return false;
+                Taken.Add(Item.Id,Item.Count);
+                continue;
+            }
             if (IsAmmo(Item.Kind))
             {
                 int32& Left=Free[Item.Kind-AmmoBase];
@@ -1561,7 +1593,7 @@ bool APryorsPlayerController::OpenHomePack(bool bHardcore)
     const int32 Before=Packed.Num();
     Packed.RemoveAll([&](const FPryorsFieldItem& Item)
     {
-        if (CargoOnly && !IsValuable(Item.Kind)) return false;
+        if (CargoOnly && !PryorsHomeStore::IsCargo(Item.Kind)) return false;
         if (StackLimit(Item.Kind)>1)
             return AddUnits(FieldPack,Item.Kind,Item.Count,false,[Game]{return Game->AllocateFieldItem();},FieldPackCells());
         auto Out=Item;
@@ -2856,9 +2888,10 @@ void APryorsPlayerController::FieldCarOwner(const APryorsCar& Car)
 
 bool APryorsPlayerController::SpendHeistTool(uint8 Kind)
 {
-    if (!HasAuthority() || !bFieldReady || Kind<100 || Kind>108) return false;
-    const int32 Slot=FieldPack.IndexOfByPredicate([Kind](const FPryorsFieldItem& Item)
-        {return Item.Kind==Kind && Item.Count>0;});
+    if (!HasAuthority() || !bFieldReady || ((Kind<100 || Kind>108) && !PryorsPortoItems::IsCredential(Kind))) return false;
+    const int32 Slot=FieldPack.IndexOfByPredicate([this,Kind](const FPryorsFieldItem& Item)
+        {return Item.Kind==Kind && Item.Count>0 &&
+            (!Item.bAdminSample || (Item.SampleOwner.Get()==this && AdminMode() && !SavedAdminSession()));});
     if (Slot==INDEX_NONE) return false;
     if (Kind==BayHeists::CrowbarKind) return true;
     if (Kind!=BayHeists::DrillKind || ++FieldPack[Slot].DrillUses>=3)

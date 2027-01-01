@@ -22,9 +22,9 @@ EXE = ENGINE / "Engine/Binaries/Win64/UnrealEditor-Cmd.exe"
 DEFAULT_LEVEL = "/Game/Pryors/Maps/PortoGaia"
 
 
-def settings(prefix, network=False):
-    parser = argparse.ArgumentParser(description=__doc__ if network else
-                                     "Run through python -B Tools/RunTest.py -n 1 -- python -B Tests/porto_loot_visit.py")
+def settings(prefix, network=False, description=None):
+    parser = argparse.ArgumentParser(description=description or (__doc__ if network else
+                                     "Run through python -B Tools/RunTest.py -n 1 -- python -B Tests/porto_loot_visit.py"))
     parser.add_argument("project", type=Path, nargs="?", default=ROOT / "Pryors.uproject")
     parser.add_argument("--map", dest="level", default=DEFAULT_LEVEL,
                         help="Unreal package path of the PortoGaia level to test")

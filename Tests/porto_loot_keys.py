@@ -16,9 +16,11 @@ def check_keys(log, guest, active, picked):
     placements = [tuple(map(int, row)) for row in re.findall(
         r"PORTO_LOOT key=(\d+) id=(\d+) house=(\d+) drawer=(\d+)", log)]
     assert len({uid for _, uid, _, _ in placements}) == len(placements), "Duplicate credential IDs"
-    assert all(0 <= home < 6 and 0 <= drawer < 2 and uid > 0 for _, uid, home, drawer in placements)
+    assert all(uid > 0 and ((home < 6 and drawer < 2) or (6 <= home < 9 and drawer == 2))
+               for _, uid, home, drawer in placements)
+    assert all(any(k == KEYS[code] and home < 6 for k, _, home, _ in placements) for code in active)
     assert Counter(row[0] for row in placements) == Counter({KEYS[code]: 2 for code in active}), placements
-    if len({row[2] for row in placements}) == 6 and len(active) == 6:
+    if len({row[2] for row in placements if row[2] < 6}) == 6 and len(active) == 6:
         assert len({row[2] for row in placements[:6]}) == 6, "First round concentrated in one home"
     opened = re.findall(r"PORTO_LOOT unlocked=(\d+)", log)
     used = re.findall(r"PORTO_LOOT consumed=(\d+) remaining=0", log)
@@ -87,7 +89,11 @@ def check():
                f"PORTO_LOOT pair first={picked} second={sibling} full=1 shared=1")
         remote = f"PORTO_LOOT remote_locked={credential}"
         check_keys(log, remote, [site], picked)
-        for bad in [log.replace("id=42", "id=41"), log.replace("house=2", "house=9"),
+        route = log.replace("house=2 drawer=1", "house=7 drawer=2")
+        check_keys(route, remote, [site], picked)
+        for bad in [route.replace("house=7 drawer=2", "house=7 drawer=1"),
+                    route.replace("house=0 drawer=0", "house=6 drawer=2"),
+                    log.replace("id=42", "id=41"), log.replace("house=2", "house=9"),
                     log.replace("denied=1", "denied=0"), log.replace("remaining=0", "remaining=1"),
                     log+f"\nPORTO_LOOT unlocked={credential}"]:
             try:
@@ -95,7 +101,7 @@ def check():
             except AssertionError:
                 continue
             raise AssertionError("Invalid credential log accepted")
-    print("PASS six credentials, 4,096 location and home subsets, 13 transfer traces, 65 invalid samples")
+    print("PASS six credentials, 4,096 location and home subsets, 26 transfer traces, 91 invalid samples")
 
 
 if __name__ == "__main__":

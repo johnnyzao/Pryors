@@ -5,8 +5,12 @@
 #include "PryorsHomeRooms.h"
 #include "PryorsHomeKitchen.h"
 #include "PryorsHomeSecrets.h"
+#include "PryorsHomeKeyRack.h"
+#include "PryorsHomeMode.h"
+#include "PryorsPortoItems.h"
 #include "PryorsNeighbourhoodSpots.h"
 
+#include "CollisionQueryParams.h"
 #include "Components/BoxComponent.h"
 #include "PryorsMeadowComponent.h"
 #include "Hash/Blake3.h"
@@ -21,6 +25,7 @@
 #include "Engine/StaticMesh.h"
 #include "Engine/World.h"
 #include "GameFramework/Actor.h"
+#include "GameFramework/Pawn.h"
 #include "HAL/IConsoleManager.h"
 #include "Materials/MaterialInstanceDynamic.h"
 #include "Misc/ConfigCacheIni.h"
@@ -41,6 +46,9 @@
 #include "PryorsStreetName.h"
 #include "PryorsText.h"
 #include "EngineUtils.h"
+#if WITH_DEV_AUTOMATION_TESTS
+#include "Misc/AutomationTest.h"
+#endif
 
 // Kept out of the global names, where the engine's own templates would trip over them.
 namespace PryorsNeighbourhoodPlan::Built
@@ -2345,6 +2353,8 @@ void UPryorsMeadowComponent::GetMeshId(FString& OutMeshId)
     OutMeshId=TEXT("PryorsMeadow_")+LexToString(Hash.Finalize());
 }
 
+#include "PryorsHomeKeyRack.inl"
+
 void PryorsNeighbourhood::FurnishStreet(UWorld& World)
 {
     using namespace PryorsNeighbourhoodPlan;
@@ -2382,6 +2392,12 @@ void PryorsNeighbourhood::Build(UWorld& World)
         else House(Site,PlotKind(I),I,bOwn);
     }
     House(Site,Owner,Plots,bOwner);
+    if (bRentalStreet && Account.House)
+    {
+        Site.Frame=KeyRack();
+        MountRails(Site);
+        ShowKeys(World,Account);
+    }
     PryorsSceneryDetail::Register(*Actor);
     ShowName(World);
     ShowDevices(World);

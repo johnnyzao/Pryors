@@ -117,8 +117,13 @@ namespace PryorsGateBox
         if (To==BoxRoom && (!Grid::IsGateItem(Whole.Kind) || ToCell>=Spaces(Base.House) ||
             (Whole.Kind==Grid::GateAlarm && Grid::Units(Target,Whole.Kind)))) return false;
         auto Item=Whole;
-        Item.Id=1;
-        for (const auto& Room : Base.Rooms) for (const auto& Each : Room) Item.Id=FMath::Max(Item.Id,Each.Id+1);
+        // A whole key or card moves between the real rooms. Only stacks
+        // and objects crossing the separate box namespace need fresh IDs.
+        if (!Grid::IsPortoCredential(Item.Kind))
+        {
+            Item.Id=1;
+            for (const auto& Room : Base.Rooms) for (const auto& Each : Room) Item.Id=FMath::Max(Item.Id,Each.Id+1);
+        }
         const auto Join=[&]
         {
             const int32 Open=Grid::FindStack(Target,Item,ToCell);
@@ -182,11 +187,14 @@ namespace PryorsGateBox
             auto Left=Source;
             Left.FindByPredicate([&](const FPryorsFieldItem& Each) { return Each.Cell==FromCell; })->Id=Moving.Id;
             if (!Grid::CanSwap(Left,RoomCells(Base,From),Target,RoomCells(Base,To),Moving,ToCell)) return false;
-            // Each one takes the number of the place it goes to, so none repeats.
+            // Only the gate box has its own numbering. Keep physical IDs
+            // when exchanging a key with another item in the shared rooms.
             auto Back=*Other;
-            Moving.Id=Back.Id;
+            const bool KeepIds=From!=BoxRoom && To!=BoxRoom &&
+                (Grid::IsPortoCredential(Moving.Kind) || Grid::IsPortoCredential(Back.Kind));
+            Moving.Id=KeepIds ? Item->Id : Back.Id;
             Moving.Cell=uint8(ToCell);
-            Back.Id=Item->Id;
+            if (!KeepIds) Back.Id=Item->Id;
             Back.Cell=Item->Cell;
             *Other=Moving;
             *Item=Back;

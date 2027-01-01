@@ -133,6 +133,24 @@ test('a repeated save changes nothing, and its number cannot be reused', async (
     check(s.env.DB);
 });
 
+test('Porto keys survive a server change and a used copy stays spent', async () => {
+    const s = await service();
+    const p = await s.player('Keeper');
+    const carried = [102, 103, 104, 105, 181, 182, 183, 184, 185, 186].map(k => ({ k, n: 2 }));
+    assert.equal((await s.enter(p, s.key)).status, 200);
+    await s.ok(p, [], { carried, close: true });
+    const next = await s.enter(p, s.other);
+    assert.deepEqual(next.body.profile.carried, carried);
+    const remaining = carried.map(({ k }) => ({ k, n: 1 }));
+    const departure = [s.entry(p, { carried: remaining, close: true })];
+    for (let retry = 0; retry < 2; retry++) {
+        assert.equal((await s.saveAll(s.other, departure, 'save-porto-trip')).status, 200);
+    }
+    const last = await s.enter(p, s.key);
+    assert.deepEqual(last.body.profile.carried, remaining);
+    assert.equal((await s.me(p)).credits, 0);
+});
+
 test('one match at a time', async () => {
     const s = await service();
     const p = await s.player('Duplo');

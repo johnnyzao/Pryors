@@ -19,7 +19,7 @@ namespace PryorsFieldInventoryUI
     // Field-only loot and visit tools. ID 109 is a dispatch code, not an inventory item.
     inline bool HasLootIcon(int32 Id)
     {
-        if (PryorsPortoFinds::Find(Id) || PryorsPortoKeys::Find(Id)) return true;
+        if (PryorsPortoFinds::Find(Id) || PryorsPortoKeys::Find(Id) || PryorsPortoItems::Find(Id)) return true;
         return (Id>=64 && Id<=66) || (Id>=100 && Id<=108) || (Id>=110 && Id<=141) || PryorsFieldGrid::IsPracticeKey(Id) || PryorsFieldGrid::IsElectronicsGoods(Id) || PryorsFieldGrid::IsGrocery(Id);
     }
 
@@ -182,6 +182,10 @@ namespace PryorsFieldInventoryUI
         FString PrimaryAction, SecondaryAction;
         // Home only: the tab of the storage on screen, how many objects each has, the count of the box, what closes and a warning.
         static constexpr int32 StoreTabs=3;
+        // Only the ordinary storage page offers the weapon catalogue.
+        int32 VisibleStoreTabs() const { return PackAction.IsEmpty() || bKeyRack ? StoreTabs-1 : StoreTabs; }
+        bool bKeyRack=false;
+        uint64 PackBlocked=0;
         TArray<FItem> Store;
         int32 StoreTab=0, StoreCounts[StoreTabs]={}, SourceCount=0;
         FString SourceUsed, CloseName, Notice;

@@ -442,11 +442,18 @@ bool APryorsPlayerController::LeavePorto(APryorsCharacter& Runner)
     using namespace PryorsFieldGrid;
     auto Next=Wallet;
     const bool Driver=Car->Driver==&Runner;
-    const auto Store=[&Next,Notes=UsesNotes()](const auto& Items)
+    const auto Store=[&Next,Notes=UsesNotes()](const auto& Items,bool bTrunk)
     {
         for (const auto& Item:Items)
         {
-            if (Item.bPersonal || !IsValuable(Item.Kind)) continue;
+            if (Item.bPersonal || Item.bAdminSample) continue;
+            // TakeHome handles carried keys once. Only the driver takes trunk keys.
+            if (bTrunk && IsPortoCredential(Item.Kind))
+            {
+                if (!(Notes ? PryorsHomeStore::Arrive(Next,Item) : PryorsHomeStore::StoreCargo(Next,Item))) return false;
+                continue;
+            }
+            if (!IsValuable(Item.Kind)) continue;
             if (Notes && Item.Kind==Cash)
             {
                 if (Item.Count>PryorsTrade::MostPackCells*CashStack-Next.PackNotes) return false;
@@ -468,7 +475,7 @@ bool APryorsPlayerController::LeavePorto(APryorsCharacter& Runner)
         return true;
     };
     const auto Before=Wallet;
-    bool Fits=Store(FieldPack) && (!Driver || Store(Car->FieldStock)) &&
+    bool Fits=Store(FieldPack,false) && (!Driver || Store(Car->FieldStock,true)) &&
         AddGoods(Silk,Cloth) && AddGoods(Watch,Watches);
     if (Fits)
     {
@@ -483,10 +490,11 @@ bool APryorsPlayerController::LeavePorto(APryorsCharacter& Runner)
     }
     if (auto* State=Runner.GetPlayerState<APryorsPlayerState>()) State->ClearWanted();
     bRiverLeaving=true;
-    const auto Cargo=[](const FPryorsFieldItem& Item){return !Item.bPersonal && IsValuable(Item.Kind);};
+    const auto Cargo=[](const FPryorsFieldItem& Item){return !Item.bPersonal && !Item.bAdminSample && IsValuable(Item.Kind);};
     FieldPack.RemoveAll(Cargo);
     // The local cash pouch already has its own persistent balance.
-    if (Driver) Car->FieldStock.RemoveAll(Cargo);
+    if (Driver) Car->FieldStock.RemoveAll([](const FPryorsFieldItem& Item)
+        { return !Item.bPersonal && !Item.bAdminSample && PryorsHomeStore::IsCargo(Item.Kind); });
     Cloth=Watches=0;
     if (auto* Online=UPryorsProgress::Of(GetWorld())) Online->SaveDeparture(*this);
     else Statement(Wallet.Encode(),-9,0);

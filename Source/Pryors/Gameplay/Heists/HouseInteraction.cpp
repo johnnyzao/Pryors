@@ -5,6 +5,8 @@
 #include "PryorsCaseWatch.h"
 #include "PryorsCharacter.h"
 #include "PryorsFieldCache.h"
+#include "PryorsPortoLoot.h"
+#include "PryorsPortoItems.h"
 #include "PryorsInventoryTypes.h"
 #include "PryorsRoles.h"
 #include "PryorsPlayerState.h"
@@ -71,7 +73,8 @@ void APryorsPlayerController::AdvanceFurniture()
         ReleaseFurniture();
         ClientFieldAccess(FieldAuthorityRequest,0);
     };
-    // A piece on its own has no place, lock or alarm, only the wait.
+    // Standalone furniture uses the same hold and interruption rules with
+    // or without a Porto credential. The first operator owns the whole hold.
     if (Box && Box->FurnitureIndex==INDEX_NONE)
     {
         if (!Runner || GetPawn()!=Runner || Runner->Out() || Runner->Downed() ||
@@ -81,6 +84,19 @@ void APryorsPlayerController::AdvanceFurniture()
             return;
         }
         if (!Box->FurnitureState && Box->OpeningBy.IsValid() && Box->OpeningBy.Get()!=this) { Cancel(); return; }
+        const auto* Access=Cast<APryorsPortoLock>(Box);
+        if (Access && (!PryorsRoles::CanRob(*Runner) || Runner->Surrendered() || Runner->InCustody() ||
+            bVaultRejected || !bFieldReady || !PryorsPortoItems::IsCredential(Access->AccessKind)))
+        {
+            Cancel();
+            return;
+        }
+        if (Access && !Box->FurnitureState && !PryorsFieldGrid::Units(FieldPack,Access->AccessKind))
+        {
+            CityNotice(PryorsPortoItems::Find(Access->AccessKind)->Name,true);
+            Cancel();
+            return;
+        }
         const double Now=GetWorld()->GetTimeSeconds();
         if (!Box->FurnitureState && Box->OpeningBy.Get()!=this)
         {
@@ -89,7 +105,16 @@ void APryorsPlayerController::AdvanceFurniture()
             BeginGesture(*Box,*Runner,Box->OpenSeconds());
         }
         if (!Box->FurnitureState && Now<Box->OpeningUntil) return;
-        if (!Box->FurnitureState) OpenHeistFurniture(*Box);
+        if (!Box->FurnitureState)
+        {
+            // Both the debit and the state change happen on this server tick.
+            if (Access && (Box->Stock.IsEmpty() || !SpendHeistTool(Access->AccessKind)))
+            {
+                Cancel();
+                return;
+            }
+            OpenHeistFurniture(*Box);
+        }
         ServerFieldAccess_Implementation(FieldAuthorityRequest,uint8(PryorsInventory::EMode::Loot),Box);
         return;
     }

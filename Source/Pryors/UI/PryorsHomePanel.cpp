@@ -8,6 +8,7 @@
 #include "PryorsHUDPen.h"
 #include "PryorsGateBox.h"
 #include "PryorsHomeGuards.h"
+#include "PryorsHomeKeyRack.h"
 #include "PryorsHomeMode.h"
 #include "PryorsHomeSecurity.h"
 #include "PryorsHouseRules.h"
@@ -27,6 +28,7 @@ void FPryorsHomePanel::Open(APryorsPlayerController& PC,EPage Wanted,int32 PlotN
 {
     using namespace PryorsHomePage;
     if (bOpen) return;
+    if (Wanted==EPage::KeyRack && (!PC.GetPawn() || !PryorsNeighbourhood::CanUseKeyRack(*PC.GetPawn()))) return;
     if (Wanted==EPage::Rent && (!PryorsNeighbourhood::RentalAvailable(PlotNumber) || PC.GetNetMode()!=NM_Standalone || PryorsOnline::On())) return;
     bAtMei=Wanted==EPage::Mei;
     RentalNumber=PlotNumber;
@@ -36,6 +38,7 @@ void FPryorsHomePanel::Open(APryorsPlayerController& PC,EPage Wanted,int32 PlotN
     OpenFrame=GFrameCounter;
     OnlineRead=-1;
     bLoaded=Base.Load();
+    if (Wanted==EPage::KeyRack && (!bLoaded || !Base.House)) { bOpen=false; return; }
     Stage=Base.House==4 ? 2 : FMath::Clamp(Base.House-1,0,Phases-1);
     Show(Wanted);
     if (auto* Runner=Cast<APryorsCharacter>(PC.GetPawn())) Runner->SuspendMatchInput();
@@ -74,6 +77,7 @@ void FPryorsHomePanel::Close(APryorsPlayerController& PC)
 
 bool FPryorsHomePanel::Commit(APryorsPlayerController& PC,TFunctionRef<bool(PryorsCity::FBase&)> Change,bool bCue)
 {
+    const auto Before=PryorsHomeKeyRack::Stored(Base);
     PryorsCity::FBase Changed;
     // The plantation writes to the same profile, so both use the same lock.
     const bool bSaved=Changed.Load() && Change(Changed) && PryorsPlantation::WithVaultWrite([&] { return Changed.Save(); });
@@ -81,7 +85,11 @@ bool FPryorsHomePanel::Commit(APryorsPlayerController& PC,TFunctionRef<bool(Pryo
     bError=!bSaved;
     FeedbackUntil=FPlatformTime::Seconds()+2.6;
     if (bCue || bError) PryorsSfx::Menu(&PC,bError ? PryorsSfx::EMenu::Back : PryorsSfx::EMenu::Latch);
-    if (auto* Mode=PC.GetWorld()->GetAuthGameMode<APryorsHomeMode>(); bSaved && Mode) Mode->HomeAccount=Base;
+    if (auto* Mode=PC.GetWorld()->GetAuthGameMode<APryorsHomeMode>(); bLoaded && Mode)
+    {
+        if (bSaved) Mode->HomeAccount=Base;
+        if (Before!=PryorsHomeKeyRack::Stored(Base)) PryorsNeighbourhood::ShowKeys(*PC.GetWorld(),Base);
+    }
     return bSaved;
 }
 
@@ -153,7 +161,7 @@ void FPryorsHomePanel::Tick(APryorsPlayerController& PC)
         else Leave(PC);
         return;
     }
-    if (!PC.GetPawn()) { Close(PC); return; }
+    if (!PC.GetPawn() || (Page==EPage::KeyRack && !PryorsNeighbourhood::CanUseKeyRack(*PC.GetPawn()))) { Close(PC); return; }
 
     if (bAtMei && Page!=EPage::Safe) TickMei(PC);
     else if (ShowsItems()) TickItems(PC);

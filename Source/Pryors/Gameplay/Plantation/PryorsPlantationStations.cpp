@@ -2,6 +2,7 @@
 #include "GameFramework/GameModeBase.h"
 #include "Components/ExponentialHeightFogComponent.h"
 #include "PryorsHomeAudio.h"
+#include "PryorsHomeKeyRack.h"
 #include "PryorsPlantationFloor.h"
 #include "PryorsPlantationRules.h"
 #include "PryorsPlantationStore.h"
@@ -90,6 +91,13 @@ namespace PryorsPlantation
                 return {EStation::Grate,0,Grate()};
             FFocus Found;
             double Near=DBL_MAX;
+            const FTransform Rack=PryorsNeighbourhood::KeyRack();
+            if (PryorsHomeKeyRack::InReach(Rack,Position))
+            {
+                Near=Ray ? Ray->Score(Rack.GetLocation(),FVector(3,50,44),Rack.GetRotation()) :
+                    FVector::Dist2D(Position,Rack.GetLocation());
+                if (Near<DBL_MAX) Found={EStation::KeyRack,0,Rack.GetLocation()};
+            }
             struct FHomeSpot { EStation Station; FVector At,Size; };
             for (const FHomeSpot& Spot : {FHomeSpot{EStation::GateBox,GateBox(),FVector(80,14,55)},
                 FHomeSpot{EStation::Desk,Desk(),FMath::Abs(PryorsNeighbourhood::DeskFront().X)>.5 ? FVector(36,70,32) : FVector(70,36,32)},FHomeSpot{EStation::Safe,Safe(),FVector(24,28,26)},
@@ -342,6 +350,7 @@ void FPryorsPlantationFloor::Interact(APryorsPlayerController& PC,Store& Plantat
     case EStation::GateBox: Home.Open(PC,FPryorsHomePanel::EPage::Box); break;
     case EStation::Safe: Home.Open(PC,FPryorsHomePanel::EPage::Safe); break;
     case EStation::Lockers: Home.Open(PC,FPryorsHomePanel::EPage::Store); break;
+    case EStation::KeyRack: Home.Open(PC,FPryorsHomePanel::EPage::KeyRack); break;
     case EStation::Workshop:
         // Without the car, the caption already says what is missing.
         if (PryorsCarBench::Nearest(PC) && !PryorsCarBench::Open(PC)) PC.CityNotice(TEXT("Blocked"),true);
@@ -433,6 +442,7 @@ void FPryorsPlantationFloor::Tick(APryorsPlayerController& PC,float Dt)
         if (Focus.Station==EStation::Workshop && (PC.bShowMouseCursor || APryorsHomeMode::Raiding(&World) ||
             PryorsCarBench::BehindCar(World,Ray,Focus.Target))) Focus={};
         if (Focus.Station==EStation::GateBox && !PryorsNeighbourhood::Owned()) Focus={};
+        if (Focus.Station==EStation::KeyRack && !PryorsNeighbourhood::CanUseKeyRack(*Player)) Focus={};
         if (Focus.Station==EStation::Gate && APryorsHomeMode::Raiding(&World)) Focus={};
         if (Pressed && (bReady || Focus.Station==EStation::Stairs || Focus.Station==EStation::Ladder)) Interact(PC,Plantation,Now);
     }
@@ -462,6 +472,8 @@ void FPryorsPlantationFloor::Draw(AHUD& HUD,UCanvas& Canvas,APryorsPlayerControl
         PryorsPrompt::Action(Board,PC,Focus.Target,bParked ? PryorsKeys::Name(EPryorsAction::Use) : PryorsPrompt::Locked,
             bParked ? TEXT("Open workshop") : TEXT("Park your empty car first"));
     }
+    if (bReady && Focus.Station==EStation::KeyRack)
+        PryorsPrompt::Action(Board,PC,Focus.Target,PryorsKeys::Name(EPryorsAction::Use),TEXT("Key rack"));
     if (Focus.Station==EStation::Hatch || Focus.Station==EStation::Stairs)
         PryorsPrompt::Action(Board,PC,Focus.Target,PryorsKeys::Name(EPryorsAction::Use),Focus.Station==EStation::Hatch ? TEXT("Go down") : TEXT("Go up"));
     if (bReady && (Focus.Station==EStation::Gate || Focus.Station==EStation::Desk || Focus.Station==EStation::Safe ||

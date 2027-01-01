@@ -23,7 +23,10 @@ ALLOWED = {"Português", "MATINÉ"}
 ALLOWED.update({"Ponte Luís I", "Praça da Ribeira", "Largo de São Domingos",
                 "Praça da Batalha", "Largo Joaquim Magalhães", "São Bento", "Bolhão",
                 "Casa da Música", "Estádio do Dragão", "Bolhão Merchant's Ledger",
-                "Bolhão Gallery Safe Key", "Locked Bolhão gallery safe", "Bolhão gallery safe key required"})
+                "Bolhão Gallery Safe Key", "Locked Bolhão gallery safe", "Bolhão gallery safe key required",
+                "Sé flat key", "Sé merchant flat", "Campanhã former player flat", "Café Vilar storeroom",
+                "Bolhão warehouse key", "Bolhão merchant warehouse", "Estádio do Dragão changing room",
+                "Estádio do Dragão club office", "Estádio do Dragão club archive"})
 
 errors, english = [], {}
 for number, line in enumerate(TABLE.read_text(encoding="utf-8").splitlines(), 1):

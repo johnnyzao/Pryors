@@ -91,6 +91,8 @@ namespace
             return {PryorsPortoFinds::Location(Key->Site),Epic,1,1};
         if (const auto* Local=PryorsPortoFinds::Find(Kind))
             return {TEXT("Valuables"),Local->Rarity,Local->Width,Local->Height};
+        if (const auto* Item=PryorsPortoItems::Find(Kind))
+            return {PryorsPortoItems::Detail(*Item),Item->Rarity,Item->Width,Item->Height};
         if (const auto* V=BayHeists::FindValuable(Kind))
             return {TEXT("Valuables"),uint8(V->Rarity),uint8(V->Width),uint8(V->Height)};
         if (Kind==PoliceFile) return {TEXT("Take it to the dock"),Legendary,2,1};
@@ -194,11 +196,17 @@ bool PryorsFieldGrid::IsPistol(uint8 Kind)
     return IsWeapon(Kind) && WeaponDesigns::IsPistol(Kind-WeaponBase);
 }
 
+bool PryorsFieldGrid::IsPortoCredential(uint8 Kind)
+{
+    return (Kind>=BayHeists::FirstSafeKey && Kind<=BayHeists::MedicalPass) ||
+        PryorsPortoKeys::Find(Kind) || PryorsPortoItems::IsCredential(Kind);
+}
+
 int32 PryorsFieldGrid::FencePrice(const FPryorsFieldItem& Item,int32 Point,int32 Count)
 {
     const uint8 Kind=Item.Kind;
-    if (!Valid(Kind) || Kind==Cash || (Item.bPersonal && IsTrialWeapon(Kind)) ||
-        IsPracticeKey(Kind) || PryorsPortoKeys::Find(Kind)) return 0;
+    if (Item.bAdminSample || !Valid(Kind) || Kind==Cash || (Item.bPersonal && IsTrialWeapon(Kind)) ||
+        IsPracticeKey(Kind) || IsPortoCredential(Kind)) return 0;
     auto Lot=Item;
     if (Count!=INDEX_NONE) Lot.Count=Count;
     if (Lot.Count<=0 || Lot.Count>Item.Count) return 0;
@@ -258,6 +266,8 @@ PryorsFieldGrid::FDefinition PryorsFieldGrid::Describe(uint8 Kind)
         return {Key->Name,Shape.Detail,0,Shape.Rarity,Shape.Width,Shape.Height};
     if (const auto* Local=PryorsPortoFinds::Find(Kind))
         return {Local->Name,Shape.Detail,Local->Value,Shape.Rarity,Shape.Width,Shape.Height};
+    if (const auto* Item=PryorsPortoItems::Find(Kind))
+        return {Item->Name,Shape.Detail,Item->Value,Shape.Rarity,Shape.Width,Shape.Height};
     if (const auto* V=BayHeists::FindValuable(Kind))
         return {UTF8_TO_TCHAR(V->Name),Shape.Detail,V->Credits,Shape.Rarity,Shape.Width,Shape.Height};
     FString Name;

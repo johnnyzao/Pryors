@@ -6,7 +6,7 @@
 
 namespace PryorsPlantation
 {
-    enum class EStation : uint8 { None, Hatch, Stairs, Planter, Processing, Guns, Shelf, Locker, Panel, Grate, Ladder, Sign, Gate, Desk, Safe, Lockers, GateBox, Door, Workshop };
+    enum class EStation : uint8 { None, Hatch, Stairs, Planter, Processing, Guns, Shelf, Locker, Panel, Grate, Ladder, Sign, Gate, Desk, Safe, Lockers, GateBox, Door, Workshop, KeyRack };
     enum class EPlant : uint8 { Empty, Cutting, Young, Ready, Harvested, Dry };
     EPlant PlantStage(const State& Plantation,int Index);
 

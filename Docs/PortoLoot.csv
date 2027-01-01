@@ -1,0 +1,61 @@
+Ref,Family,Name,Rank,Width,Height,BaseCr,Source,Placement,ChancePct,Destination,Use
+R01,Residential,Ribeira flat key,Uncommon,1,1,0,House02,Hall drawer,25,Ribeira riverside flat,Unlock
+R02,Residential,Sé flat key,Uncommon,1,1,0,House03,Bedside drawer,25,Sé merchant flat,Unlock
+R03,Residential,Cedofeita flat key,Uncommon,1,1,0,House06,Wardrobe,25,Cedofeita photographer flat,Unlock
+R04,Residential,Foz villa key,Legendary,1,1,0,B02,Owner desk,15,Foz merchant villa,Unlock
+R05,Residential,Boavista penthouse key,Legendary,1,1,0,C05,Client envelope,15,Boavista penthouse,Unlock
+R06,Residential,Gaia estate key,Legendary,1,1,0,C04,Cellar office,20,Gaia vineyard estate,Unlock
+R07,Residential,Watchmaker house key,Epic,1,1,0,B05,Apron pocket,30,Porto watchmaker residence,Unlock
+R08,Residential,Collector house key,Legendary,1,1,0,R09,Display drawer,18,Porto collector residence,Unlock
+R09,Residential,Antiquarian house key,Epic,1,1,0,B04,Valuation counter,35,Miragaia antiquarian residence,Unlock
+R10,Residential,Footballer flat key,Epic,1,1,0,B01,Lost property box,35,Campanhã former player flat,Unlock
+B01,Commercial,Vilar storeroom key,Uncommon,1,1,0,House01,Wardrobe,30,Café Vilar storeroom,Unlock
+B02,Commercial,Bolhão warehouse key,Epic,1,1,0,R02,Kitchen drawer,40,Bolhão merchant warehouse,Unlock
+B03,Commercial,Gaia warehouse key,Epic,1,1,0,R01,Delivery basket,40,Gaia wine warehouse,Unlock
+B04,Commercial,Antique shop key,Uncommon,1,1,0,Street01,Household crate,20,Miragaia antique shop,Unlock
+B05,Commercial,Watch workshop key,Epic,1,1,0,R03,Repair envelope,30,Cedofeita watch workshop,Unlock
+B06,Commercial,Jeweller office key,Legendary,1,1,0,R07,Work desk,20,Jeweller private office,Unlock
+B07,Commercial,Container 07 key,Legendary,1,1,0,C03,Dispatch board,30,Gaia bonded container 07,Unlock
+B08,Commercial,Gaia garage key,Epic,1,1,0,R04,Hall cabinet,35,Gaia private garage,Unlock
+C01,Card,Changing room card,Epic,1,1,0,R10,Kit bag,45,Estádio do Dragão changing room,Unlock
+C02,Card,Club office card,Epic,1,1,0,C01,Coach locker,35,Estádio do Dragão club office,Unlock
+C03,Card,Freight terminal card,Epic,1,1,0,Street07,Courier pouch,20,Gaia freight dispatch office,Unlock
+C04,Card,Cellar access card,Epic,1,1,0,B03,Foreman desk,35,Gaia private ageing cellar,Unlock
+C05,Card,Photo studio card,Epic,1,1,0,R03,Camera bag,35,Cedofeita photo studio,Unlock
+C06,Card,Memorabilia archive card,Legendary,1,1,0,C02,Director desk,25,Estádio do Dragão club archive,Unlock
+H01,Household,Steam iron,Uncommon,2,1,75,R02,Laundry shelf,55,,Sell
+H02,Household,Toaster,Uncommon,2,1,65,R01,Kitchen counter,60,,Sell
+H03,Household,Enamel kettle,Uncommon,1,2,55,R01,Stove,55,,Sell
+H04,Household,Copper coffee pot,Epic,1,2,450,B01,Cupboard,25,,Display
+H05,Household,Sewing box,Uncommon,2,1,95,R09,Sideboard,45,,Sell
+H06,Household,Alarm clock,Uncommon,1,1,60,R10,Bedside table,60,,Sell
+H07,Household,Electric shaver,Uncommon,1,1,115,R03,Bathroom shelf,45,,Sell
+H08,Household,Ceramic serving dish,Uncommon,2,1,125,R06,Dining table,55,,Display
+H09,Household,Hand mixer,Uncommon,2,1,105,R04,Pantry shelf,50,,Sell
+H10,Household,Electric fan,Uncommon,2,2,130,R02,Bedroom chest,35,,Sell
+J01,Jewellery,Filigree earrings,Epic,1,1,850,R04,Dressing table,35,,Display
+J02,Jewellery,Gold cufflinks,Epic,1,1,900,R05,Shirt drawer,45,,Sell
+J03,Jewellery,Silver bangle,Epic,1,1,650,R10,Watch tray,25,,Sell
+J04,Jewellery,Diamond brooch,Legendary,1,1,3350,B06,Private case,20,,Display
+J05,Jewellery,Pearl hairpin,Epic,1,1,750,R06,Bedroom cabinet,35,,Sell
+J06,Jewellery,Gold pocket watch,Legendary,1,1,2850,R07,Watch stand,20,,Display
+J07,Jewellery,Sapphire tie pin,Legendary,1,1,2150,B08,Travel case,25,,Sell
+J08,Jewellery,Gold watch chain,Epic,1,1,970,B05,Repair tray,30,,Sell
+W01,Food,Sardine gift tin,Uncommon,1,1,80,B01,Pantry crate,60,,Sell
+W02,Food,Cured ham,Uncommon,2,1,145,B02,Cold cabinet,50,,Sell
+W03,Food,Quince paste box,Uncommon,1,1,60,R02,Kitchen shelf,65,,Sell
+W04,Wine,Douro tasting set,Epic,2,2,720,B03,Packing bench,45,,Collect
+W05,Wine,1963 vintage port,Legendary,1,2,3100,C04,Private rack,15,,Collect
+W06,Wine,Centenary port,Mythic,1,2,8200,R06,Family cabinet,2,,Collect
+A01,Antiques,Tram ticket punch,Epic,1,1,550,B04,Counter tray,40,,Display
+A02,Antiques,Hand-painted azulejo,Epic,1,1,630,R09,Study shelf,35,,Display
+A03,Antiques,Silver rabelo,Epic,2,1,1150,B04,Glass cabinet,20,,Display
+A04,Antiques,Brass plate camera,Legendary,2,2,2650,C05,Studio cabinet,20,,Display
+A05,Antiques,Bridge engineering drawing,Legendary,2,1,3800,R08,Map drawer,20,,Display
+A06,Antiques,Championship medal,Epic,1,1,1250,C06,Medal tray,40,,Collect
+D01,Documents,Freight waybill,Uncommon,1,1,110,C03,Dispatch desk,55,B07,Lead
+D02,Documents,Vineyard deed,Epic,1,1,850,C04,Records cabinet,25,R06,Lead
+D03,Documents,Jewellery appraisal,Epic,1,1,640,R07,Desk folder,35,B06,Lead
+D04,Documents,Match team sheet,Uncommon,1,1,165,C01,Team clipboard,60,C02,Lead
+D05,Documents,Club transfer contract,Epic,1,1,790,C02,Contract folder,35,C06,Lead
+D06,Documents,Collector sale invoice,Epic,1,1,680,R09,Ledger sleeve,40,R08,Lead

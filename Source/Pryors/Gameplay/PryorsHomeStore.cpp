@@ -1,6 +1,7 @@
 #include "PryorsHomeStore.h"
 
 #include "PryorsFpsRules.h"
+#include "PryorsPortoItems.h"
 
 using PryorsCity::FBase;
 using namespace PryorsFieldGrid;
@@ -9,6 +10,13 @@ namespace
 {
     // Room, kind, cell, rarity, count, rounds plus one, protection and uses of the drill, in hexadecimal.
     constexpr int32 Digits[]={1,2,2,1,4,2,2,1}, Fields=UE_ARRAY_COUNT(Digits), ItemText=15;
+
+    // Gate box cards carry counts and positions only. As on load, only a
+    // weapon owns a rarity distinct from the catalogue entry for its kind.
+    uint8 StoredRarity(uint8 Kind,uint8 Rarity)
+    {
+        return IsWeapon(Kind) ? Rarity : Describe(Kind).Rarity;
+    }
 
     int32 NextStored(const FBase& Base)
     {
@@ -41,7 +49,7 @@ namespace
 
 bool PryorsHomeStore::Keeps(uint8 Kind)
 {
-    if (PryorsTrade::TrialKit(Kind)) return true;
+    if (PryorsTrade::TrialKit(Kind) || IsPortoCredential(Kind)) return true;
     // The small pouch comes free with every visit.
     return IsWeapon(Kind) || IsAmmo(Kind) || IsUtility(Kind) || PryorsTrade::Valid(Kind) || Kind==100 || Kind==101 || Kind==106 || IsHackTool(Kind) || IsGateItem(Kind) ||
         (IsPouch(Kind) && Kind!=PouchBase);
@@ -49,7 +57,7 @@ bool PryorsHomeStore::Keeps(uint8 Kind)
 
 bool PryorsHomeStore::StoreCargo(FBase& Base,FPryorsFieldItem Item)
 {
-    if (!IsValuable(Item.Kind) || Item.Count<1 || Item.Count>StackLimit(Item.Kind)) return false;
+    if (Item.bAdminSample || !IsCargo(Item.Kind) || Item.Count<1 || Item.Count>StackLimit(Item.Kind)) return false;
     Item.Id=NextStored(Base);
     Item.bPersonal=false;
     Item.Rarity=Describe(Item.Kind).Rarity;
@@ -66,7 +74,8 @@ bool PryorsHomeStore::Any(const FBase& Base)
 
 bool PryorsHomeStore::Arrive(FBase& Base,FPryorsFieldItem Item)
 {
-    if (!Keeps(Item.Kind) || Item.Count<1 || Item.Count>StackLimit(Item.Kind)) return false;
+    if (Item.bAdminSample || !Keeps(Item.Kind) || Item.Count<1 || Item.Count>StackLimit(Item.Kind)) return false;
+    Item.Rarity=StoredRarity(Item.Kind,Item.Rarity);
     Item.Id=NextStored(Base);
     Item.bPersonal=false;
     if (!Put(Base,Item,Base.House ? 0 : FBase::Backpack,FBase::Backpack)) return false;
@@ -88,7 +97,7 @@ FString PryorsHomeStore::Write(const FBase& Base)
     }
     for (int32 Room=0;Room<FBase::RoomCount;++Room)
         for (const auto& Item : Base.Rooms[Room])
-            Text+=FString::Printf(TEXT("%01X%02X%02X%01X%04X%02X%02X%01X"),Room,Item.Kind,Item.Cell,Item.Rarity,Item.Count,
+            Text+=FString::Printf(TEXT("%01X%02X%02X%01X%04X%02X%02X%01X"),Room,Item.Kind,Item.Cell,StoredRarity(Item.Kind,Item.Rarity),Item.Count,
                 FMath::Clamp(Item.Loaded+1,0,255),FMath::Clamp(Item.StoredArmor,0,255),IsWeapon(Item.Kind) ? int32(Item.Level) : FMath::Min<int32>(Item.DrillUses,15));
     return Text;
 }
@@ -128,9 +137,12 @@ bool PryorsHomeStore::Read(const FString& Saved,FBase& Base)
         LastRoom=Values[0];
         // An object that left the game disappears alone. The rest of the profile stays readable.
         if (Values[1]==PryorsTrade::Duffel1) Values[1]=PryorsTrade::Duffel2;
-        if (!Keeps(uint8(Values[1])) && !(Values[0]==FBase::Backpack && IsValuable(uint8(Values[1])))) continue;
+        // The bridge already moved unsold goods through StoreCargo. They may
+        // subsequently be put into a locker, without a second TakeHome award.
+        if (!Keeps(uint8(Values[1])) && !PryorsPortoItems::IsGoods(Values[1]) &&
+            !(Values[0]==FBase::Backpack && IsValuable(uint8(Values[1])))) continue;
         FPryorsFieldItem Item{Id,uint8(Values[1]),uint8(Values[2]),false};
-        Item.Rarity=IsWeapon(Item.Kind) ? uint8(Values[3]) : Describe(Item.Kind).Rarity;
+        Item.Rarity=StoredRarity(Item.Kind,uint8(Values[3]));
         Item.Count=FMath::Min(Values[4],StackLimit(Item.Kind));
         Item.Loaded=Values[5]-1;
         Item.StoredArmor=Values[6];

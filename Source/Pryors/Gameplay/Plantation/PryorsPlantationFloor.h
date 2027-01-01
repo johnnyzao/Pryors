@@ -42,6 +42,8 @@ struct FPryorsPlantationFloor
 
 private:
     friend struct FPlacesPhoneTest;
+    friend struct FPryorsHomeKitProbe;
+    friend struct FPryorsKeyRackProbe;
     PryorsPlantation::FStations Layout;
     PryorsPlantation::FFocus Focus;
     FPryorsHomeDoors Leaves;

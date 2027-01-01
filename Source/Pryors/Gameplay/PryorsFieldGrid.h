@@ -3,6 +3,7 @@
 #include "CoreMinimal.h"
 #include "PryorsCaldera.h"
 #include "PryorsPortoFinds.h"
+#include "PryorsPortoItems.h"
 #include "Heists/Events/EventRules.h"
 #include "PryorsFieldGrid.generated.h"
 
@@ -26,11 +27,16 @@ struct FPryorsFieldItem
     UPROPERTY() uint8 DrillUses=0;
     // Physical firearm level travels with the item, independently of its owner's research.
     UPROPERTY() uint8 Level=0;
+    UPROPERTY() bool bAdminSample=false;
+    // Server-only, scoped to this controller lifetime even when a bag outlives its owner.
+    TWeakObjectPtr<AActor> SampleOwner;
+    // Server-only. Follow the actual displaced weapon through a chain of samples.
+    int32 DisplacedWeaponId=0;
 
     bool operator==(const FPryorsFieldItem& Other) const
     {
         return Id==Other.Id && Kind==Other.Kind && Cell==Other.Cell && bPersonal==Other.bPersonal &&
-            StoredArmor==Other.StoredArmor && Rarity==Other.Rarity && Count==Other.Count && Loaded==Other.Loaded && DrillUses==Other.DrillUses && Level==Other.Level;
+            StoredArmor==Other.StoredArmor && Rarity==Other.Rarity && Count==Other.Count && Loaded==Other.Loaded && DrillUses==Other.DrillUses && Level==Other.Level && bAdminSample==Other.bAdminSample;
     }
 };
 
@@ -153,8 +159,14 @@ namespace PryorsFieldGrid
     // Pistols (PX9-S, Desert Hawk) go to the secondary mount and hotbar slot 2; every other weapon to slot 1.
     bool IsPistol(uint8 Kind);
     bool IsVest(uint8 Kind);
+    // Physical credentials can leave Porto without being sold or protected by the pouch.
+    bool IsPortoCredential(uint8 Kind);
     // Loot the thief sells at the dock for credits.
-    inline bool IsValuable(uint8 Kind) { return Kind==Silk || Kind==Watch || Kind==Cash || (Kind>=110 && Kind<=137) || IsElectronicsGoods(Kind) || IsGrocery(Kind) || PryorsPortoFinds::Find(Kind); }
+    inline bool IsValuable(uint8 Kind)
+    {
+        return Kind==Silk || Kind==Watch || Kind==Cash || (Kind>=110 && Kind<=137) ||
+            IsElectronicsGoods(Kind) || IsGrocery(Kind) || PryorsPortoFinds::Find(Kind) || PryorsPortoItems::IsGoods(Kind);
+    }
     // What the dock pays for the whole stack, without the event bonus. Zero for weapons and supplies.
     inline int32 SaleValue(const FPryorsFieldItem& Item) { return IsValuable(Item.Kind) ? Describe(Item.Kind).Value*Item.Count : 0; }
     int32 FencePrice(const FPryorsFieldItem& Item,int32 Point=INDEX_NONE,int32 Count=INDEX_NONE);

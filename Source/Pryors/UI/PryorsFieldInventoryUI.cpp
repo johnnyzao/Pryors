@@ -242,8 +242,9 @@ namespace
                     Actions[0].X=Pack.X+Pack.W-Pad*S-Actions[0].W;
                 }
                 PackGrid=PackArea(Pack);
-                const float Half=(All.W-(FView::StoreTabs-1)*G)/FView::StoreTabs;
-                for (int32 I=0;I<FView::StoreTabs;++I) StoreTabs[I]={All.X+I*(Half+G),All.Y,Half,All.H};
+                const int32 Count=V.VisibleStoreTabs();
+                const float Half=(All.W-(Count-1)*G)/Count;
+                for (int32 I=0;I<Count;++I) StoreTabs[I]={All.X+I*(Half+G),All.Y,Half,All.H};
                 Actions[1]={X+Pad*S,FootY,(26+9)*S+CaptionWidth(V.CloseName,S),Foot*S};
                 return;
             }
@@ -346,6 +347,7 @@ namespace
             }
             const int32 Index=CellUnder(InPack ? PackGrid : ExternalGrid,Point,G);
             if (Index==INDEX_NONE || (!InPack && V.Mode==EMode::Vehicle && V.SourceName==TEXT("Underseat storage") && Index>=Columns)) return {};
+            if (InPack && V.bKeyRack && (V.PackBlocked & (1ull<<Index))) return {};
             if (!InPack && V.Mode!=EMode::Fence && !V.ExternalOpen(Index)) return {};
             const auto* P=AtCell(InPack ? V.Pack : V.External,Index);
             return {InPack ? EZone::Pack : EZone::External,Index,P ? P->Id : 0};
@@ -1159,7 +1161,7 @@ namespace
         const auto& Panel=Personal ? L.Pack : Stored ? L.Store : L.External;
         const auto& Grid=Personal ? L.PackGrid : Stored ? L.StoreGrid : L.ExternalGrid;
         const bool bAsPack=Personal || (Zone==EZone::External && V.Mode==EMode::Fence);
-        const auto Opens=[&](int32 N) { return bAsPack ? N<V.PackCells : Stored ? (V.StoreMask & (1u<<N))!=0 : V.ExternalOpen(N); };
+        const auto Opens=[&](int32 N) { return bAsPack ? N<V.PackCells && (!V.bKeyRack || !(V.PackBlocked & (1ull<<N))) : Stored ? (V.StoreMask & (1u<<N))!=0 : V.ExternalOpen(N); };
         const float S=L.S;
         Veil(B,L,Panel);
         FString Title=TEXT("Backpack");
@@ -1171,7 +1173,7 @@ namespace
         }
         Heading(B,L,Panel,Title);
         if (Stored)
-            for (int32 I=0;I<FView::StoreTabs;++I)
+            for (int32 I=0;I<V.VisibleStoreTabs();++I)
                 DrawTab(B,L,L.StoreTabs[I],I==2 ? PryorsText::Show(TEXT("Armoury")) :
                     PryorsText::Show(TEXT("Locker"))+FString::Printf(TEXT(" %d"),I+1),V.StoreCounts[I],I==V.StoreTab);
         const auto Crossed=[&](const FArea& A)

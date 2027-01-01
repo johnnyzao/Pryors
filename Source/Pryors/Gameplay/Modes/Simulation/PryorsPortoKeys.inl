@@ -1,6 +1,6 @@
 // Credentials only exist for reserves actually built on this server.
 // There are two independent physical copies. Complete round one before
-// placing a spare and prefer a different home for the second copy.
+// placing a spare. A spare can lead from a shop safe to a landmark.
 void UPryorsPortoLoot::SeedKeys()
 {
     UWorld& World=*GetWorld();
@@ -27,7 +27,12 @@ void UPryorsPortoLoot::SeedKeys()
     for (int32 Round=0;Round<2;++Round)
     {
         for (int32 I=Kinds.Num()-1;I>0;--I) Kinds.Swap(I,FMath::RandRange(0,I));
-        for (uint8 Kind:Kinds) KeySlots.AddDefaulted_GetRef().Kind=Kind;
+        for (uint8 Kind:Kinds)
+        {
+            auto& Slot=KeySlots.AddDefaulted_GetRef();
+            Slot.Kind=Kind;
+            Slot.bStoreRoute=Round==1 && FMath::RandBool();
+        }
     }
     RestockKeys();
     World.GetTimerManager().SetTimer(KeyTimer,this,&UPryorsPortoLoot::RestockKeys,4.f,true);
@@ -59,32 +64,41 @@ void UPryorsPortoLoot::RestockKeys()
     }
     if (!bPending) return;
 
-    TArray<APryorsFieldCache*> Homes;
+    TArray<APryorsFieldCache*> Homes, StoreSafes;
     for (TActorIterator<APryorsFieldCache> It(&World);It;++It)
     {
-        if (It->FurnitureIndex<0 || It->FurnitureIndex>1 || !It->HoldsLoot() || It->FurnitureState!=0 ||
+        if (It->FurnitureIndex<0 || It->FurnitureIndex>2 || !It->HoldsLoot() || It->FurnitureState!=0 ||
             It->OpeningUntil>0) continue;
         const auto* Home=Cast<APryorsHouse>(It->GetOwner());
-        if (!Home || Home->SiteId<0 || Home->SiteId>=6 || Home->SiteId!=It->HeistSite ||
+        if (!Home || Home->SiteId<0 || Home->SiteId>=9 || Home->SiteId!=It->HeistSite ||
             Home->SiteStatus!=0 || !Home->LootCycle || Home->OriginalUnits.IsEmpty()) continue;
+        if (Home->SiteId>=6)
+        {
+            if (It->FurnitureIndex==2 && BayHeists::ContainerAt(Home->SiteId,2).RequiredItem==
+                BayHeists::FirstSafeKey+Home->SiteId-6) StoreSafes.Add(*It);
+            continue;
+        }
+        if (It->FurnitureIndex>1) continue;
         if (BayHeists::ContainerAt(Home->SiteId,It->FurnitureIndex).RequiredItem) continue;
         Homes.Add(*It);
     }
     for (auto& Slot:KeySlots)
     {
         if (Slot.Id) continue;
-        // Random ties. Balance across houses, then between wardrobe and drawers.
-        for (int32 I=Homes.Num()-1;I>0;--I) Homes.Swap(I,FMath::RandRange(0,I));
+        // Keep a direct route through a home. A full or absent safe falls back to a home.
+        TArray<APryorsFieldCache*> Candidates=Homes;
+        if (Slot.bStoreRoute) Candidates.Append(StoreSafes);
+        for (int32 I=Candidates.Num()-1;I>0;--I) Candidates.Swap(I,FMath::RandRange(0,I));
         const auto Score=[&](const APryorsFieldCache& Box)
         {
-            int32 Weight=0;
+            int32 Weight=Box.HeistSite>=6 ? -16 : 0;
             for (const auto& Other:KeySlots)
                 if (Other.Id && Other.Box.IsValid() && Other.Box->GetOwner()==Box.GetOwner())
                     Weight+=(Other.Kind==Slot.Kind ? 1000 : 0)+16+(Other.Box.Get()==&Box ? 1 : 0);
             return Weight;
         };
-        Homes.StableSort([&](const APryorsFieldCache& A,const APryorsFieldCache& B){ return Score(A)<Score(B); });
-        for (auto* Box:Homes)
+        Candidates.StableSort([&](const APryorsFieldCache& A,const APryorsFieldCache& B){ return Score(A)<Score(B); });
+        for (auto* Box:Candidates)
         {
             auto* Home=CastChecked<APryorsHouse>(Box->GetOwner());
             Box->FlushNetDormancy();

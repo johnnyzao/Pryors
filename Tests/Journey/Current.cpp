@@ -2,6 +2,7 @@
 #include "PryorsProfile.h"
 #include "PryorsShops.h"
 #include "PryorsHomeStore.h"
+#include "PryorsPortoSales.h"
 struct FDateTime
 {
     static FDateTime UtcNow() { return {}; }
@@ -45,6 +46,53 @@ FPryorsFieldItem Make(int Id,uint8 Kind,int Cell,int Count=1)
     Item.Id=Id; Item.Kind=Kind; Item.Cell=uint8(Cell); Item.Count=Count;
     Item.Rarity=Describe(Kind).Rarity;
     return Item;
+}
+
+void PortoInventory()
+{
+    namespace Porto=PryorsPortoItems;
+    namespace Home=PryorsHomeStore;
+    constexpr Porto::FItem Expected[]={
+#include "PortoItems.inl"
+    };
+    static_assert(UE_ARRAY_COUNT(Expected)==UE_ARRAY_COUNT(Porto::Items));
+    CHECK(!Porto::Find(187) && !Porto::Find(248) && !Porto::Find(444));
+    for (const auto& Row:Expected)
+    {
+        const auto* Actual=Porto::Find(Row.Kind);
+        CHECK(Actual && Valid(Row.Kind));
+        if (!Actual) continue;
+        const auto Def=Describe(Row.Kind);
+        const bool Key=Row.Value==0;
+        CHECK(Actual->Kind==Row.Kind && !std::strcmp(Actual->Ref,Row.Ref));
+        CHECK(Actual->Source==Row.Source && Actual->ChancePct==Row.ChancePct && Actual->Lead==Row.Lead);
+        CHECK(Def.Name==Row.Name && Def.Rarity==Row.Rarity && Def.Value==Row.Value);
+        CHECK(Def.Width==Row.Width && Def.Height==Row.Height);
+        CHECK(IsPortoCredential(Row.Kind)==Key && IsValuable(Row.Kind)==!Key);
+        CHECK(!FitsPouch(Row.Kind) && StackLimit(Row.Kind)==1);
+        if (Key) CHECK(Def.Detail==Row.Destination);
+        if (Row.Lead) CHECK(!Key && Def.Detail==Describe(Row.Lead).Detail);
+
+        auto Item=Make(77,Row.Kind,0);
+        CHECK(SaleValue(Item)==Row.Value && FencePrice(Item,PryorsPortoSales::Inventory)==Row.Value);
+        CHECK(!FencePrice(Item,PryorsPortoSales::Cargo));
+        FBase Owner,Reloaded;
+        Owner.House=Reloaded.House=1;
+        CHECK(Home::StoreCargo(Owner,Item));
+        if (Key) CHECK(Home::Arrive(Owner,Item));
+        CHECK(Home::Read(Home::Write(Owner),Reloaded));
+        CHECK(Units(Reloaded.Rooms[FBase::Backpack],Row.Kind)==1 && Units(Reloaded.Rooms[0],Row.Kind)==int(Key));
+        CHECK(Used(Reloaded.Rooms[FBase::Backpack])==Row.Width*Row.Height);
+        // A stored find must survive in the locker independently of the next trip.
+        Reloaded.Rooms[1]=std::move(Reloaded.Rooms[FBase::Backpack]);
+        Reloaded.Rooms[FBase::Backpack].Reset();
+        FBase AtHome;
+        AtHome.House=1;
+        CHECK(Home::Read(Home::Write(Reloaded),AtHome));
+        CHECK(Units(AtHome.Rooms[1],Row.Kind)==1 && AtHome.Rooms[FBase::Backpack].IsEmpty());
+        Item.bAdminSample=true;
+        CHECK(!Home::StoreCargo(Owner,Item) && !Home::Arrive(Owner,Item) && !FencePrice(Item,PryorsPortoSales::Inventory));
+    }
 }
 
 void CurrentStorageAndRarity()
@@ -132,6 +180,27 @@ void CurrentStorageAndRarity()
     FBase Base;
     Base.House=1;
     CHECK(Home::Keeps(T::Pills) && !Home::Keeps(Cash));
+    constexpr uint8 Credentials[]={102,103,104,105,181,182,183,184,185,186};
+    for(const uint8 Kind : Credentials)
+    {
+        FBase Owner,Guest,Reloaded;
+        Owner.House=Reloaded.House=1;
+        auto Key=Make(900,Kind,0);
+        CHECK(IsPortoCredential(Kind) && !IsValuable(Kind) && !FitsPouch(Kind));
+        CHECK(StackLimit(Kind)==1 && !SaleValue(Key) && !FencePrice(Key));
+        CHECK(Home::Arrive(Owner,Key) && Home::Arrive(Owner,Key) && Home::StoreCargo(Owner,Key));
+        CHECK(Home::Read(Home::Write(Owner),Reloaded));
+        CHECK(Units(Reloaded.Rooms[0],Kind)==2 && Units(Reloaded.Rooms[FBase::Backpack],Kind)==1);
+        CHECK(Reloaded.Rooms[0].Num()==2 && Reloaded.Rooms[0][0].Id!=Reloaded.Rooms[0][1].Id);
+        CHECK(Home::Arrive(Guest,Key) && Units(Guest.Rooms[FBase::Backpack],Kind)==1);
+        Key.Count=2;
+        CHECK(!Home::Arrive(Guest,Key) && !Home::StoreCargo(Guest,Key));
+        Key.Count=1;
+        Key.bAdminSample=true;
+        CHECK(!Home::Arrive(Guest,Key) && !Home::StoreCargo(Guest,Key));
+        CHECK(Units(Guest.Rooms[FBase::Backpack],Kind)==1);
+    }
+    CHECK(!Home::Keeps(PurpleHouseKey) && !Home::Keeps(LegendaryHouseKey) && !Home::Keeps(PoliceFile));
     FBase Legacy;
     Legacy.House=1;
     auto OldBag=Make(1,T::Duffel1,0);
@@ -162,6 +231,7 @@ void CurrentStorageAndRarity()
             Full.Rooms[Room].Add(Make(1+Room*Capacity+Cell,T::Pills,Cell,StackLimit(T::Pills)));
     const auto Before=Full;
     CHECK(!Home::Arrive(Full,Make(999,T::MedicKit,0)));
+    CHECK(!Home::Arrive(Full,Make(999,181,0)) && !Home::StoreCargo(Full,Make(999,105,0)));
     for(int Room=0;Room<FBase::RoomCount;++Room) CHECK(Full.Rooms[Room]==Before.Rooms[Room]);
 
     FBase RoundTrip;
@@ -386,6 +456,7 @@ void Banknotes()
 
 int main()
 {
+    PortoInventory();
     Banknotes();
     ProfileAndTravel();
     RolesAndInventory();

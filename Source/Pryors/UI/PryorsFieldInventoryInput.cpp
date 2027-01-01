@@ -89,6 +89,7 @@ namespace
     // Display estimates only. Never use these fallback rates for sales or rewards.
     int32 CardPrice(uint8 Kind,uint8 Rarity,int32 Listed)
     {
+        if (IsPortoCredential(Kind)) return 0;
         if (Listed>0) return Listed;
         using PryorsShops::EShop;
         if (const int32 Legal=PryorsShops::Price(EShop::Legal,Kind,Rarity)) return Legal;

@@ -3,8 +3,10 @@
 #include "CoreMinimal.h"
 
 class UWorld;
+class APawn;
 enum class EPryorsFloor : uint8;
 namespace PryorsRaidRules { struct FRaid; }
+namespace PryorsCity { struct FBase; }
 
 // The street of walled plots around the private base, in plain shapes and town surfaces.
 // Centimetres, with the middle of the player's own plot at the origin and its gate towards +Y.
@@ -72,6 +74,10 @@ namespace PryorsNeighbourhood
     FVector Safe();
     // Middle of the row of lockers of the storage room.
     FVector Lockers();
+    // The private wall rack faces +X in its own frame.
+    FTransform KeyRack();
+    bool CanUseKeyRack(const APawn& Pawn);
+    void ShowKeys(UWorld& World,const PryorsCity::FBase& Account);
     // Height of the lowest ground of the street, in centimetres: the owner's yard stands above it.
     double Lowest();
     // Middle of the sign with the name of the street, and its turn. Read from outside the entrance.
