@@ -140,7 +140,7 @@ namespace
         if (IsUtility(Item.Kind)) Result.UtilityIndex=Item.Kind-UtilityBase;
         if (IsWeapon(Item.Kind))
         {
-            Result.bLevelParts=PryorsWeaponLevels::Shown(World,Item.Kind-WeaponBase,Item.Level,false)!=INDEX_NONE;
+            Result.bLevelParts=PryorsWeaponLevels::Shown(World,Item.Kind-WeaponBase,Item.Level,false,Item.bAdminSample)!=INDEX_NONE;
             Result.Cutout=HotbarCutout(Item.Kind-WeaponBase,Result.bLevelParts ? Item.Level : INDEX_NONE);
         }
         Result.bPistol=IsPistol(Item.Kind);
@@ -1533,7 +1533,7 @@ bool APryorsPlayerController::FieldInput(const FInputKeyEventArgs& Args,APryorsC
         return true;
     }
     const auto* State=GetWorld()->GetGameState<APryorsGameState>();
-    if (!State || !State->bCity || (State->Block && !State->Block->Shop.bLab) || !bFieldReady || Trading() || SettingsOpen() || MapOpen())
+    if (!State || !State->bCity || (State->Block && !State->Block->Shop.bLab && !AdminMode()) || !bFieldReady || Trading() || SettingsOpen() || MapOpen())
         return false;
     const FKey& Key=Args.Key;
     const bool Press=Args.Event==IE_Pressed || Args.Event==IE_DoubleClick;

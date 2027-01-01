@@ -10,6 +10,7 @@
 #include "PryorsCar.h"
 #include "PryorsStudio.h"
 #include "Algo/AnyOf.h"
+#include "Algo/Count.h"
 #include "Misc/PackageName.h"
 #include "Misc/ScopeExit.h"
 #include "PryorsText.h"
@@ -319,7 +320,7 @@ namespace
             }
             // The tabs of the storage follow the two buttons.
             if (V.CargoSlots && Tabs.Contains(Point)) return {EZone::Action,Point.X<Tabs.CX() ? 5 : 6,0};
-            for (int32 I=0;I<FView::StoreTabs;++I)
+            for (int32 I=0;I<V.VisibleStoreTabs();++I)
                 if (StoreTabs[I].Contains(Point)) return {EZone::Action,2+I,0};
             if (StoreGrid.Contains(Point))
             {
