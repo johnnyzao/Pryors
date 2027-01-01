@@ -2029,3 +2029,9 @@ Inventário;Inv_VestOn_2;Content/Pryors/Audio/Inventory/Inv_VestOn_2.uasset;Asse
 Inventário;Inv_Weapon_1;Content/Pryors/Audio/Inventory/Inv_Weapon_1.uasset;Assets/Shared/Audio/Stereo/Inventory_Inv_Weapon_1.wav;0.45;Não;e105e9cac943213c5c7045f455176c24d0cc9c111b132c131aec4773ee70c41a
 Inventário;Inv_Weapon_2;Content/Pryors/Audio/Inventory/Inv_Weapon_2.uasset;Assets/Shared/Audio/Stereo/Inventory_Inv_Weapon_2.wav;0.685;Não;365f12c7a1b464bc1d6cf069313025d2b098c8837ccce7831d7785f1cf0f1556
 Inventário;Inv_Weapon_3;Content/Pryors/Audio/Inventory/Inv_Weapon_3.uasset;Assets/Shared/Audio/Stereo/Inventory_Inv_Weapon_3.wav;0.435;Não;2a4218e175e08e45aac0b72bff9a1276afe8bdae442a0213a7be828acf8c0d51
+Booking Cinema;RavenIntro;Content/Pryors/Audio/BookingCinema/RavenIntro.uasset;Assets/Shared/Audio/BookingCinema/RavenIntro.wav;7;Não;c246200b123343a16835f18770d37b6078ffa64b6d0973c1fdbc005e0ec1f1f1
+Booking Cinema;RavenWait;Content/Pryors/Audio/BookingCinema/RavenWait.uasset;Assets/Shared/Audio/BookingCinema/RavenWait.wav;8;Sim;534715da40e8ca96340d72ed0d206c1bceae13a6d3cdd353371777851d90df94
+Booking Cinema;RavenExit;Content/Pryors/Audio/BookingCinema/RavenExit.uasset;Assets/Shared/Audio/BookingCinema/RavenExit.wav;14.916667;Não;456edb58b25e819be29b1aace4b427f9590009035c4c7e30f3f5cf409ac55401
+Booking Cinema;HushIntro;Content/Pryors/Audio/BookingCinema/HushIntro.uasset;Assets/Shared/Audio/BookingCinema/HushIntro.wav;7;Não;c539abf3060ad53a345f34aceae7dd6a03c61f4623dcd8450e2466818d6c3ac8
+Booking Cinema;HushWait;Content/Pryors/Audio/BookingCinema/HushWait.uasset;Assets/Shared/Audio/BookingCinema/HushWait.wav;8;Sim;1fca5b789fd9bf35ad70663a79b13c41d5babcfd3166ee71b3da162644f61897
+Booking Cinema;HushExit;Content/Pryors/Audio/BookingCinema/HushExit.uasset;Assets/Shared/Audio/BookingCinema/HushExit.wav;14.916667;Não;8778eef2703a33707206344d5f1179d88064c5606b1dcd36ce9a94326a4377ff

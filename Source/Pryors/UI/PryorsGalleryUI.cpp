@@ -492,7 +492,7 @@ int32 UPryorsGalleryUI::NativePaint(const FPaintArgs& Args,const FGeometry& G,co
 FReply UPryorsGalleryUI::NativeOnKeyChar(const FGeometry&,const FCharacterEvent& E)
 {
     auto* P=GetOwningPlayer<APryorsGallery>();
-    if (P && P->Booking)
+    if (P && P->Booking && !P->bFitting)
     {
         P->Booking->Type(E.GetCharacter());
         return FReply::Handled();
@@ -519,7 +519,7 @@ FReply UPryorsGalleryUI::NativeOnKeyChar(const FGeometry&,const FCharacterEvent&
 FReply UPryorsGalleryUI::NativeOnPreviewKeyDown(const FGeometry&,const FKeyEvent& E)
 {
     auto* P=GetOwningPlayer<APryorsGallery>();
-    if (P && P->Booking)
+    if (P && P->Booking && !P->bFitting)
     {
         if (!E.IsRepeat() || E.GetKey()==EKeys::BackSpace) P->Booking->Key(E.GetKey());
         return FReply::Handled();
@@ -621,7 +621,7 @@ FReply UPryorsGalleryUI::NativeOnMouseButtonDown(const FGeometry& G,const FPoint
     if (P && E.GetEffectingButton()==EKeys::LeftMouseButton)
         if (auto Banner=P->GetGameInstance()->GetSubsystem<UPryorsConnection>()->HostNotice.Pin())
             Banner->SetVisibility(EVisibility::Collapsed);
-    if (P && P->Booking)
+    if (P && P->Booking && !P->bFitting)
     {
         if (E.GetEffectingButton()==EKeys::LeftMouseButton)
             P->Booking->Click((G.AbsoluteToLocal(E.GetScreenSpacePosition())-G.GetLocalSize()*.5)/GalleryUI::Scale(G)+FVector2D(640,360));

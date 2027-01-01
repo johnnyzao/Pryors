@@ -346,6 +346,16 @@ void APryorsGallery::SwitchView(EGalleryView Next)
             else Basement->Enter();
         }
     }
+    if (View==EGalleryView::Menu && Booking && FPryorsBooking::NeedsLook())
+    {
+        if (PryorsStreet::Available()) OpenWardrobe();
+        if (!StreetRig || !StreetRig->GetSkeletalMeshAsset() || !WardrobeSet)
+        {
+            ClearStage();
+            View=EGalleryView::Menu;
+            Booking->bFallback=true;
+        }
+    }
     UpdateBasement();
     SetCursorMode(View==EGalleryView::Menu || bFitting);
 }
@@ -394,11 +404,11 @@ void APryorsGallery::StartOpening()
 void APryorsGallery::MenuSound(float Dt)
 {
     if (!PryorsSfx::CanPlay(GetWorld())) return;
-    const EPlaceSound Place=Booking || (View!=EGalleryView::Menu && !bFitting) ? EPlaceSound::None : bBase ? EPlaceSound::Base : EPlaceSound::Basement;
+    const EPlaceSound Place=(Booking || View!=EGalleryView::Menu) && !bFitting ? EPlaceSound::None : bBase ? EPlaceSound::Base : EPlaceSound::Basement;
     const bool bNear=!bFitting && !bSettings && !bMap && !Phone.bOpen && !Dossier.bOpen && !Shelf.bOpen && !GuildPage.bOpen && !Store.bOpen && !PryorsPremiumStore::IsOpen();
     PryorsSfx::SetBasement(Place==EPlaceSound::Basement);
     if (!Music) Music=MakeShared<FPryorsMenuMusic>();
-    if (Place!=EPlaceSound::Basement) Music->Stop();
+    if (Booking || Place!=EPlaceSound::Basement) Music->Stop();
     else if (Music->Playing()) { if (Music->Opening() && (!Intro || Intro->Seated())) Music->Arrive(); }
     else if (Intro && !Intro->Seated()) Music->Open(this);
     else Music->Theme(this);
@@ -416,7 +426,7 @@ void APryorsGallery::MenuSound(float Dt)
     }
     else if (bNear!=bPlaceNear && MenuAmbience && Place==EPlaceSound::Basement) MenuAmbience->AdjustVolume(1.3f,bNear ? 1.f : .8f);
     bPlaceNear=bNear;
-    if (Place!=EPlaceSound::Basement || (NextAbove-=Dt)>0) return;
+    if (Booking || Place!=EPlaceSound::Basement || (NextAbove-=Dt)>0) return;
     // These follow the Environment volume, whose default is a sixth of the Interface one.
     struct FAbove { const TCHAR* Name; float Gain; };
     static constexpr FAbove Building[]={{TEXT("Cave_Steps"),1.32f},{TEXT("Cave_Door"),1.14f},{TEXT("Cave_Street"),1.62f}};
@@ -603,20 +613,22 @@ void APryorsGallery::Action(FKey K)
 void APryorsGallery::UpdateCamera(float Dt)
 {
     auto* Cam=Lens->GetCameraComponent();
-    if (Booking)
+    if (Booking && !bFitting)
     {
-        Booking->Tick(Dt);
+        Booking->Tick(Dt,Cam);
         if (Booking->Finished())
         {
+            const bool FromRoom=FPryorsBooking::Enabled() && !Booking->bFallback;
             Booking.Reset();
             StartOpening();
+            if (FromRoom && Intro) Intro->Advance(0.f);
 #if !UE_BUILD_SHIPPING
             // Capture the handover to the painted wall.
             FString Folder;
             if (FParse::Value(FCommandLine::Get(),TEXT("PryorsBookingProbe="),Folder))
             {
                 FTimerHandle Shot,Quit;
-                GetWorldTimerManager().SetTimer(Shot,FTimerDelegate::CreateLambda([Folder]{ FScreenshotRequest::RequestScreenshot(FPaths::Combine(Folder,TEXT("wall.png")),true,false); }),1.5f,false);
+                if (!FParse::Param(FCommandLine::Get(),TEXT("PryorsBookingRecord"))) GetWorldTimerManager().SetTimer(Shot,FTimerDelegate::CreateLambda([Folder]{ FScreenshotRequest::RequestScreenshot(FPaths::Combine(Folder,TEXT("wall.png")),true,false); }),1.5f,false);
                 GetWorldTimerManager().SetTimer(Quit,FTimerDelegate::CreateLambda([]{ FPlatformMisc::RequestExit(false); }),3.f,false);
             }
 #endif
@@ -706,6 +718,40 @@ void APryorsGallery::PlayerTick(float Dt)
 {
     Super::PlayerTick(Dt);
     if (!Panel || !Lens) return;
+#if !UE_BUILD_SHIPPING
+    FString BookingFolder;
+    if ((Booking || Intro) && FParse::Value(FCommandLine::Get(),TEXT("PryorsBookingProbe="),BookingFolder))
+    {
+        if (Booking && bFitting)
+        {
+            const float Age=WardrobeSet ? WardrobeSet->Age() : (Booking->FittingTime+=Dt);
+            if (Booking->FittingStep==0 && Age>1.3f)
+            {
+                StreetKey(EKeys::Escape);
+                ensureAlways(bFitting);
+                if (bStreetPair) EnterStreet(FParse::Param(FCommandLine::Get(),TEXT("PryorsBookingHush")) ? 0 : 1);
+                ++Booking->FittingStep;
+            }
+            else if (Booking->FittingStep==1 && Age>2.6f)
+            {
+                ChooseStreet(PryorsStreet::Cut,2);
+                ChooseStreet(PryorsStreet::Hair,3);
+                ++Booking->FittingStep;
+            }
+            else if (Booking->FittingStep==2 && Age>4.5f)
+            {
+                StreetKey(EKeys::Enter);
+                ensureAlways(!bFitting);
+                ++Booking->FittingStep;
+            }
+        }
+        if ((!bFitting || !WardrobeSet || WardrobeSet->Age()>.36f) && FParse::Param(FCommandLine::Get(),TEXT("PryorsBookingRecord")))
+        {
+            static int32 Recorded=0;
+            FScreenshotRequest::RequestScreenshot(BookingFolder/FString::Printf(TEXT("frame%05d.png"),Recorded++),true,false);
+        }
+    }
+#endif
     if (bCollection) TickCollection(Dt);
     else UpdateCamera(Dt);
     // Value is the click of the lamp over the chart, already lit on foot.

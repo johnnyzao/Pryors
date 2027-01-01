@@ -96,7 +96,7 @@ Never set small text or numbers in Grenze Gotisch, and never a whole word of it 
 
 ## Menus and pages
 
-- **First entry, 29 December 2026.** The player retired the police station film. Keep the name choice and the [painted wall](Entry.md). A valid saved name goes straight to the wall. The replacement cinematic is undecided.
+- **First entry, 1 January 2027.** A new player chooses a look in the Wardrobe, enters a name on the board and poses for the police photographs before the [painted wall](Entry.md). A valid saved name goes straight to the wall.
 
 - At the Pipas boundary, show a full-screen loading page before the map, without an advance notice. Check online city availability without holding a seat. The Pipas table allows zoom and pan. Select a destination to inspect its details, then confirm entry separately. Show the loading page again during automatic server selection and travel. Cancelling the map returns to the yard. The basement keeps its single-click map.
 - **Loading pages are part of the identity, ordered by the player on 29 December 2026.** Every map opens with its own painting, in the look of the approved [Pipas V4](../../Assets/Interface/Menu/Travel/T_PipasV4.png) and [Porto V4](../../Assets/Interface/Menu/Travel/T_PortoV4.png). The rules, the list of places and how to add one are in [Loading pages](Loading.md). The menu keeps its painted wall. On 30 December 2026 the player approved [The Result](../../Assets/Interface/Menu/Travel/T_TestZone.png) for TestZone. Raven shows her tight group of hits while Hush checks the two holes near the edges of his target.
@@ -306,6 +306,7 @@ The player approved a compact civilian helicopter in satin white. The windscreen
 
 ## Sound
 
+- **Police photographs, 1 January 2027.** The player approved the immersive [Cinema mix](../../Assets/Shared/Audio/BookingCinema/README.md) for this scene. Rain at the window, distant traffic, room tone, clothing, the board and footsteps accompany four English lines from the officer and individual breaths, sighs and reactions for Raven and Hush. Keep the lamp, paint and crowbar on the wall's own clock.
 - Only what is happening, with silence between actions. No cloth, room, hiss, whoosh or synthetic tones.
 - In the menus everything happens in one basement: dry, physical, quiet, under the guitar theme. No music in a match.
 - **What the player does is heard in stereo, the world around them in mono with a direction** (approved on 29 December 2026, [bank and method](../../Assets/Shared/Audio/Stereo/README.md)). Each foot, hand and side of the car has its place, and the approved timbre stays the same. Other players never lose their direction. Weapons follow the same rule with their [own bank](Weapon-Sound.md).

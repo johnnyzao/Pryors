@@ -1,4 +1,6 @@
 #include "PryorsGallery.h"
+#include "PryorsBooking.h"
+#include "PryorsInk.h"
 #include "PryorsFitting.h"
 #include "PryorsMenuPen.h"
 #include "PryorsStreet.h"
@@ -726,6 +728,23 @@ bool APryorsGallery::StreetKey(FKey Key)
 {
     using namespace StreetPage;
     using PryorsSfx::EMenu;
+    if (Booking)
+    {
+        if ((Key==EKeys::Escape || Key==EKeys::RightMouseButton) && (bStreetPair || !StreetOther)) return true;
+        if (!bStreetPair && Key==EKeys::Enter)
+        {
+            if (!StreetFitting::Save(Street,StreetPieces) || PryorsStreet::Read()!=Street || !FPryorsBooking::KeepLook())
+            {
+                Status=TEXT("Could not save the look");
+                return true;
+            }
+            UE_LOG(LogTemp,Display,TEXT("PRYORS_BOOKING wardrobe sex=%d cut=%d hair=%d"),Street[Sex],Street[Cut],Street[Hair]);
+            ClearStage();
+            View=EGalleryView::Menu;
+            SetCursorMode(true);
+            return true;
+        }
+    }
     const auto Turn=[this](int32 Pages)
     {
         const auto& List=PagesFor(IsRaven(Street));
@@ -1019,7 +1038,7 @@ int32 UPryorsGalleryUI::PaintStreet(const APryorsGallery& P,const FGeometry& G,F
             const float More=PryorsMenuPen::FPen::Width(PryorsText::Show(TEXT("Customize")),14.25f/PryorsType::Fit(LabelFace));
             Key(Centre.X-(Wide+7+More)*.5f,FMath::Min(Centre.Y+47,Bottom+22),TEXT("Enter"),TEXT("Customize"),true);
         }
-        Key(Left,Bottom,TEXT("Esc"),TEXT("Back"),Hot(Left-8,Bottom-16,110,32));
+        if (!P.Booking) Key(Left,Bottom,TEXT("Esc"),TEXT("Back"),Hot(Left-8,Bottom-16,110,32));
         Curtain();
         return Layer;
     }
@@ -1086,7 +1105,12 @@ int32 UPryorsGalleryUI::PaintStreet(const APryorsGallery& P,const FGeometry& G,F
     if (!P.StreetHistory.IsEmpty()) Key(UndoX+6,UndoY+12,TEXT("Z"),TEXT("Undo"),Hot(UndoX,UndoY,UndoW,24));
     if (!P.Status.IsEmpty())
         D.Note(Right-248,UndoY-14,15,P.Status.Contains(TEXT("_")) ? FString(TEXT("In motion")) : P.Status,Gold,248,false,true);
-    Key(Left,Bottom,TEXT("Esc"),TEXT("Back"),Hot(Left-8,Bottom-16,110,32));
+    if (!P.Booking) Key(Left,Bottom,TEXT("Esc"),TEXT("Back"),Hot(Left-8,Bottom-16,110,32));
+    else if (!P.bStreetPair)
+    {
+        const PryorsPaper::FPaper Paper(G,Out,Layer,D.S,nullptr);
+        Paper.Gothic(Left+75,Bottom,27,TEXT("Continue"),PryorsInk::Bone,150,true,true);
+    }
 
     Curtain();
     return Layer;
@@ -1106,7 +1130,8 @@ bool UPryorsGalleryUI::StreetClick(APryorsGallery& P,FVector2D V)
     const auto Hit=[&](float X,float Y,float Wide,float High){ return PryorsPaper::In(V,X,Y,Wide,High); };
     const auto Press=[&](FKey Key){ P.Action(Key); return true; };
     const int32 Section=P.StreetSection;
-    if (Hit(Left-8,Bottom-16,110,32)) return Press(EKeys::Escape);
+    if (P.Booking && !P.bStreetPair && Hit(Left-8,Bottom-22,166,44)) return Press(EKeys::Enter);
+    if (!P.Booking && Hit(Left-8,Bottom-16,110,32)) return Press(EKeys::Escape);
     if (P.bStreetPair)
     {
         if (const int32 Card=P.WardrobeSet ? PersonAt(*P.WardrobeSet,V) : INDEX_NONE; Card!=INDEX_NONE) P.EnterStreet(Card);

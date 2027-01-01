@@ -33,7 +33,7 @@ Build and judge every new body or arm gesture as bones first. This is the approv
 - **Freeze the bones** once approved. Work on the hands must leave every joint from the pelvis to the wrist where it was.
 - **Hands last, in this order:** forearm twist, wrist, fingers. Compute where the palm points, never guess it from an axis. Crooked fingers are nearly always a wrong twist or a wrong palm, not wrong fingers.
 - **Fingers** fold round their own local -Z on both hands. Reaching, they are almost straight and slightly apart, with a small negative bend, because the rest pose is already curled. They close little finger first and open in the opposite order. In close-up hand checks, overlay `fingerMarkers` (red dorsal/palmar midline dots + blue joint landmarks) beside clean skin to spot finger twist and surface penetration at a glance.
-- **Then the skin, the clothes and the equipment**, with contacts and joint limits on every body.
+- **Then the skin, the clothes and the equipment**, with contacts and joint limits on every body. Before showing any picture of a two-handed edge grip, pass the [solid contact check](references/contacts-ik.md#edge-grips) on every frame.
 - **In the game** record the turn of each bone since its rest pose and blend in the space of the parent, so no bone changes length. Compare the result with the approved pose.
 
 1. Mark the game events and the contact instants. First try the most constrained pose with the real proportions. If it is impossible, change the support, the reach or the trajectory before polishing.

@@ -1,5 +1,9 @@
 // European Portuguese (pt-PT). Left: the English text used in the source. Right: what the player reads.
 {TEXT("Combat kits"),TEXT("Kits de combate")},
+{TEXT("Next."),TEXT("Seguinte.")},
+{TEXT("Chin up. Eyes on the lens."),TEXT("Levanta o queixo. Olha para a objetiva.")},
+{TEXT("You're free to go."),TEXT("Podes ir.")},
+{TEXT("For now."),TEXT("Por enquanto.")},
 {TEXT("Choose car"),TEXT("Escolhe um carro")},
 {TEXT("Enter on foot"),TEXT("Entrar a pé")},
 {TEXT("Choose a kit first"),TEXT("Escolhe um kit primeiro")},

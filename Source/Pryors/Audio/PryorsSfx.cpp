@@ -313,7 +313,8 @@ namespace PryorsSfx
     {
         if (!Sound || !IsInGameThread() || IsRunningDedicatedServer()) return;
         const E Setting=Sound->GetOutermost()->GetName().StartsWith(TEXT("/Game/Pryors/Audio/GlassBreaks/"))
-            ? E::Impacts : Category(Sound->GetName());
+            ? E::Impacts : Sound->GetOutermost()->GetName().StartsWith(TEXT("/Game/Pryors/Audio/BookingCinema/"))
+            ? E::Interface : Category(Sound->GetName());
         auto* Class=ChannelClass(Setting);
         if (Sound->SoundClassObject==Class) return;
         Sound->SoundClassObject=Class;

@@ -37,16 +37,26 @@ Three sounds, under the music and over the background of the basement: the lamp 
 
 ## First entry
 
-On 29 December 2026 the player retired the police station cinematic and kept the name choice and the complete painted opening. No replacement scene has been selected.
+On 29 December 2026 the player retired the police station cinematic and kept the name choice and the complete painted opening. On 31 December the player asked for a real-time remake of the police photograph. The player approved the real-time scene and its immersive Cinema mix on 1 January 2027.
 
-- A new profile goes straight to the name field. Use 3 to 14 ASCII letters, digits, underscores or hyphens. Backspace erases a character. Enter or a click on Continue confirms a valid name. Escape cannot skip a required name. The painted wall starts after the save succeeds.
+- A new profile starts in the Wardrobe. The name field is on the board. Use 3 to 14 ASCII letters, digits, underscores or hyphens. Backspace erases a character. Enter or a click on Continue confirms a valid name. Escape cannot skip a required name. The painted wall starts after the save succeeds.
 - A valid name in `Saved/Booking.ini` goes straight to the painted wall, even if the previous film was interrupted before writing `Done=1`. Keep the older `Ficha.ini` migration. Write `Name` and `Done=1` together for compatibility. The guild and online sign-in continue to use the same name.
-- `FPryorsBooking` in `Source/Pryors/UI/PryorsBooking.cpp` handles naming only. The gallery passes control to `StartOpening()` once. The film and its three dedicated assets are archived in `Assets/Interface/Booking/Retired`, outside the runtime content. Pipas still uses its own film and decoder.
+- `FPryorsBooking` in `Source/Pryors/UI/PryorsBooking.cpp` owns naming and the real-time scene. The gallery passes control to `StartOpening()` once. The film and its three dedicated assets are archived in `Assets/Interface/Booking/Retired`, outside the runtime content. Pipas still uses its own film and decoder.
 - In Development, `-PryorsBookingProbe=<folder>` exercises the name handlers without saving and captures the handover to the painted wall. Add `-PryorsNameClick` for mouse confirmation. `-NoPryorsBooking` skips the name step for existing automation.
-- Run `python -B Tools/RunTest.py -n 1 -- Tests/FirstEntry.ps1` after the Development build. Check the empty, short and full names in English at 16:9 and Portuguese at 21:9, followed by the painted wall. The test uses isolated user folders and checks both confirmation paths. The enabled label must be visible even when the ink textures are still compiling. `Tests/first_entry_pixels.py` compares the contrast of the three captures and checks that the wall appears.
+- Run `python -B Tools/RunTest.py -n 1 -- Tests/FirstEntry.ps1 -Cinema` for both characters and the three playback phases. Run `python -B Tools/RunTest.py -n 1 -- Tests/FirstEntry.ps1` for the name-only fallback after the Development build. Check the empty, short and full names in English at 16:9 and Portuguese at 21:9, followed by the painted wall. The test uses isolated user folders and checks both confirmation paths. The enabled label must be visible even when the ink textures are still compiling. `Tests/first_entry_pixels.py` compares the contrast of the three captures and checks that the wall appears.
 
 <a id="entrada-prevista"></a>
-## Future cinematic
+## Police photographs
+
+On 31 December 2026 the player ordered character creation first. Open the existing Wardrobe on the photographs wall. Continue saves the look and opens the police room with that character. Escape cannot leave the Wardrobe for the menu. If interrupted after Continue, resume at the room with the saved look. If either stage fails to load, use the standard name field. The clock stops at the board until the name is confirmed. Escape goes to the board before confirmation and to the painted opening afterwards. The two portrait targets are temporary. Keep the archived movie out of the game. See [room controls](../../Assets/Interface/Booking/Room/CONTROL.md).
+
+On 1 January 2027 the player chose [room 3](Reference/BookingRoom.png), the riverside intake annex. Keep the rain on the quay window to the left, the Douro and bridge beyond a granite pier, grey plaster and a blue lower wall, the property cage, steel bench, tray and paperwork, wet stone floor and drain. No side door.
+
+For the front photograph use face 2 on [Raven](Reference/BookingRaven.png) and [Hush](Reference/BookingHush.png). The brows draw down and together, the eyes narrow at the lens and the lips press shut. Hold this expression through the exposure. The flinch follows the shutter. Reserve the slight smile for the last look over the shoulder. The board keeps both grips, the whole logo and the identity lettering. The name shot keeps the face above the board in both 16:9 and 21:9.
+
+The [Cinema bank](../../Assets/Shared/Audio/BookingCinema/README.md) starts with the room. At seven seconds the ambience loops while the player types. Confirmation starts the second half exactly once. Escape skips to the board or ends the scene after signing. The painted wall retains its own cues.
+
+## Earlier studies
 
 On 29 December 2026 the player requested all five proposals in motion and authorised reuse of the retired player's controls only. The [local comparison](../../output/entry-five/FirstEntry.html) contains five silent studies with Raven and Hush in Beginner. It has no police station footage, soundtrack or captions. The comparison is for staging and timing, separate from the game.
 

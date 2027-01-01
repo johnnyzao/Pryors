@@ -2,6 +2,7 @@
 [CmdletBinding()]
 param(
     [string]$ProjectRoot,
+    [switch]$Cinema,
     [string]$EngineRoot=$env:UE_ROOT
 )
 $ErrorActionPreference='Stop'
@@ -24,6 +25,15 @@ foreach ($mode in 'keyboard','mouse') {
     $log=Join-Path $dir 'entry.log'
     $options=if ($mode -eq 'keyboard') { '-ResX=1280 -ResY=720 -PryorsLanguage=en' } else { '-ResX=1680 -ResY=720 -PryorsLanguage=pt-PT -PryorsNameClick' }
     $arguments='"'+$project+'" /Game/Pryors/Maps/Menu -game -unattended -NoSound -nosplash -nop4 -NoLiveCoding -NoAnalytics -NoMCP -NoSteam -NoCrashDialog -NoSaveConfig -multiprocess -RenderOffscreen -windowed -ini:Engine:[SystemSettings]:r.Streaming.PoolSize=384 -ExecCmds="t.MaxFPS 45" '+$options+' -PryorsBookingProbe="'+$dir+'" -UserDir="'+$user+'" -abslog="'+$log+'"'
+    # The editor's MCP listener can still start with -NoMCP. Isolate parallel runs.
+    $listener=[Net.Sockets.TcpListener]::new([Net.IPAddress]::Loopback,0)
+    $listener.Start()
+    try { $arguments+=" -ModelContextProtocolPort=$($listener.LocalEndpoint.Port)" }
+    finally { $listener.Stop() }
+    if ($Cinema) {
+        $arguments=$arguments.Replace('-NoSound','-AudioMixer -UnattendedSound')
+        if ($mode -eq 'mouse') { $arguments+=' -PryorsBookingHush' }
+    } else { $arguments+=' -PryorsNameOnly' }
     $nameRules=Test-Path -LiteralPath (Join-Path $root 'Source/Pryors/Tests/PryorsPlayerNameTest.cpp')
     if ($nameRules) { $arguments=$arguments.Replace('t.MaxFPS 45','t.MaxFPS 45,Pryors.TestPlayerName') }
     $proc=& (Join-Path $tools 'Invoke-PryorsEditor.ps1') -ProjectRoot $root -FilePath $exe -ArgumentList $arguments
@@ -51,8 +61,20 @@ foreach ($mode in 'keyboard','mouse') {
             if (!(Get-Item -LiteralPath (Join-Path $dir "$step.png")).Length) { throw "Missing $step capture" }
         }
         if (Get-ChildItem -LiteralPath $dir -Filter 'Booking.ini' -File -Recurse) { throw 'Probe wrote a profile' }
-        & python -B (Join-Path $PSScriptRoot 'first_entry_pixels.py') $dir
-        if ($LASTEXITCODE -ne 0) { throw 'First entry image check failed.' }
+        if ($Cinema) {
+            $body=if ($mode -eq 'mouse') { 'Hush' } else { 'Raven' }
+            $clips=[regex]::Matches($text,'PRYORS_BOOKING audio=(\w+) playing=1 loop=(\d)')
+            $sequence=($clips | ForEach-Object { $_.Groups[1].Value+$_.Groups[2].Value }) -join ','
+            if ($sequence -cne "${body}Intro0,${body}Wait1,${body}Exit0" -or
+                $text -notmatch 'PRYORS_BOOKING wardrobe' -or $text -notmatch 'PRYORS_BOOKING room=1' -or
+                $text -notmatch 'PRYORS_BOOKING wall at' -or $text -match 'Invalid first entry clip') {
+                throw "Unexpected cinematic playback $sequence. Check $log"
+            }
+            Write-Output "CINEMA $sequence PASS"
+        } else {
+            & python -B (Join-Path $PSScriptRoot 'first_entry_pixels.py') $dir
+            if ($LASTEXITCODE -ne 0) { throw 'First entry image check failed.' }
+        }
         Write-Output "FIRST_ENTRY $mode PASS"
     } catch {
         $failed+=$mode

@@ -27,6 +27,7 @@ void APryorsGallery::OpenWardrobe()
     // The colour of the picture and the lamps follow the basement of the menu.
     if (!Basement) Basement=GetWorld()->SpawnActor<APryorsMenuScene>();
     WardrobeSet=GetWorld()->SpawnActor<APryorsWardrobeSet>();
+    if (!WardrobeSet) return;
     Display.Add(WardrobeSet);
     bFitting=true;
     Street=PryorsStreet::Read();
