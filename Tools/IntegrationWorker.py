@@ -192,7 +192,14 @@ class Worker:
         if tree(scan(folder)) != candidate:
             raise ValueError('Inconsistent candidate')
 
-    def execute(self, command, queue, log):
+    def execute(self, queue_process, queue, log):
+        # Never launch an editor directly. Only the two queue entry points own startup.
+        tools = queue.root / 'Tools'
+        build = ['powershell.exe', '-NoProfile', '-NonInteractive', '-ExecutionPolicy', 'Bypass',
+                 '-File', tools / 'Build.ps1', '-Project']
+        test = [sys.executable, '-B', tools / 'RunTest.py', '--editor-root']
+        if not any(queue_process[:len(prefix)] == prefix for prefix in (build, test)):
+            raise ValueError('Expected the build or test queue')
         env = os.environ.copy()
         env.pop('PRYORS_IN_QUEUE', None)
         env.pop('CODEX_THREAD_ID', None)
@@ -200,7 +207,7 @@ class Worker:
         started = time.monotonic()
         expired = False
         with log.open('wb') as out:
-            process = subprocess.Popen(command, cwd=queue.root, env=env, stdout=out, stderr=subprocess.STDOUT,
+            process = subprocess.Popen(queue_process, cwd=queue.root, env=env, stdout=out, stderr=subprocess.STDOUT,
                                        stdin=subprocess.DEVNULL, creationflags=subprocess.CREATE_NO_WINDOW)
             with queue.db:
                 queue.put('child', [process.pid, str(log)])

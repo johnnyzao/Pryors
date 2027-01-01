@@ -70,6 +70,8 @@ def seal(candidate, folder, tested_hash, inputs):
     if candidate["inputs"] != inputs or candidate["levels"]["package"][GAME] != tested_hash.lower():
         raise ValueError("Candidate changed between tests")
     archive = folder / f"PRYORS-{version}.zip"
+    if archive.stat().st_size >= 2**31:
+        raise ValueError("GitHub release assets must be smaller than 2 GiB. Repackage before publishing.")
     setup = folder / "PRYORS-Setup.exe"
     expected = {**candidate["levels"]["package"], **candidate["dependencies"]}
     with zipfile.ZipFile(archive) as package:
