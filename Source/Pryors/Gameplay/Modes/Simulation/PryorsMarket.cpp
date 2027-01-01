@@ -419,6 +419,51 @@ int32 APryorsMarket::Nearby(const APryorsCharacter& Runner)
     return Pick;
 }
 
+void APryorsMarket::NearbyRacks(const APryorsCharacter& Runner,double MaxRange,TArray<FVector>& OutPoints,int32 SkipSlot)
+{
+    using namespace PryorsMarketPlan;
+    const UWorld* World=Runner.GetWorld();
+    int32 Site=6;
+    if (PryorsMaps::IsTwin(World))
+    {
+        const FVector Location=Runner.GetActorLocation();
+        if (FVector::DistSquared2D(Location,HallPose(World,K3Site).GetLocation())<FMath::Square(1250.+MaxRange)) Site=K3Site;
+        else if (FVector::DistSquared2D(Location,HallPose(World,7).GetLocation())<FMath::Square(2400.+MaxRange)) Site=7;
+    }
+    const int32 Base=SlotBase(Site);
+    const FTransform Pose=HallPose(World,Site);
+    const FVector Offset=Pose.InverseTransformPosition(Runner.GetActorLocation());
+    if (FMath::Abs(Offset.X)>1820.+MaxRange || FMath::Abs(Offset.Y)>1800.+MaxRange) return;
+    const auto* Market=Find(Runner.GetWorld(),Site);
+    if (!Market) return;
+    const bool bPorto=PryorsMaps::IsTwin(World);
+    const double Sign=bPorto ? 1. : -1.;
+    const auto& Data=Plan(World,Site);
+    const int32 LocalSkip=(SkipSlot!=INDEX_NONE && SiteForSlot(SkipSlot)==Site) ? SkipSlot-Base : INDEX_NONE;
+    for (int32 I=0;I<Data.Racks.Num();++I)
+    {
+        if (LocalSkip!=INDEX_NONE && LocalSkip>=Data.First[I] && LocalSkip<Data.First[I+1]) continue;
+        const auto& D=Data.Racks[I];
+        if (FVector::DistSquared2D(Offset,FVector(Sign*D.X,Sign*D.Y,0))>FMath::Square(MaxRange+120.)) continue;
+        const FVector Front=Pose.TransformVectorNoScale(FRotator(0,D.Yaw+(bPorto ? 0. : 180.),0).Vector());
+        const double Half=D.Model==Bay ? 27.5 : D.Model==Window ? 22.5 : 40.;
+        const FVector BasePos=Pose.TransformPosition(FVector(D.X,D.Y,0)*Sign);
+        if ((Runner.GetActorLocation()-BasePos).Dot(Front)<Half) continue;
+        bool bHasStock=false;
+        for (int32 Slot=Data.First[I];Slot<Data.First[I+1];++Slot)
+        {
+            if (Market->Taken.IsValidIndex(Slot/8) && !(Market->Taken[Slot/8]&(1<<(Slot%8))))
+            {
+                bHasStock=true;
+                break;
+            }
+        }
+        if (!bHasStock) continue;
+        const double Height=D.Model==Fruit ? 86. : D.Model==Window ? 90. : 112.;
+        OutPoints.Add(BasePos+Front*(Half+4.)+FVector(0,0,Height));
+    }
+}
+
 void APryorsMarket::Use(APryorsPlayerController& Player,int32 Slot)
 {
     auto* Runner=Cast<APryorsCharacter>(Player.GetPawn());

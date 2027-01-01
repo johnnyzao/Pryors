@@ -20,6 +20,7 @@ public:
     static void Build(AActor& Owner,int32 Site=6);
     static APryorsMarket* Find(UWorld* World,int32 Site=6);
     static int32 Nearby(const APryorsCharacter& Runner);
+    static void NearbyRacks(const APryorsCharacter& Runner,double MaxRange,TArray<FVector>& OutPoints,int32 SkipSlot=INDEX_NONE);
     static FVector Focus(int32 Slot,const UWorld* World=nullptr);
     static uint8 Kind(int32 Slot,const UWorld* World=nullptr);
     static int32 Capacity(const UWorld* World=nullptr,int32 Site=6);

@@ -6,6 +6,7 @@
 #include "PryorsSettings.h"
 #include "PryorsOrbit.h"
 #include "PryorsPrompt.h"
+#include "PryorsLootMarkers.h"
 #include "PryorsMaps.h"
 #include "PryorsPort.h"
 #include "PryorsGuild.h"
@@ -817,6 +818,7 @@ void APryorsHUD::DrawHUD()
     }
     if (!bMap && !bMenu && !bFlashed && !bInSmoke && !P->Out() && !Menu->Trading() && !Menu->FieldOpen())
     {
+        if (!bHacking) PryorsLootMarkers::Draw(MatchBoard,*Menu,*P,*GS);
         const double ServerNow=GS->GetServerWorldTimeSeconds();
         for (TActorIterator<APryorsFieldCache> Bag(World);Bag;++Bag)
         {
