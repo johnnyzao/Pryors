@@ -1,4 +1,5 @@
 #include "PryorsCar.h"
+#include "PryorsSight.h"
 #include "PryorsGameState.h"
 #include "PryorsArc.h"
 #include "../../Tests/PryorsPoleTest.h"
@@ -437,6 +438,7 @@ void APryorsCar::UpdateBodyDamage(float Dt)
                 Tint.A=Flame ? FMath::Min(1.f,float(Bloom*1.35)) :
                     float(Bloom*(Smoke ? (Running()?.32:.66) : .90));
                 Mat->SetVectorParameterValue(TEXT("TintColorAndOpacity"),Tint);
+                PryorsSight::Puff(GetWorld(),P,Size*.5,Tint.A);
             }
         }
         if (!Cloud->IsVisible()) Cloud->SetVisibility(true);

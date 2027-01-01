@@ -1,7 +1,6 @@
 #include "PryorsNametags.h"
 #include "Identity/PryorsPlayerName.h"
-#include "PryorsBlock.h"
-#include "PryorsBushCover.h"
+#include "PryorsSight.h"
 #include "PryorsSpeaker.h"
 #include "PryorsVoiceComponent.h"
 #include "PryorsHUDShapes.h"
@@ -12,7 +11,6 @@
 #include "PryorsText.h"
 #include "PryorsGuild.h"
 #include "PryorsRecordRules.h"
-#include "PryorsCaldera.h"
 #include "Engine/GameInstance.h"
 #include "Engine/Texture2D.h"
 #include "EngineUtils.h"
@@ -43,8 +41,7 @@ namespace
     struct FTag
     {
         float P=0, Hold=0;
-        bool bIn=false, bSeen=false;
-        double NextSight=0;
+        bool bIn=false;
     };
 
     // Smooth back-out ease of the stamp, as cubic-bezier(.34,1.56,.64,1) in the study.
@@ -528,23 +525,6 @@ void Draw(const PryorsHUDCanvas::FHUDShapes& B,APlayerController& PC,APryorsChar
         Aimed=Cast<APryorsCharacter>(Hit.GetActor());
         AimPoint=Hit.ImpactPoint;
     }
-    // Only a player in sight carries a tag: walls, smoke and a flash blind hide dot and name at once.
-    const bool bBlind=Self.BlindUntil>Self.Clock();
-    const auto Sees=[&](const APryorsCharacter& Other,const FVector& Point)
-    {
-        FCollisionQueryParams Sight(SCENE_QUERY_STAT(PryorsNametagSight),true,&Self);
-        Sight.AddIgnoredActor(&Other);
-        return !World->LineTraceTestByChannel(Eye,Point,ECC_Visibility,Sight) && !Caldera::Obscured(World,Eye,Point);
-    };
-    // The body itself must be in sight of the camera. The top of the capsule may clear a container
-    // that hides the whole player, and a lone hand or foot does not give the player away.
-    const auto Visible=[&](const APryorsCharacter& Other)
-    {
-        if (bBlind) return false;
-        for (const FVector& Point:PryorsShot::SightPoints(Other).Points)
-            if (Sees(Other,Point)) return true;
-        return false;
-    };
     const auto HeadOf=[](const APryorsCharacter& Other)
     {
         if (Other.Downed())
@@ -552,14 +532,8 @@ void Draw(const PryorsHUDCanvas::FHUDShapes& B,APlayerController& PC,APryorsChar
         return Other.GetActorLocation()+FVector(0,0,Other.GetSimpleCollisionHalfHeight()+10);
     };
 
-    const bool bTestZone=World->GetMapName().EndsWith(TEXT("TestZone"));
-    const auto InBush=[bTestZone](const APryorsCharacter& Other)
-    {
-        return bTestZone && PryorsBushCover::Concealed(Other.GetActorLocation()-FPryorsBlock::Origin);
-    };
-    if (Aimed==&Self || (Aimed && (Aimed->Out() || Aimed->Ride || InBush(*Aimed))) || !Own.bNames) Aimed=nullptr;
-    // The shot may cross smoke or a thin wall; the name never does.
-    if (Aimed && (bBlind || !Sees(*Aimed,AimPoint))) Aimed=nullptr;
+    if (Aimed && (Aimed==&Self || !PryorsSight::Aimed(Self,*Aimed,Eye,AimPoint,true) || !Own.bNames))
+        Aimed=nullptr;
 
     static TMap<TWeakObjectPtr<APryorsCharacter>,FTag> Tags;
     for (auto It=Tags.CreateIterator();It;++It) if (!It.Key().IsValid()) It.RemoveCurrent();
@@ -573,27 +547,13 @@ void Draw(const PryorsHUDCanvas::FHUDShapes& B,APlayerController& PC,APryorsChar
     for (TActorIterator<APryorsCharacter> It(World);It;++It)
     {
         APryorsCharacter* Other=*It;
-        if (Other==&Self || Other->bInLocker || Other->Out() || Other->Ride || Other->IsHidden()) continue;
-        if (InBush(*Other))
-        {
-            // Drop the lingering name and cached sight immediately, even under the crosshair.
-            Tags.Remove(Other);
-            continue;
-        }
+        if (Other==&Self) continue;
+        if (!Other->Present() || Other->IsHidden()) { Tags.Remove(Other); continue; }
         FTag& T=Tags.FindOrAdd(Other);
         const FVector Head=HeadOf(*Other);
         const float Dist=FVector::Dist(Eye,Head);
-        if (Dist>DotRange && T.P<=0 && Other!=Aimed) { T.bSeen=false; continue; }
-
-        // The aimed player was checked this frame. One in sight is checked every frame, so the dot never
-        // follows it behind cover, and a hidden one every .12 s.
-        if (Other==Aimed) T.bSeen=true;
-        else if (T.bSeen || Now>=T.NextSight || Now<T.NextSight-1)
-        {
-            T.NextSight=Now+.12;
-            T.bSeen=Visible(*Other);
-        }
-        if (!T.bSeen)
+        if (Dist>DotRange && T.P<=0 && Other!=Aimed) continue;
+        if (Other!=Aimed && !PryorsSight::Body(Self,*Other,Eye))
         {
             T.P=T.Hold=0; T.bIn=false;
             continue;

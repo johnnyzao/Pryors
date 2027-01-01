@@ -1,4 +1,5 @@
 #include "PryorsCar.h"
+#include "PryorsSight.h"
 #include "PryorsDriftSurface.h"
 #include "Camera/PlayerCameraManager.h"
 #include "Components/DynamicMeshComponent.h"
@@ -239,7 +240,11 @@ struct FPryorsDriftFX
             FMath::SinCos(&S,&C,P.Angle+Age*P.U*.57f);
             const FVector A=(Right*C+Up*S)*(.61*D), B=(Up*C-Right*S)*(.5*D);
             const float Alpha=2.85f*Spec.Density*P.Heat*FMath::Pow(FMath::Max(0.f,1-Age/Spec.Life),1.05f)*(.84f+.24f*P.V);
-            if (Alpha>0) ++Puffs;
+            if (Alpha>0)
+            {
+                ++Puffs;
+                PryorsSight::Puff(Batch->GetWorld(),Centre,D*.5,Alpha);
+            }
             else P.End=0;
             for (int32 J=0;J<CloudStride;++J)
             {

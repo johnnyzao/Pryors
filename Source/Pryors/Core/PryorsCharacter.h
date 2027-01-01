@@ -443,7 +443,7 @@ private:
     friend TArray<PryorsPings::FMarker> PryorsPings::Active(const APryorsCharacter& Player);
     friend struct FLotFourSquadTest;
     UFUNCTION(Server, Reliable)
-    void ServerPryorsPing(bool bFromMap, FVector_NetQuantize Request, FVector_NetQuantizeNormal Direction);
+    void ServerPryorsPing(bool bFromMap, FVector_NetQuantize Request, FVector_NetQuantizeNormal Direction, bool bOpponent);
     UFUNCTION(Client, Reliable)
     void ClientPryorsPing(int32 AuthorId, const FString& Author, FVector_NetQuantize Point, double ExpiresAt, bool bDanger);
     TArray<PryorsPings::FMarker> ReceivedPings;

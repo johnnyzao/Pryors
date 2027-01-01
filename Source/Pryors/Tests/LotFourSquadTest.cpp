@@ -83,7 +83,7 @@ struct FLotFourSquadTest
         {
             const FVector From=Host->GetPawnViewLocation();
             const FVector Chest=PryorsShot::SightPoints(*Enemy).Points[1];
-            Host->ServerPryorsPing(false,From,(Chest-From).GetSafeNormal());
+            Host->ServerPryorsPing(false,From,(Chest-From).GetSafeNormal(),true);
             if (Host->ReceivedPings.Num()!=1 || FVector::Dist(Host->LastPingPoint,Chest)>70.)
                 return Fail(TEXT("visible opponent"));
             UE_LOG(LogTemp,Display,TEXT("LOT4_SQUAD point=%s"),*Host->LastPingPoint.ToString());

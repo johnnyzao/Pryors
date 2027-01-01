@@ -27,7 +27,7 @@ namespace Caldera
     const TCHAR* Label(int32 Kind);
     FLinearColor Color(int32 Kind);
     UStaticMesh* Model(int32 Kind);
-    bool Obscured(UWorld* World,FVector From,FVector To);
+    bool Obscured(UWorld* World,FVector From,FVector To,bool bIncludeGas=false);
     bool CanSee(const APryorsCharacter& Observer,FVector Target);
     void Cut(UWorld* World,FVector Start,FVector End);
 }

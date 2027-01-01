@@ -2,6 +2,8 @@
 // The host places both players 8 m apart, aims at the other one, looks away and writes three frames.
 // Every window logs PRYORS_NAMETAG with the replicated guild of each player.
 #include "PryorsNametags.h"
+#include "PryorsPings.h"
+#include "PryorsSight.h"
 #include "PryorsPlayerState.h"
 #include "PryorsGameState.h"
 #include "PryorsCharacter.h"
@@ -102,23 +104,60 @@ void TestTick(APlayerController& PC,APryorsCharacter& Self)
             Stage=8;
         }
         if (Stage==8 && T>=6) { Check(TEXT("2-low-cover"),false); Stage=3; }
-        if (Stage==3 && T>=6.5)
+        if ((Stage==3 && T>=6.5) || (Stage==7 && T>=13))
         {
-            if (Wall.IsValid()) Wall->Destroy();
+            if (Wall.IsValid())
+            {
+                Wall->SetActorLocation(Mid+FVector(0,0,60));
+                Wall->SetActorEnableCollision(false);
+                Wall->SetActorHiddenInGame(true);
+            }
             FActorSpawnParameters Params;
             Params.Owner=&Self; Params.Instigator=&Self;
             Params.SpawnCollisionHandlingOverride=ESpawnActorCollisionHandlingMethod::AlwaysSpawn;
             auto* Cloud=World->SpawnActor<APryorsCloud>(Mid-FVector(0,0,40),FRotator::ZeroRotator,Params);
-            Cloud->Launch(Self,Caldera::Mist,FVector::ZeroVector);
+            Cloud->Launch(Self,Stage==3 ? Caldera::Mist : Caldera::Gas,FVector::ZeroVector);
             Cloud->Origin=Cloud->GetActorLocation();
             Cloud->ActiveAt=Cloud->Clock();
             Mist=Cloud;
-            Stage=4;
+            Stage=Stage==3 ? 4 : 10;
         }
         if (Stage==4 && T>=10.5) { Check(TEXT("3-smoke"),false); Stage=5; }
         if (Stage==5 && T>=10.7) { if (Mist.IsValid()) Mist->Destroy(); Stage=6; }
         if (Stage==6 && T>=12.5) { Check(TEXT("4-clear"),true); Stage=7; }
-        if (Stage==7 && T>=13)
+        if (Stage==10 && T>=15) { Check(TEXT("5-gas"),false); Stage=11; }
+        if (Stage==11 && T>=15.2) { if (Mist.IsValid()) Mist->Destroy(); Stage=12; }
+        if (Stage==12 && T>=17) { Check(TEXT("6-clear"),true); Stage=13; }
+        if (Stage==13 && T>=17.5)
+        {
+            if (Wall.IsValid()) Wall->SetActorHiddenInGame(false);
+            Stage=14;
+        }
+        const auto RejectPing=[&]()
+        {
+            const bool Sent=PryorsPings::Aim(Self,PC);
+            Fails+=int32(Sent);
+            UE_LOG(LogTemp,Display,TEXT("PRYORS_NAMETAG_OCCLUSION hidden ping %s"),Sent ? TEXT("FAIL") : TEXT("PASS"));
+        };
+        if (Stage==14 && T>=19)
+        {
+            Check(TEXT("7-no-collision"),false);
+            RejectPing();
+            if (Wall.IsValid()) Wall->Destroy();
+            Stage=15;
+        }
+        if (Stage==15)
+        {
+            for (int32 I=0;I<6;++I) PryorsSight::Puff(World,Mid+FVector(0,0,40),210.,.65);
+            if (T>=20.5) { Check(TEXT("8-dust"),false); RejectPing(); Stage=16; }
+        }
+        if (Stage==16 && T>=22)
+        {
+            Check(TEXT("9-clear"),true);
+            if (!PryorsPings::Aim(Self,PC)) ++Fails;
+            Stage=17;
+        }
+        if (Stage==17 && T>=22.5)
         {
             UE_LOG(LogTemp,Display,TEXT("PRYORS_NAMETAG_OCCLUSION result=%s fails=%d"),Fails ? TEXT("FAIL") : TEXT("PASS"),Fails);
             FPlatformMisc::RequestExit(false);

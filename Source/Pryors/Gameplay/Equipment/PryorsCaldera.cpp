@@ -923,11 +923,38 @@ bool APryorsCloud::Dense(FVector Point,double Now) const
     if (B>=0 && B<.13 && (P-FVector(0,0,82)).Size()<310*Rise(B,0,.13)) return false;
     return true;
 }
-bool Caldera::Obscured(UWorld* World,FVector From,FVector To)
+bool Caldera::Obscured(UWorld* World,FVector From,FVector To,bool bIncludeGas)
 {
     for(TActorIterator<APryorsCloud> It(World);It;++It)
     {
-        if (It->Kind!=Mist || It->ActiveAt<0)continue;
+        if (It->ActiveAt<0)continue;
+        if (bIncludeGas && (It->Kind==Shock || It->Kind==Mist || It->Kind==Gas))
+        {
+            // Short hot dust pulse in caldera_world.hlsl, before the plume settles.
+            const bool HE=It->Kind==Shock;
+            const double Pop=HE ? (It->Clock()-It->ActiveAt)*.66 : It->BlastAt<0 ? -1. : It->Clock()-It->BlastAt;
+            const double End=It->Kind==Gas ? .56 : HE ? .21 : .28;
+            if (Pop>0 && Pop<End)
+            {
+                const FVector Center=It->Origin+FVector(-32,-32,32+76*Pop);
+                const double RadiusCm=(HE ? 179. : 100.)*(1.-FMath::Exp(-12.*Pop))*
+                    (1.-Rise(Pop,It->Kind==Gas ? .24 : .075,End));
+                if (FVector::DistSquared(Center,FMath::ClosestPointOnSegment(Center,From,To))<RadiusCm*RadiusCm) return true;
+            }
+        }
+        if (bIncludeGas && It->Kind==Gas)
+        {
+            // Test the segment in the expanding Kelp ellipsoid from caldera_world.hlsl.
+            const double T=It->Clock()-It->ActiveAt;
+            if (T<=0 || T>=Lifetime[Gas]) continue;
+            const double Size=(1.-.92*FMath::Exp(-3.3*T))*(1.-Rise(T,Lifetime[Gas]-Fade,Lifetime[Gas]));
+            const FVector Center=It->Origin+FVector(12*FMath::Sin(.4*T),6*FMath::Sin(T),90*Size);
+            const FVector Metric(.0049/Spread,.0048/Spread,.0076);
+            const FVector Closest=FMath::ClosestPointOnSegment(FVector::ZeroVector,(From-Center)*Metric,(To-Center)*Metric);
+            if (Closest.SizeSquared()<FMath::Square(.94*Size) && Closest.Z>=-90*Size*Metric.Z) return true;
+            continue;
+        }
+        if (It->Kind!=Mist)continue;
         const double Now=It->Clock();
         const FVector Core=It->Origin+FVector(0,0,104);
         const FVector Near=FMath::ClosestPointOnSegment(Core,From,To);
