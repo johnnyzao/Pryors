@@ -138,3 +138,32 @@
 245 Match team sheet
 246 Club transfer contract
 247 Collector sale invoice
+248 Cash envelope
+249 Money clip
+250 Cash bag
+251 Cash briefcase
+252 Cash drawer
+253 Cash box
+254 Silver bar
+88 Bank seal
+89 Douro medal
+90 Porto bond
+91 Vault key
+92 Gold reserve
+93 Luís I bridge coin
+94 Rabelo coin
+95 Clérigos coin set
+96 Ruby ring
+97 Emerald pendant
+98 Gold bracelet
+99 Diamond earrings
+148 Gold watch
+149 Steel chronograph
+150 Leather dress watch
+151 Pocket watch
+152 Ribeira
+153 Moonlit Douro
+68 Clérigos tiles
+69 Bronze horse
+77 Rabelo model
+78 Marble bust

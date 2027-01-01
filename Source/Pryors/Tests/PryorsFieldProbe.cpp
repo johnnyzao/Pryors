@@ -1031,6 +1031,64 @@ void PryorsFieldProbe::Run(APryorsPlayerController& Controller,const FString& Co
         bOk=Runner->Downed() && Controller.FieldReady() && !Before.IsEmpty() &&
             Before==FPryorsFieldProbeAccess::Keys(Controller);
     }
+    else if (Verb==TEXT("bankcontainers") && Parts.Num()==3 && World->GetNetMode()==NM_Standalone &&
+        World->GetMapName().EndsWith(TEXT("TestZone")) && Controller.FieldReady())
+    {
+        using namespace PryorsFieldGrid;
+        auto& Grid=FPryorsFieldProbeAccess::Pack(Controller);
+        auto* Game=World->GetAuthGameMode<APryorsGameMode>();
+        const bool bCollection=Parts[2]==TEXT("collection");
+        const bool bBullion=bCollection || Parts[2]==TEXT("bullion");
+        if ((bBullion || Parts[2]==TEXT("seed")) && Game && !Controller.FieldOpen())
+        {
+            Grid.Reset();
+            for (int32 N=0;N<6;++N)
+            {
+                FPryorsFieldItem Entry{Game->AllocateFieldItem(),uint8(BankFirst+N),uint8(N),false};
+                Entry.EnclosedCash=1200+N*200;
+                Grid.Add(Entry);
+            }
+            bOk=true;
+            if (bBullion)
+            {
+                bOk=Insert(Grid,{Game->AllocateFieldItem(),GoldBar,0,false},6,Controller.FieldPackCells()) &&
+                    Insert(Grid,{Game->AllocateFieldItem(),SilverBar,0,false},8,Controller.FieldPackCells());
+            }
+            if (bCollection)
+            {
+                constexpr int32 Cells[]={12,13,14,15,10,18,19,20,22,23,24,25,26,27,28,29,30,32,34,42,44,46};
+                static_assert(UE_ARRAY_COUNT(Cells)==UE_ARRAY_COUNT(BankKinds));
+                for (int32 N=0;N<int32(UE_ARRAY_COUNT(Cells));++N)
+                    bOk&=Insert(Grid,{Game->AllocateFieldItem(),BankKinds[N],0,false},Cells[N],Controller.FieldPackCells());
+                bOk&=Grid.Num()==30;
+            }
+        }
+        else if (Parts[2]==TEXT("checkcollection") && Controller.FieldOpen())
+        {
+            const auto View=Controller.FieldView();
+            bOk=Grid.Num()==30 && View.Pack.Num()==30;
+            int32 Occupied=0;
+            for (const auto& Entry : Grid)
+            {
+                const auto* Tile=View.Pack.FindByPredicate([&Entry](const auto& It){return It.Id==Entry.Id;});
+                const FString Asset=FString::Printf(TEXT("T_Field_%d"),int32(Entry.Kind));
+                bOk&=Tile && Tile->Icon && Tile->Icon->GetName()==Asset && !Tile->Name.IsEmpty();
+                if (Tile) Occupied+=Tile->Width*Tile->Height;
+                UE_LOG(LogTemp,Display,TEXT("BANK_ART cell=%d kind=%d icon=%s"),int32(Entry.Cell),int32(Entry.Kind),
+                    Tile ? *GetNameSafe(Tile->Icon) : TEXT("missing"));
+            }
+            bOk&=Occupied==PackLimit;
+        }
+        else
+        {
+            const int32 Opened=FCString::Atoi(*Parts[2]);
+            const int32 Balance=Units(Grid,Cash);
+            int32 Remaining=0;
+            for (const auto& Entry : Grid) if (IsBankContainer(Entry.Kind)) ++Remaining;
+            bOk=Opened>=0 && Opened<=6 && Remaining==6-Opened && Balance==Opened*(1100+100*Opened);
+            UE_LOG(LogTemp,Display,TEXT("BANK_OPEN opened=%d remaining=%d cash=%d"),Opened,Remaining,Balance);
+        }
+    }
     else if (Verb==TEXT("reloadModel") && Parts.Num()==3 && World->GetNetMode()==NM_ListenServer)
     {
         const int32 Model=FCString::Atoi(*Parts[2]);

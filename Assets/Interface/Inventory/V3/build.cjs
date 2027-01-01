@@ -1,3 +1,4 @@
+const bankPieces=new Set([88, 89, 90, 91, 92, 93, 94, 95, 96, 97, 98, 99, 148, 149, 150, 151, 152, 153, 68, 69, 77, 78])
 const fs=require('node:fs'),path=require('node:path'),assert=require('node:assert/strict')
 const sharp=require('sharp'),shadows=require('./shadow.cjs')
 process.chdir(__dirname)
@@ -66,7 +67,20 @@ async function render({item,target,rank},icon){
   if(framed)assert(dimensions.width<=512&&dimensions.height<=height,item+' needs a frame of '+dimensions.height)
   const image=await sharp(icon).resize(width,height,{fit:'contain',background:'#00000000',withoutEnlargement:framed}).png().toBuffer()
   const file='Textures/'+target.split('/').pop()+'.png'
-  if(!card)fs.writeFileSync(file,image)
+  // Preserve the tested framing and small-slot contrast of the bank collection.
+  const bankId=Number(target.split('/T_Field_')[1])
+  if(bankPieces.has(bankId)){
+    let result=image
+    if([89, 93, 94, 95, 148, 149, 150, 151, 68].includes(bankId)){
+      const fine=await sharp(image).blur(1.38).raw().toBuffer()
+      const wide=await sharp(image).blur(5).raw().toBuffer()
+      for(let i=0;i<fine.length;i+=4){
+        for(let k=i;k<i+3;k++)fine[k]=Math.max(0,Math.min(255,Math.round(fine[k]+.48*(fine[k]-wide[k]))))
+      }
+      result=await sharp(fine,{raw:{width,height,channels:4}}).png().toBuffer()
+    }
+    fs.writeFileSync(file,result)
+  }else if(!card)fs.writeFileSync(file,image)
   else{
     const [top,mid,low,edge]=rank<0?['10151d','1c2736','38475a','647990']:palette[rank]
     const svg=`<svg width="${width}" height="${height}" xmlns="http://www.w3.org/2000/svg"><defs><linearGradient id="g" x2="0" y2="1"><stop stop-color="#${top}"/><stop offset="60%" stop-color="#${mid}"/><stop offset="100%" stop-color="#${low}"/></linearGradient></defs><rect width="100%" height="${height}" fill="url(#g)"/><rect width="100%" y="${height-3}" height="3" fill="#${edge}"/></svg>`
@@ -91,7 +105,13 @@ async function build(){
   for(const item of items){
     const {data,info}=await sharp(guns[item] ? '../../../Equipment/Weapons/Icons2D/cutouts/'+guns[item]+'.png' : path.join('Originals',item+'.png')).resize(432,432,{fit:'inside'}).png().toBuffer({resolveWithObject:true})
     const icon=await shadows.icon(data,info,item)
-    for(const job of jobs.filter(j=>j.item===item))output.push(await render(job,icon))
+    for(const job of jobs.filter(j=>j.item===item)){
+      const id=Number(job.target.split('/T_Field_')[1])
+      const framed=bankPieces.has(id)
+        ? await sharp(icon).extend({top:2,left:2,bottom:2,right:2,background:'#00000000'}).png().toBuffer()
+        : icon
+      output.push(await render(job,framed))
+    }
   }
   if(!only.length)for(const n of [1,2,3])output.push(await level(n))
   assert.equal(new Set(output.map(o=>o.file)).size,output.length)

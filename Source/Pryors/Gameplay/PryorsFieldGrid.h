@@ -33,10 +33,13 @@ struct FPryorsFieldItem
     // Server-only. Follow the actual displaced weapon through a chain of samples.
     int32 DisplacedWeaponId=0;
 
+    // Sealed cash is rolled once at the bank and travels with the instance.
+    UPROPERTY() int32 EnclosedCash=0;
+
     bool operator==(const FPryorsFieldItem& Other) const
     {
         return Id==Other.Id && Kind==Other.Kind && Cell==Other.Cell && bPersonal==Other.bPersonal &&
-            StoredArmor==Other.StoredArmor && Rarity==Other.Rarity && Count==Other.Count && Loaded==Other.Loaded && DrillUses==Other.DrillUses && Level==Other.Level && bAdminSample==Other.bAdminSample;
+            StoredArmor==Other.StoredArmor && Rarity==Other.Rarity && Count==Other.Count && Loaded==Other.Loaded && DrillUses==Other.DrillUses && Level==Other.Level && bAdminSample==Other.bAdminSample && EnclosedCash==Other.EnclosedCash;
     }
 };
 
@@ -73,6 +76,8 @@ namespace PryorsFieldGrid
     // The two reusable hacking tools for raiding a house, approved on 2026-12-24.
     inline constexpr uint8 Terminal=139, Firewall=140, GateAlarm=141;
     inline constexpr uint8 LegendaryHouseKey=142, PurpleHouseKey=143;
+    inline constexpr uint8 BankFirst=248, BankLast=253;
+    inline constexpr bool IsBankContainer(int32 Kind) { return Kind>=BankFirst && Kind<=BankLast; }
     inline constexpr uint8 GroceryFirst=154, GroceryLast=168;
     inline constexpr bool IsGrocery(int32 Kind) { return Kind>=GroceryFirst && Kind<=GroceryLast; }
     inline constexpr uint8 Headphones=144, StereoUnit=145, Loudspeaker=146, Television=147;

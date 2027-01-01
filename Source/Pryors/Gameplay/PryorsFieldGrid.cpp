@@ -1,4 +1,5 @@
 #include "PryorsFieldGrid.h"
+#include "PryorsBullion.h"
 #include "PryorsShops.h"
 #include "PryorsArena.h"
 #include "PryorsPortoSales.h"
@@ -12,6 +13,37 @@ static_assert(Caldera::Count==7);
 
 namespace
 {
+    struct FBankCollectible
+    {
+        const TCHAR* Name;
+        uint8 Width, Height;
+    };
+    constexpr FBankCollectible BankCollectibles[]={
+        {TEXT("Bank seal"), 1, 1}, // 88
+        {TEXT("Douro medal"), 1, 1}, // 89
+        {TEXT("Porto bond"), 1, 1}, // 90
+        {TEXT("Vault key"), 1, 1}, // 91
+        {TEXT("Gold reserve"), 2, 2}, // 92
+        {TEXT("Douro bridge coin"), 1, 1}, // 93
+        {TEXT("Rabelo coin"), 1, 1}, // 94
+        {TEXT("Bell tower coin set"), 2, 1}, // 95
+        {TEXT("Ruby ring"), 1, 1}, // 96
+        {TEXT("Emerald pendant"), 1, 1}, // 97
+        {TEXT("Gold bracelet"), 1, 1}, // 98
+        {TEXT("Diamond earrings"), 1, 1}, // 99
+        {TEXT("Gold watch"), 1, 1}, // 148
+        {TEXT("Steel chronograph"), 1, 1}, // 149
+        {TEXT("Leather dress watch"), 1, 1}, // 150
+        {TEXT("Pocket watch"), 1, 1}, // 151
+        {TEXT("Ribeira"), 2, 2}, // 152
+        {TEXT("Moonlit Douro"), 2, 2}, // 153
+        {TEXT("Bell tower tiles"), 2, 2}, // 68
+        {TEXT("Bronze horse"), 2, 2}, // 69
+        {TEXT("Rabelo model"), 2, 2}, // 77
+        {TEXT("Marble bust"), 2, 2}, // 78
+    };
+    static_assert(UE_ARRAY_COUNT(BankCollectibles)==UE_ARRAY_COUNT(PryorsFieldGrid::BankKinds));
+
     struct FTraits
     {
         const TCHAR* Detail;
@@ -96,6 +128,13 @@ namespace
         if (const auto* V=BayHeists::FindValuable(Kind))
             return {TEXT("Valuables"),uint8(V->Rarity),uint8(V->Width),uint8(V->Height)};
         if (Kind==PoliceFile) return {TEXT("Take it to the dock"),Legendary,2,1};
+        if (IsBankCollectible(Kind))
+        {
+            const auto& Piece=BankCollectibles[BankIndex(Kind)];
+            return {TEXT("Valuables"),Unranked,Piece.Width,Piece.Height};
+        }
+        if (Kind==SilverBar) return {TEXT("Valuables"),Unranked,2,1};
+        if (IsBankContainer(Kind)) return {TEXT("Open in your backpack"),Uncommon,1,1};
         if (IsGrocery(Kind)) return {TEXT("Groceries"),Uncommon,1,1};
         if (Kind==Headphones) return {TEXT("Valuables"),Uncommon,1,1};
         if (Kind==StereoUnit) return {TEXT("Valuables"),Uncommon,2,1};
@@ -205,7 +244,7 @@ bool PryorsFieldGrid::IsPortoCredential(uint8 Kind)
 int32 PryorsFieldGrid::FencePrice(const FPryorsFieldItem& Item,int32 Point,int32 Count)
 {
     const uint8 Kind=Item.Kind;
-    if (Item.bAdminSample || !Valid(Kind) || Kind==Cash || (Item.bPersonal && IsTrialWeapon(Kind)) ||
+    if (Item.bAdminSample || !Valid(Kind) || IsUnpricedBankItem(Kind) || IsBankContainer(Kind) || Kind==Cash || (Item.bPersonal && IsTrialWeapon(Kind)) ||
         IsPracticeKey(Kind) || IsPortoCredential(Kind)) return 0;
     auto Lot=Item;
     if (Count!=INDEX_NONE) Lot.Count=Count;
@@ -258,6 +297,16 @@ PryorsFieldGrid::FDefinition PryorsFieldGrid::Describe(uint8 Kind)
 {
     const FTraits Shape=Traits(Kind);
     if (!Shape.Width) return {};
+    if (IsBankCollectible(Kind))
+        return {BankCollectibles[BankIndex(Kind)].Name,Shape.Detail,0,Shape.Rarity,Shape.Width,Shape.Height};
+    if (Kind==SilverBar) return {TEXT("Silver bar"),Shape.Detail,0,Shape.Rarity,Shape.Width,Shape.Height};
+    if (IsBankContainer(Kind))
+    {
+        static const TCHAR* const Names[]={TEXT("Cash envelope"),TEXT("Money clip"),TEXT("Cash bag"),
+            TEXT("Cash briefcase"),TEXT("Cash drawer"),TEXT("Cash box")};
+        static_assert(UE_ARRAY_COUNT(Names)==BankLast-BankFirst+1);
+        return {Names[Kind-BankFirst],Shape.Detail,0,Shape.Rarity};
+    }
 
     if (IsUtility(Kind)) return {Caldera::Label(Kind-UtilityBase),Shape.Detail,0,Shape.Rarity};
     if (IsAmmo(Kind)) return {Ammunition[Kind-AmmoBase].Name,Shape.Detail,0,Shape.Rarity};

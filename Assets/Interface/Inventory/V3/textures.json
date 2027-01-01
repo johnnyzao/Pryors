@@ -1036,6 +1036,209 @@
     "height": 256
   },
   {
+    "item": "Cash envelope",
+    "target": "Art/HUD/Inventory/T_Field_248",
+    "file": "Textures/T_Field_248.png",
+    "width": 256,
+    "height": 256
+  },
+  {
+    "item": "Money clip",
+    "target": "Art/HUD/Inventory/T_Field_249",
+    "file": "Textures/T_Field_249.png",
+    "width": 256,
+    "height": 256
+  },
+  {
+    "item": "Cash bag",
+    "target": "Art/HUD/Inventory/T_Field_250",
+    "file": "Textures/T_Field_250.png",
+    "width": 256,
+    "height": 256
+  },
+  {
+    "item": "Cash briefcase",
+    "target": "Art/HUD/Inventory/T_Field_251",
+    "file": "Textures/T_Field_251.png",
+    "width": 256,
+    "height": 256
+  },
+  {
+    "item": "Cash drawer",
+    "target": "Art/HUD/Inventory/T_Field_252",
+    "file": "Textures/T_Field_252.png",
+    "width": 256,
+    "height": 256
+  },
+  {
+    "item": "Cash box",
+    "target": "Art/HUD/Inventory/T_Field_253",
+    "file": "Textures/T_Field_253.png",
+    "width": 256,
+    "height": 256
+  },
+  {
+    "item": "Silver bar",
+    "target": "Art/HUD/Inventory/T_Field_254",
+    "file": "Textures/T_Field_254.png",
+    "width": 256,
+    "height": 256
+  },
+  {
+    "item": "Bank seal",
+    "target": "Art/HUD/Inventory/T_Field_88",
+    "file": "Textures/T_Field_88.png",
+    "width": 256,
+    "height": 256
+  },
+  {
+    "item": "Douro medal",
+    "target": "Art/HUD/Inventory/T_Field_89",
+    "file": "Textures/T_Field_89.png",
+    "width": 256,
+    "height": 256
+  },
+  {
+    "item": "Porto bond",
+    "target": "Art/HUD/Inventory/T_Field_90",
+    "file": "Textures/T_Field_90.png",
+    "width": 256,
+    "height": 256
+  },
+  {
+    "item": "Vault key",
+    "target": "Art/HUD/Inventory/T_Field_91",
+    "file": "Textures/T_Field_91.png",
+    "width": 256,
+    "height": 256
+  },
+  {
+    "item": "Gold reserve",
+    "target": "Art/HUD/Inventory/T_Field_92",
+    "file": "Textures/T_Field_92.png",
+    "width": 256,
+    "height": 256
+  },
+  {
+    "item": "Luís I bridge coin",
+    "target": "Art/HUD/Inventory/T_Field_93",
+    "file": "Textures/T_Field_93.png",
+    "width": 256,
+    "height": 256
+  },
+  {
+    "item": "Rabelo coin",
+    "target": "Art/HUD/Inventory/T_Field_94",
+    "file": "Textures/T_Field_94.png",
+    "width": 256,
+    "height": 256
+  },
+  {
+    "item": "Clérigos coin set",
+    "target": "Art/HUD/Inventory/T_Field_95",
+    "file": "Textures/T_Field_95.png",
+    "width": 256,
+    "height": 256
+  },
+  {
+    "item": "Ruby ring",
+    "target": "Art/HUD/Inventory/T_Field_96",
+    "file": "Textures/T_Field_96.png",
+    "width": 256,
+    "height": 256
+  },
+  {
+    "item": "Emerald pendant",
+    "target": "Art/HUD/Inventory/T_Field_97",
+    "file": "Textures/T_Field_97.png",
+    "width": 256,
+    "height": 256
+  },
+  {
+    "item": "Gold bracelet",
+    "target": "Art/HUD/Inventory/T_Field_98",
+    "file": "Textures/T_Field_98.png",
+    "width": 256,
+    "height": 256
+  },
+  {
+    "item": "Diamond earrings",
+    "target": "Art/HUD/Inventory/T_Field_99",
+    "file": "Textures/T_Field_99.png",
+    "width": 256,
+    "height": 256
+  },
+  {
+    "item": "Gold watch",
+    "target": "Art/HUD/Inventory/T_Field_148",
+    "file": "Textures/T_Field_148.png",
+    "width": 256,
+    "height": 256
+  },
+  {
+    "item": "Steel chronograph",
+    "target": "Art/HUD/Inventory/T_Field_149",
+    "file": "Textures/T_Field_149.png",
+    "width": 256,
+    "height": 256
+  },
+  {
+    "item": "Leather dress watch",
+    "target": "Art/HUD/Inventory/T_Field_150",
+    "file": "Textures/T_Field_150.png",
+    "width": 256,
+    "height": 256
+  },
+  {
+    "item": "Pocket watch",
+    "target": "Art/HUD/Inventory/T_Field_151",
+    "file": "Textures/T_Field_151.png",
+    "width": 256,
+    "height": 256
+  },
+  {
+    "item": "Ribeira",
+    "target": "Art/HUD/Inventory/T_Field_152",
+    "file": "Textures/T_Field_152.png",
+    "width": 256,
+    "height": 256
+  },
+  {
+    "item": "Moonlit Douro",
+    "target": "Art/HUD/Inventory/T_Field_153",
+    "file": "Textures/T_Field_153.png",
+    "width": 256,
+    "height": 256
+  },
+  {
+    "item": "Clérigos tiles",
+    "target": "Art/HUD/Inventory/T_Field_68",
+    "file": "Textures/T_Field_68.png",
+    "width": 256,
+    "height": 256
+  },
+  {
+    "item": "Bronze horse",
+    "target": "Art/HUD/Inventory/T_Field_69",
+    "file": "Textures/T_Field_69.png",
+    "width": 256,
+    "height": 256
+  },
+  {
+    "item": "Rabelo model",
+    "target": "Art/HUD/Inventory/T_Field_77",
+    "file": "Textures/T_Field_77.png",
+    "width": 256,
+    "height": 256
+  },
+  {
+    "item": "Marble bust",
+    "target": "Art/HUD/Inventory/T_Field_78",
+    "file": "Textures/T_Field_78.png",
+    "width": 256,
+    "height": 256
+  },
+  {
     "item": "Cocaine",
     "target": "Art/HUD/Inventory/T_Field_18",
     "file": "Textures/T_Field_18.png",

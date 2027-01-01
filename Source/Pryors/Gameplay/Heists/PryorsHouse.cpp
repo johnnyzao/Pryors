@@ -180,10 +180,17 @@ void APryorsHouse::Fill()
         Box->SetFurnitureState(Vacant ? 2 : 0);
         if (Vacant) continue;
         const auto Rand=[](int Min,int Max){return FMath::RandRange(Min,Max);};
-        const auto Put=[Game,&Roll=Rolls[I]](int Kind,int Count)
+        const auto Put=[Game,this,&Roll=Rolls[I]](int Kind,int Count)
             {
                 FPryorsFieldItem Item{Game->AllocateFieldItem(),uint8(Kind),0,false};
                 Item.Count=Count;
+                // Wrap the existing bank roll once. No additional reward or cash type.
+                if (SiteId==36 && Kind==PryorsFieldGrid::Cash)
+                {
+                    Item.Kind=uint8(FMath::RandRange(int32(PryorsFieldGrid::BankFirst),int32(PryorsFieldGrid::BankLast)));
+                    Item.EnclosedCash=Count;
+                    Item.Count=1;
+                }
                 if (PryorsFieldGrid::IsWeapon(Item.Kind))
                     Item.Rarity=PryorsFieldGrid::LowestRarity(Item.Kind-PryorsFieldGrid::WeaponBase);
                 Roll.Add(Item);

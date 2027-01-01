@@ -2900,6 +2900,20 @@ void APryorsPlayerController::ServerFieldUse_Implementation(int32 ItemId,double 
     const bool Portable=(Item->Kind>PryorsTrade::RepairKit && Item->Kind<PryorsTrade::Count) ||
         PryorsTrade::FieldSupply(Item->Kind) || IsWeapon(Item->Kind);
     if (Runner->Ride && !Portable) return;
+    if (IsBankContainer(Item->Kind))
+    {
+        if (FieldAuthorityMode!=Mode(EMode::Player) || Applying || Runner->WindingUp() ||
+            Item->Count!=1 || Item->EnclosedCash<=0 || Item->EnclosedCash>CashStack || !Find(FieldPack,ItemId)) return;
+        auto* BankGame=GetWorld()->GetAuthGameMode<APryorsGameMode>();
+        if (!BankGame) return;
+        auto Next=FieldPack;
+        if (Next.RemoveAll([ItemId](const FPryorsFieldItem& Entry){return Entry.Id==ItemId;})!=1) return;
+        if (!AddUnits(Next,Cash,Item->EnclosedCash,false,[BankGame]{return BankGame->AllocateFieldItem();},FieldPackCells())) return;
+        FieldPack=MoveTemp(Next);
+        for (auto& Key : FieldShortcuts) if (Key==ItemId) Key=0;
+        ForceNetUpdate();
+        return;
+    }
     if (IsUtility(Item->Kind))
     {
         if (Item->Count<=0) return;

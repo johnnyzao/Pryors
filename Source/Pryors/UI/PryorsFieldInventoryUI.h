@@ -4,6 +4,7 @@
 #include "PryorsAmmoCard.h"
 #include "PryorsFieldGrid.h"
 #include "PryorsInventoryTypes.h"
+#include "PryorsBullion.h"
 #include "PryorsTide.h"
 
 class UTexture;
@@ -20,7 +21,7 @@ namespace PryorsFieldInventoryUI
     inline bool HasLootIcon(int32 Id)
     {
         if (PryorsPortoFinds::Find(Id) || PryorsPortoKeys::Find(Id) || PryorsPortoItems::Find(Id)) return true;
-        return (Id>=64 && Id<=66) || (Id>=100 && Id<=108) || (Id>=110 && Id<=141) || PryorsFieldGrid::IsPracticeKey(Id) || PryorsFieldGrid::IsElectronicsGoods(Id) || PryorsFieldGrid::IsGrocery(Id);
+        return (Id>=64 && Id<=66) || (Id>=100 && Id<=108) || (Id>=110 && Id<=141) || PryorsFieldGrid::IsPracticeKey(Id) || PryorsFieldGrid::IsElectronicsGoods(Id) || PryorsFieldGrid::IsGrocery(Id) || PryorsFieldGrid::IsBankContainer(Id) || PryorsFieldGrid::IsUnpricedBankItem(Id);
     }
 
     inline FString FieldIconPath(int32 Id)

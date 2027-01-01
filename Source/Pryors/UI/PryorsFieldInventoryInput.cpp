@@ -117,11 +117,14 @@ namespace
         FItem Result{Item.Id,Def.Name,Def.Detail,CardPrice(Item.Kind,Rarity,Def.Value),Rarity,Def.Width,Def.Height,
             Item.Level,PricedUnits,Item.Cell,Icon(Item.Kind,Rarity),Item.Kind==Case};
         Result.Count=Item.Count;
+        // A sealed container has no sale price. Its cash counts only after opening.
+        if (IsBankContainer(Item.Kind) || IsUnpricedBankItem(Item.Kind)) Result.Value=0;
         // Principal axes measured from the V3 alpha silhouettes.
         if (Def.Width!=Def.Height && !IsWeapon(Item.Kind))
         {
             if (PryorsTrade::TrialKit(Item.Kind)) Result.IconAxis=26.f;
             else if (Item.Kind==PryorsTrade::Syringe) Result.IconAxis=59.f;
+            else if (IsBullion(Item.Kind)) Result.IconAxis=46.f;
             else if (Item.Kind==101) Result.IconAxis=47.f;
             else if (Item.Kind==Watch) Result.IconAxis=49.f;
             else if (Item.Kind==PryorsTrade::RepairKit) Result.IconAxis=32.f;
@@ -529,11 +532,12 @@ PryorsFieldInventoryUI::FView APryorsPlayerController::FieldView() const
         if (V.Mode==EMode::ArenaSafe && InPack && Selected->Kind==Cash && !Selected->bPersonal) V.PrimaryAction=TEXT("Deposit");
         else if (V.Mode==EMode::Loot) V.PrimaryAction=InPack ? TEXT("Return") : InSource ? TEXT("Take") : TEXT("Store");
         else if (V.Mode==EMode::Vehicle) V.PrimaryAction=InPack ? TEXT("Load") : InSource ? TEXT("Remove") : TEXT("Store");
+        else if (InPack && IsBankContainer(Selected->Kind)) V.PrimaryAction=TEXT("Open##open");
         else if (Equipped) V.PrimaryAction=TEXT("Store");
         else if (V.bSelectedEquippable) V.PrimaryAction=TEXT("Equip");
         else if (IsUtility(Selected->Kind) || PryorsTrade::FieldSupply(Selected->Kind)) V.PrimaryAction=TEXT("Use##item");
         else if (Selected->Kind>=PryorsTrade::FirstStock && Selected->Kind<PryorsTrade::Count) V.PrimaryAction=TEXT("Use##item");
-        if ((V.Mode==EMode::Player || V.Mode==EMode::ArenaSafe) && Selected->Kind!=Case &&
+        if ((V.Mode==EMode::Player || V.Mode==EMode::ArenaSafe) && Selected->Kind!=Case && !IsBankContainer(Selected->Kind) &&
             (V.bSelectedBound || ((!IsWeapon(Selected->Kind) || Equipped) && FreeShortcut(FieldShortcuts,Selected->Kind)!=INDEX_NONE)))
             V.SecondaryAction=V.bSelectedBound ? TEXT("Remove shortcut") : TEXT("Create shortcut");
         if (FieldCard==Selected->Id)
