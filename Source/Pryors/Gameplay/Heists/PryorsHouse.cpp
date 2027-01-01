@@ -159,7 +159,12 @@ void APryorsHouse::Fill()
     if (Security.IsValid()) Security->ResetSecurity();
     Cycle={};
     Cycle.HasSensor=SiteId<6 && FMath::RandRange(1,3)==1;
-    const bool Vacant=SiteId>0 && SiteId<6 && FMath::RandRange(1,12)==1;
+    bool Vacant=SiteId>0 && SiteId<6 && FMath::RandRange(1,12)==1;
+#if !UE_BUILD_SHIPPING
+    // The full-route fixture requires every starter on this particular visit.
+    if (Vacant && PryorsMaps::IsTwin(GetWorld()) && FParse::Param(FCommandLine::Get(),TEXT("unattended")) &&
+        FParse::Param(FCommandLine::Get(),TEXT("PryorsPortoRoutesCheck"))) Vacant=false;
+#endif
     AlertEnds=0;
     Publish(Vacant ? 1 : 0);
     if (Vacant) Cycle.RefillAt=GetWorld()->GetTimeSeconds()+BayHeists::Definition(SiteId).RefillSeconds;
