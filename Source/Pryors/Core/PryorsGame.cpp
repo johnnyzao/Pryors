@@ -1150,10 +1150,15 @@ void APryorsGameMode::ResolveGarageVisit(APryorsPlayerController& PC)
     PC.bAwaitingGarage=false;
     const int32 Model=PC.PendingGarageModel;
     PC.PendingGarageModel=INDEX_NONE;
+    auto* GS=GetGameState<APryorsGameState>();
+    // A TestZone guest can order before the account is verified. The old delivery then stays abandoned.
+    bool bOrdered=false;
+    if (GS->Block)
+        for (const auto& Entry:GS->Block->Shop.Deliveries) bOrdered|=Entry.Key.IsValid() && Entry.Value.Get()==&PC;
     for (TActorIterator<APryorsCar> It(GetWorld());It;++It)
     {
+        if (bOrdered && GS->Block->Shop.Fleet.Contains(*It)) continue;
         if (!It->RestoreGarageOwner(PC,Account)) continue;
-        auto* GS=GetGameState<APryorsGameState>();
         if (GS->Block && GS->Block->Shop.Fleet.Contains(*It))
             GS->Block->Shop.Deliveries.Add(*It,&PC);
         else PC.GarageVehicle=*It;

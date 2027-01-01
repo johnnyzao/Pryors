@@ -542,7 +542,7 @@ void FPryorsAdminMenu::Apply(APryorsPlayerController& PC, APryorsCharacter& Runn
 
     case DrivableCar:
     {
-        if (PC.bAwaitingGarage || (PC.GarageVehicle.IsValid() && PC.GarageVehicle->HasRemainingRiders()))
+        if ((PC.bAwaitingGarage && !PryorsAlpha::Active(World)) || (PC.GarageVehicle.IsValid() && PC.GarageVehicle->HasRemainingRiders()))
         {
             Status=TEXT("Car delivery unavailable");
             break;

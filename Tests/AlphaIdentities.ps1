@@ -15,6 +15,7 @@ function Start-AlphaIdentities {
     }
     if (!$publicKey) { throw 'Missing Alpha identity service key.' }
     foreach ($peer in 'host','guest') {
+        if ($GuestUnverified -and $peer -eq 'guest') { continue }
         $profile=Invoke-RestMethod "$api/v1/players" -Method Post -ContentType 'application/json' -Body (@{alias="Alpha$peer"} | ConvertTo-Json)
         if (!$profile.id -or !$profile.secret) { throw "Missing $peer test account." }
         $profile | Add-Member -NotePropertyMembers @{url=$api;key=$publicKey} -Force

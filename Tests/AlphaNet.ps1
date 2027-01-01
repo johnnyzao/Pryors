@@ -1,10 +1,11 @@
 # Enters TestZone and opens a room in one process and joins it from another.
 # Use -Mismatch to check that a guest with another version is told so.
+# Use -GuestUnverified with -TeamsOnly to check that a guest without a verified account still gets cars.
 # Use -ExpectVersion to check the version number inside the tested game.
 # Use -Executable with the packaged Pryors/Binaries/Win64/Pryors.exe to test the delivery itself.
 [CmdletBinding()]
 param([string]$EngineRoot=$env:UE_ROOT,[int]$Port=17994,[ValidateRange(0,200)][int]$LagMs=0,
-    [ValidateSet('Development','DebugGame')][string]$Configuration='Development',[switch]$KeepShots,[switch]$Money,[ValidatePattern('^[a-zA-Z0-9_-]+$')][string]$OutputFolder,[switch]$TeamsOnly,[switch]$Cars,[switch]$Sales,[switch]$SellerAudio,[switch]$Cargo,[string]$Executable,[switch]$Mismatch,[string]$ExpectVersion)
+    [ValidateSet('Development','DebugGame')][string]$Configuration='Development',[switch]$KeepShots,[switch]$Money,[ValidatePattern('^[a-zA-Z0-9_-]+$')][string]$OutputFolder,[switch]$TeamsOnly,[switch]$Cars,[switch]$Sales,[switch]$SellerAudio,[switch]$Cargo,[string]$Executable,[switch]$Mismatch,[switch]$GuestUnverified,[string]$ExpectVersion)
 $ErrorActionPreference='Stop'
 $root=Split-Path -Parent $PSScriptRoot
 $project=Join-Path $root 'Pryors.uproject'

@@ -223,7 +223,8 @@ void FPryorsBlockShop::BuyCar(APryorsPlayerController& PC)
 void FPryorsBlockShop::DeliverCar(APryorsPlayerController& PC,int32 Model,int32 Coat,bool bStartDriving,int32 Skin,bool bAdminCatalogue)
 {
     auto* World=PC.GetWorld();
-    if (!PC.HasAuthority() || APryorsHomeMode::Raiding(World) || PC.bAwaitingGarage || !PC.AdminMode() || !bLab || !APryorsCar::IsGarageCar(Model) || (!APryorsCar::IsCivilianCar(Model) && !bAdminCatalogue) ||
+    // Cars of a shared TestZone last one session, so they never wait for a verified account.
+    if (!PC.HasAuthority() || APryorsHomeMode::Raiding(World) || (PC.bAwaitingGarage && !PryorsAlpha::Active(World)) || !PC.AdminMode() || !bLab || !APryorsCar::IsGarageCar(Model) || (!APryorsCar::IsCivilianCar(Model) && !bAdminCatalogue) ||
         (bStartDriving && !APryorsCar::IsFourWheeled(Model))) return;
     // In Pipas a car only comes from the machine by the snack bar.
     if (const auto* State=World->GetGameState<APryorsGameState>(); State && State->bLobby) return;
