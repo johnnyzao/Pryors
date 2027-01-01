@@ -36,7 +36,11 @@ FPryorsAmmoCard FPryorsAmmoCard::For(const APryorsCharacter& Player,int32 Design
     if (Design==Player.DesignIndex() && Player.ReloadUntil>0)
     {
         const double Left=Player.ReloadUntil-Player.Clock();
-        if (Left>0) Card.Reload=FMath::Clamp(1.f-float(Left/PryorsFps::ReloadSeconds(Design,Level)),0.f,1.f);
+        if (Left>0)
+        {
+            Card.Reload=FMath::Clamp(1.f-float(Left/PryorsFps::ReloadSeconds(Design,Level)),0.f,1.f);
+            Card.ReloadRemaining=float(Left);
+        }
     }
     if (const auto* PC=Cast<APryorsPlayerController>(Player.GetController()); PC && PC->FieldReady())
         Card.Reserve=PC->FieldReserve(Design);

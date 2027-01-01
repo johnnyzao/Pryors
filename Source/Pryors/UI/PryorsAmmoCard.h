@@ -6,7 +6,7 @@ class APryorsCharacter;
 struct FPryorsAmmoCard
 {
     int32 Loaded=0,Capacity=0;
-    float Reload=-1.f;
+    float Reload=-1.f,ReloadRemaining=0.f;
     // Rounds in the backpack. INDEX_NONE where reloading is free.
     int32 Reserve=INDEX_NONE;
 

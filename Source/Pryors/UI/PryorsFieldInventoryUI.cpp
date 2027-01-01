@@ -655,15 +655,17 @@ namespace
         {
             const bool Active=I && V.ActiveSlot==N;
             const bool Consuming=I && I->UseProgress>=0.f;
+            const bool Reloading=Active && !Consuming && I->Ammo.Reload>=0.f;
             // Keep selection separate from the rarity tint.
             Box(A,Paint(0x171514,I ? .50f : .40f));
             if (I && I->Rarity!=PryorsFieldGrid::Unranked) FadePanel(B,A,Shade(*I,0.f),Shade(*I,.20f),3*U);
-            if (Consuming)
+            if (Consuming || Reloading)
             {
-                const float FillH=FMath::Clamp(I->UseProgress,0.f,1.f)*A.H;
-                if (FillH>0.f) B.Panel(A.X,A.Y+A.H-FillH,A.W,FillH,Shade(*I,.62f),3*U);
+                const float Progress=Consuming ? I->UseProgress : I->Ammo.Reload;
+                const float FillH=FMath::Clamp(Progress,0.f,1.f)*A.H;
+                if (FillH>0.f) B.Panel(A.X,A.Y+A.H-FillH,A.W,FillH,Shade(*I,Consuming ? .62f : .50f),3*U);
             }
-            if (Consuming) Outline(B,A,Shade(*I,1.f),2*U,3*U);
+            if (Consuming || Reloading) Outline(B,A,Shade(*I,1.f),2*U,3*U);
             else if (Active) Outline(B,A,BarAccent,2*U,3*U);
             if (I)
             {
@@ -682,9 +684,10 @@ namespace
                     B.DrawLabel(FString::Printf(TEXT("%d|%d"),Ammo.Loaded,Ammo.Behind()),A.X+A.W-5*U,A.Y+A.H-11*U,13.5f*U,Color,
                         A.W-10*U,2,EFace::Label,0,Paint(0x000000,.85f));
                 }
-                if (Consuming)
+                if (Consuming || Reloading)
                 {
-                    const float Secs=FMath::CeilToFloat(FMath::Max(0.f,I->UseRemaining)*10.f)/10.f;
+                    const float Left=Consuming ? I->UseRemaining : I->Ammo.ReloadRemaining;
+                    const float Secs=FMath::CeilToFloat(FMath::Max(0.f,Left)*10.f)/10.f;
                     B.DrawLabel(FString::Printf(TEXT("%.1fs"),Secs),A.CX(),A.Y+9*U,12.5f*U,White,
                         A.W-4*U,1,EFace::Label,0,Paint(0x000000,.90f));
                 }
@@ -722,7 +725,7 @@ namespace
                 B.Line(A.CX()+5*U,A.CY()-5*U,A.CX()-5*U,A.CY()+5*U,C,1.7f*U);
             }
             if (N>=0) Key(A.CX(),A.Y+A.H+6*U,PryorsKeys::Name(PryorsKeys::Slot(N)),
-                Consuming ? Shade(*I,1.f) : Active ? BarAccent : White,Open ? 1.f : .45f);
+                (Consuming || Reloading) ? Shade(*I,1.f) : Active ? BarAccent : White,Open ? 1.f : .45f);
         };
 
         // A weapon picked up with both weapon slots full waits to the left of the bar.
