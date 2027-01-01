@@ -116,7 +116,7 @@ def _scene(ue, world, plan):
             comp = actor.get_editor_property('pieces')
             if _path(comp.get_material(0)) == MATERIALS['Iron']:
                 assert _path(comp.static_mesh) == '/Engine/BasicShapes/Cube'
-                assert comp.is_query_collision_enabled() and comp.get_instance_count() == 364
+                assert comp.is_query_collision_enabled() and comp.get_instance_count() == 372
                 for i in range(comp.get_instance_count()):
                     p = _pose(comp.get_instance_transform(i, world_space=True))
                     if p[5] > 200:

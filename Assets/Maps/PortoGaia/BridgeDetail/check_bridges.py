@@ -157,7 +157,7 @@ def fits(plan):
                 if name == 'LuisGusset':
                     assert abs(y) <= 114 and min(abs(at(p).x) for p in points) > 11.47
                 else:
-                    edge, half, level = (10,150,4) if z < 10 else (14,350,45)
+                    edge, half, level = (10,128,4) if z < 10 else (14,350,45)
                     for v in points:
                         q = at(v)
                         assert abs(q.y) < half and abs(q.x) > .8*edge+.20

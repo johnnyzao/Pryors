@@ -5,7 +5,7 @@ from math import atan2, degrees, dist, hypot
 from collections import defaultdict
 
 
-def streets(api, spawn_actor):
+def streets(api, spawn_actor, joints=None):
     """Reuse the two existing collidable actors and leave the bank untouched."""
     path = api['ROOT']/'Assets/Maps/PortoGaia/River/streets.bin'
     bridge = '/Game/Pryors/Environments/PortoBridge/M_Bridge_'
@@ -20,6 +20,12 @@ def streets(api, spawn_actor):
             batches.append(block)
         if stream.read(1):
             raise ValueError('Unexpected street geometry')
+    if joints is None:
+        from porto_joints import access, landings
+        plan = json.loads(path.with_name('layout.json').read_text('utf8'))
+        joints = [*access(plan), *landings(plan)]
+    for joint in joints:
+        batches = joint.trim(batches)
     for layer, slots in ((1,(1,2)), (2,(0,3,4,5))):
         mesh = api['ue'].DynamicMesh()
         for index, slot in enumerate(slots):
@@ -27,7 +33,13 @@ def streets(api, spawn_actor):
             for offset in range(0,len(block),360000):
                 api['merge'](mesh,list(struct.iter_unpack('<fff',block[offset:offset+360000])),index)
         assert mesh.get_triangle_count() == sum(len(batches[i])//36 for i in slots)
-        api['save']('RiverGround'+str(layer),mesh,None,True,tuple(materials[i] for i in slots),spawn_actor)
+        original = api['ART']
+        try:
+            if not original.startswith('/Game/Developers/'):
+                api['ART'] = original+'Quays/'
+            api['save']('RiverGround'+str(layer),mesh,None,True,tuple(materials[i] for i in slots),spawn_actor)
+        finally:
+            api['ART'] = original
 
 
 def ground(api, spawn_actor):
@@ -102,23 +114,13 @@ def assemble(api):
                 t=(j+.5)/max(1,int(w/3.5))-.5
                 for floor in range(b['floors']):
                     box('shade',x+t*(c[0]-a[0])+sign*(e[0]-c[0])*.501,y+t*(c[1]-a[1])+sign*(e[1]-c[1])*.501,b['base']+floor*3.35+1.85,1.2,.12,1.85,yaw,solid=False)
-    for r in plan['access']:
-        (x,y),(u,v)=r['p'][0],r['p'][-1]
-        z,w=r['z'],r['w']
-        length=hypot(u-x,v-y)
-        dx,dy=(u-x)/length,(v-y)/length
-        yaw=degrees(atan2(dy,dx))
-        from porto_north import deck, edges
-        for slab in deck(r):
-            box(*slab)
-        for edge in edges(r):
-            box(*edge)
-        if r['kind']=='access':
-            for s in range(20,int(length),35):
-                box('shade',x+s*dx,y+s*dy,(z-6)/2,3,14,z+4,yaw)
-            box('ivory',u-25*dx,v-25*dy,z+.012,.45,w*.8,.02,yaw,solid=False)
+    from types import SimpleNamespace
+    import porto_joints
+    porto_joints.assemble(SimpleNamespace(**api),porto_joints.access(plan))
     from porto_bridge import assemble_bridge
     assemble_bridge(api, plan)
+    import porto_asphalt
+    porto_asphalt.restore(api)
     cube=api['load']('/Engine/BasicShapes/Cube')
     for (color,solid,x,y),items in groups.items():
         api['group'](f'Porto {color} {x} {y}',cube,api['load'](api['CLAY']+'M_'+color),items,solid_block=solid,reach_m=180 if color=='shade' and not solid else 0)

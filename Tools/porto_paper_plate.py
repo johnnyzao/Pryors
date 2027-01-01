@@ -58,4 +58,20 @@ def porto_plate(source):
                             stroke=border.get("stroke"))
         circle.set("stroke-width", "1.5")
         plate.insert(list(plate).index(before), circle)
+    # Paper II is shared by the full map and the minimap. Keep the 20 m
+    # lower route under its 28 m upper neighbour and join the two new spans
+    # at their street nodes, including the cut-back bank approaches.
+    for layer in (1,0):
+        model = plate.find("{*}path[@id='r%d-64']" % layer)
+        assert float(model.get('stroke-width')) == 20+3*layer
+        route = [(-485,-402)]
+        for y in range(-386,417,4):
+            t = max(0,min(1,(abs(y)-171.42)/(330-171.42)))
+            route.append((-480-5.8*t*t*(3-2*t),y))
+        route.extend([(-485.8,416),(-485,432)])
+        for label,points in [('west',route),('east',[(400,-169.73),(400,169.73)])]:
+            line = ET.Element(model.tag,model.attrib.copy())
+            line.set('id',f'bridge-{layer}-{label}')
+            line.set('d','M'+' '.join('%.2f,%.2f'%project(*q) for q in points))
+            plate.insert(list(plate).index(model),line)
     return ET.tostring(plate, encoding="unicode")

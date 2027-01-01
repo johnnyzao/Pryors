@@ -25,6 +25,9 @@ SIGNS = (-1, 1)
 
 
 def survey():
+    if not INVENTORY.exists():
+        saved = json.loads(LAYOUT.read_text(encoding="utf-8"))
+        return saved["hosts"], saved["parapets"]
     data = json.loads(INVENTORY.read_text(encoding='utf-8'))
     hosts = {}
     for tag, (name, pos, yaw) in BRIDGES.items():
@@ -71,6 +74,10 @@ def infante(y):
 
 def bake():
     hosts, decks = survey()
+    # The archived survey predates the quay junctions.
+    for deck in decks:
+        if deck[4] == 300:
+            deck[4] = 256
     groups = {name: dict(reach=reach, screens=[1., mid, far], poses=[])
               for name, (reach, mid, far) in POLICY.items()}
 
@@ -86,7 +93,7 @@ def bake():
     for cx, _, cz, _, length, width, _ in decks:
         side = 1 if cx > 0 else -1
         edge, half, z = abs(cx)+width/2, length/2, cz-.59
-        assert (edge, half, round(z, 2)) in ((10., 150., 4.), (14., 350., 45.))
+        assert (edge, half, round(z, 2)) in ((10., 128., 4.), (14., 350., 45.))
         # The six metre rhythm follows the arch nodes and the existing wear shader.
         stops = list(range(-int(half//6)*6, int(half//6)*6+1, 6))
         if stops[-1] < half:

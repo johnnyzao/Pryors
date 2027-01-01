@@ -12,11 +12,21 @@ from Tools.porto_bridge import assemble_bridge, pieces
 
 def original_boxes():
     # Centre, dimensions in metres, yaw and pitch in degrees.
-    for length, width, level in ((300, 20, 4), (700, 28, 45)):
+    # The quay junction owns the last 22 metres on each bank.
+    for length, width, level in ((256, 20, 4), (700, 28, 45)):
         yield 0, 0, level - .5, length, width, 1, 90, 0
         for side in (-1, 1):
             yield side * width * .45, 0, level, length, width * .1, .18, 90, 0
             yield side * (width / 2 - .16), 0, level + .59, length, .32, 1.18, 90, 0
+
+    for bank in (-1,1):
+        for side in (-1,1):
+            far = (133.58 if bank>0 else 132.6) if side>0 else (129.58 if bank>0 else 128.6)
+            path = [(9.84,128),(12,128.4 if side<0 else 130),(22,far)]
+            for x,y in path:
+                yield side*x,bank*y,4.62,.48,.48,1.34,0,0
+            for (x,y),(u,v) in zip(path,path[1:]):
+                yield side*(x+u)/2,bank*(y+v)/2,4.59,hypot(u-x,v-y),.32,1.18,degrees(atan2(bank*(v-y),side*(u-x))),0
 
     for x in (-11.1, 11.1):
         for y in range(-120, 120, 6):
@@ -74,7 +84,7 @@ class PortoBridge(unittest.TestCase):
 
     def test_deck_details(self):
         details = [row for row in self.bridge if not row[-1]]
-        for z, half_length, edge in ((4, 150, 8), (45, 350, 11.2)):
+        for z, half_length, edge in ((4, 128, 8), (45, 350, 11.2)):
             deck = [row for row in details if abs(row[3]-z) < .1]
             kerbs = [row for row in deck if row[0] == "Granite"]
             lines = [row for row in deck if row[0] == "White"]

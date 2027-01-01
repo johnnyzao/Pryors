@@ -1,0 +1,47 @@
+// Match the two existing world projections exactly at the ends of the blend.
+float3 P=WSDemote(GetWorldPosition(Parameters));
+float2 W=P.xy*.01;
+float3 Up=normalize(Parameters.TangentToWorld[2]);
+float2 UV=W/float2(4.37,4.385);
+float3 asphalt=Texture2DSample(Colour,ColourSampler,UV).rgb;
+float broad=Texture2DSample(Noise,NoiseSampler,W*.13/32).r;
+float local=Texture2DSample(Noise,NoiseSampler,(W*.031+9)/32).r;
+asphalt*=.80+.40*(.6*broad+.4*local);
+float3 N=UnpackNormalMap(Texture2DSample(Normals,NormalsSampler,UV));
+float3 O=Texture2DSample(ORM,ORMSampler,UV).rgb;
+float3 A=DDX(Parameters.WorldPosition_CamRelative),B=DDY(Parameters.WorldPosition_CamRelative);
+float2 a=DDX(UV),b=DDY(UV);
+float3 X=cross(B,Up),Y=cross(Up,A);
+float S=dot(cross(A,B),Up)<0?-1:1;
+float3 U=(X*a.x+Y*b.x)*S,V=(X*a.y+Y*b.y)*S;
+float K=rsqrt(max(max(dot(U,U),dot(V,V)),1e-20));
+float3 streetNormal=normalize(U*K*N.x+V*K*N.y+Up*max(N.z,.05));
+
+float2 side=float2(-Up.y,Up.x);
+float3 tangent=dot(side,side)<.0001?float3(1,0,0):float3(normalize(side),0);
+float3 across=cross(Up,tangent);
+float2 deckUV=float2(dot(P,tangent),-dot(P,across))/300;
+float3 C=Texture2DSample(Deck,DeckSampler,deckUV).rgb;
+float3 D=Texture2DSample(Deck,DeckSampler,deckUV.yx*.737+float2(.37,.13)).rgb;
+float3 bump=UnpackNormalMap(Texture2DSample(Bump,BumpSampler,deckUV));
+float3 channels=Texture2DSample(Packed,PackedSampler,deckUV).rgb;
+float lane=P.z>2000?560:400;
+float drift=9*sin(P.y*.0011)+6*sin(P.y*.0031);
+float track=abs(abs(abs(P.x+drift)-lane)-78);
+float wear=(1-smoothstep(5,32,track))*saturate(Up.z);
+float3 finish=min(.38,lerp(C,D,.36)*1.65+.018)*(1-.13*wear);
+float3 deckNormal=normalize(tangent*bump.x-across*bump.y+Up*bump.z);
+
+float endY=W.x < -200 ? (W.y<0?386:416) : W.x>200 ? 148.13 : (P.z>2000?350:128);
+float distanceIn=endY-abs(W.y);
+float t=saturate((distanceIn-3)/68);
+float streak=Texture2DSample(Noise,NoiseSampler,W*float2(.037,.009)).g;
+float grain=Texture2DSample(Noise,NoiseSampler,W*float2(.153,.077)).r;
+float patch=(streak-.5)*.62+(grain-.5)*.24+(C.r-D.r)*.35;
+float mixWeight=smoothstep(0,1,t+4*t*(1-t)*patch);
+mixWeight=lerp(1,mixWeight,smoothstep(.85,.96,Up.z));
+WorldN=normalize(lerp(streetNormal,deckNormal,mixWeight));
+Rough=lerp(O.g,max(.62,channels.g-.055*wear),mixWeight);
+Shade=lerp(O.r,channels.r,mixWeight);
+Metal=channels.b*mixWeight;
+return lerp(asphalt,finish,mixWeight);

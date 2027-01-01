@@ -127,6 +127,8 @@ def place():
         assert ACT.destroy_actors(old)
     actor = ACT.spawn_actor_from_object(mesh,ue.Vector(-48000,0,0),ue.Rotator(yaw=yaw))
     actor.set_actor_label('Porto19 Arrabida Links')
+    import porto_asphalt
+    porto_asphalt.surface(actor.static_mesh_component)
     put(actor,tags=[ue.Name(TAG)])
     actor.static_mesh_component.set_collision_profile_name('BlockAll')
     bridge.place(protected=False)

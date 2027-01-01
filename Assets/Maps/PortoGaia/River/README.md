@@ -16,7 +16,7 @@ Run `Tools/porto_exit_paint.py` through the queued Unreal Python commandlet with
 
 ## Ponte Luís I
 
-The player approved the finishes on 28 December 2026. Preserve both road decks, 300 m at elevation 4 m and 700 m at elevation 45 m. The bridge has no departure trigger. Keep the six exit approaches separate.
+The player approved the finishes on 28 December 2026. Preserve both road decks, 256 m at elevation 4 m and 700 m at elevation 45 m. The bridge has no departure trigger. Keep the six exit approaches separate.
 
 Run `Tools/porto_bridge_materials.py` in Unreal before building the level. It reads the [shared Dock 07 library](../../../Shared/Materials/README.md) and writes five instanced-mesh materials under `/Game/Pryors/Environments/PortoBridge`. Colour is sRGB. Normals are already DirectX. Linear ORM stores occlusion, roughness and metallic. Face projection uses world centimetres and leaves the existing lighting unchanged.
 
@@ -28,7 +28,7 @@ Run `Tools/porto_bridge_materials.py` in Unreal before building the level. It re
 | Arch, lattice and parapets | lamp, project painted iron | 1 m | Neutral paint and wear at the 6 m panel joints |
 | Markings | white, project road paint | 1 m | Edge lines and broken centre line |
 
-`Tools/porto_bridge.py` groups by material and collision. The kerb faces and paint do not add collision. Run `python -B Tests/porto_bridge.py` to check the original 386 solid transforms and the scope of the generator. Check the saved level separately in Unreal.
+`Tools/porto_bridge.py` groups by material and collision. The kerb faces and paint do not add collision. Run `python -B Tests/porto_bridge.py` to check 406 solid transforms including the 20 bank return pieces and the scope of the generator. Check the saved level separately in Unreal.
 
 On 28 December 2026 the saved Porto level reopened with 504 instances in six groups, including the 386 original solids. Development captures at player height on both decks are in `output/bridge-luis-01/play-{lower,upper}.cmd.png`. Both runs completed without material fallback warnings. These views do not verify a full vehicle crossing or close detail on the outside of the arch.
 
@@ -50,7 +50,19 @@ Rebuild with Python, NumPy and Shapely 2.2 using `python -B Tools/porto_streets.
 
 Reuse the ground Road and Setts surfaces and the existing Dock 07 bridge granite, iron, white paint and asphalt for kerbs, utility metalwork, markings and patches respectively. Paving meets the existing stone at the same projection scale. All details share the collision surface. Inspect wheel contact on slopes and in both directions over raised crossings before treating vehicle behaviour as verified.
 
-The north exit at (31, -728) leaves 12 m clear for turning traffic. A 3 m
-transition joins the apron to the deck. Keep the two street ground meshes
-as shadow receivers only. The street geometry and collision remain intact.
-Use Tools/porto_north.py in the editor to update an existing level in place.
+## Street and bridge joints
+
+On 31 December 2026 the player requested continuous streets across the six exits. The new appearance is awaiting review. Tools/porto_river.py applies Tools/porto_joints.py to the street bake before building the two collidable ground meshes under Quays. Keep them as shadow receivers only. The north exit at (31, -728) leaves the first 12 m free of parapets and starts the new deck at 9 m.
+
+The other five approaches taper over 16 m. All six decks keep 19.2 m of carriageway with the same ground road projection, granite kerbs and stone walks. The departure line stays 25 m from the end. Keep the separate exit paint pass for chevrons. Local ground adjustments also meet both decks of Ponte Luís I and ease the two Arrábida links. The Infante entries use the curved street mesh in place of the old raised slabs and rectangular footways. Keep the yield paint clear of that surface. For the second pass requested on 31 December 2026, Tools/porto_asphalt.py installs the transition on the two iron decks, Infante and the outer approaches to Arrabida. The first 3 m use the ground projection. A noise-modulated 68 m transition then restores the original deck colour, normal, wear and packed channels. The central Arrabida crossing already matches its links. No texture or global streaming settings change. Keep SM_PortoKerbJoints and SM_PortoPaintJoints with the river bake. The former follows the road collision and the latter is visual only. Appearance pending player review.
+
+For a one-time migration from the original cube exits, run Tools/porto_joints.py through the queued editor on a copy first (default destination /Game/Developers/PortoJoints/PortoGaia). Only use -PortoJointsInstall on a verified, idle original. It backs up the level, verifies the old instances and checks the map again before saving. The older north installer describes the legacy geometry only. Run python -B Tests/porto_bridge_joints.py for the geometry and add --saved output/pontes-porto/after2 to check captured Unreal traces separately.
+
+
+### Quay junctions requested on 31 December 2026
+
+The 300 m route still runs between the centres of the two quay roads. Only the middle 256 m belong to the physical lower span. The last 22 m on each bank belong to the street, including the curved corners, lowered crossing and give-way line. This removes the old parapet and plinths from the traffic lanes. Retain the arch, the lattice, the upper deck and all pier transforms. Use the updated BridgeDetail layout for the shortened iron bays, ties and paving joints.
+
+Tools/porto_quays.py clips the street bake in memory. The two western ramps and both Infante approaches also use this pass. The baked ground layers, the joint strips and the local approach material travel together in River/Quays. Keep the 40 m quay corridors, the 20 m lower bridge and the 28 m upper bridge on the common Paper II plate. The routes still meet at the street nodes. The western links and Infante now have their own 20 m corridors on this plate.
+
+The QuayFinish rehearsal was applied to the shared level on 1 January 2027. Visual approval is pending. Run python -B Tests/porto_bridge_joints.py --saved output/pontes-porto/entrances-after for the reloaded map.

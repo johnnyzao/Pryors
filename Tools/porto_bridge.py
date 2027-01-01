@@ -3,11 +3,23 @@ from collections import defaultdict
 from math import atan2, degrees, dist, hypot
 
 
-def pieces(plan):
+def pieces(plan, banks=(-1,1)):
+    if __package__:
+        from .porto_quays import END, returns
+    else:
+        from porto_quays import END, returns
     for road in plan["roads"]:
         if road["kind"] not in ("upper", "lower"):
             continue
         (x, y), (u, v) = road["p"][0], road["p"][-1]
+        if road["kind"] == "lower":
+            # Route nodes stay at the junction centres. Physical spans stop at the bank.
+            if -1 in banks:
+                y = -END
+            if 1 in banks:
+                v = END
+            for bank in banks:
+                yield from returns(bank)
         z, width = road["z"], road["w"]
         length = hypot(u-x, v-y)
         dx, dy = (u-x)/length, (v-y)/length

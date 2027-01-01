@@ -96,6 +96,10 @@ def install(low=True):
     if mesh.get_bounding_box().max.x > 12000:
         bridge.set_actor_rotation(u.Rotator(yaw=90), False)
     if low:
+        import sys
+        sys.path.insert(0,str(ROOT/'Tools'))
+        import porto_asphalt
+        porto_asphalt.surface(bridge.static_mesh_component)
         asphalt = lib.load_asset('/Game/Pryors/Environments/Ground/M_Ground_Road')
         walk_mat, kerb, paint = (lib.load_asset(FINISH[key]) for key in ('Walk', 'Granite', 'White'))
         assert asphalt and walk_mat and kerb and paint
@@ -109,19 +113,11 @@ def install(low=True):
                 shape.static_mesh_component.set_material(0, material)
                 return shape
 
-            # Cover the original 9 cm curb without changing the continuous river mesh.
-            for name, y0, y1, z0, z1 in (('Entry', 14813, 15500, 400, 411),
-                                         ('Apron', 15500, 15780, 411, 411),
-                                         ('Exit', 15780, 16100, 411, 400)):
-                slab(name, 0, 1400, y0, y1, z0, z1, asphalt)
+            # The street bake opens the transverse kerb and supplies the level approach.
             for i in range(6):
-                mark = slab(f'Yield{i}', -side*(60+112*i), 74, 15514, 15552, 412, 412, paint, 1.5)
+                mark = slab(f'Yield{i}', -side*(60+112*i), 74, 15514, 15552, 401.6, 401.6, paint, 1.5)
                 mark.static_mesh_component.set_collision_profile_name('NoCollision')
-            for edge in (-1, 1):
-                end = 'West' if edge < 0 else 'East'
-                for part, x, width, material in (('Walk', 861, 278, walk_mat), ('Kerb', 711, 22, kerb)):
-                    slab(end+part, edge*x, width, 14813, 15270, 415, 415, material)
-                    slab(end+part+'Drop', edge*x, width, 15270, 15490, 415, 400, material)
+            # The curved approach and lowered kerb belong to the street mesh.
         return bridge
     # Keep both ends closed until the upper streets have been connected.
     for side, label in ((-1, 'North'), (1, 'South')):
