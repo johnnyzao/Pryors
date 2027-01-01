@@ -256,6 +256,14 @@ namespace
                 External={Selling ? X : Pack.X+(GridW+Space)*S,Y,GridW*S,H};
                 Compartment(External,Tabs,ExternalGrid,false);
                 if (Selling) ExternalGrid=PackArea(External);
+                else if (V.ExternalCells>PryorsFieldGrid::Capacity)
+                {
+                    // Same fit as a tall offer, with the whole panel above the footer available.
+                    const int32 Tall=V.ExternalCells/Columns;
+                    const float Step=FMath::Min(Cell+CellGap,(PanelH-Head-Foot+CellGap)/Tall);
+                    const float Side=Columns*Step-CellGap;
+                    ExternalGrid={External.X+(Pad+(GridSide-Side)*.5f)*S,Y+Head*S,Side*S,(Tall*Step-CellGap)*S};
+                }
             }
             Actions[1]={Equipment.X+Pad*S,FootY,(26+9)*S+CaptionWidth(TEXT("Close"),S),Foot*S};
 
@@ -338,7 +346,7 @@ namespace
             }
             const int32 Index=CellUnder(InPack ? PackGrid : ExternalGrid,Point,G);
             if (Index==INDEX_NONE || (!InPack && V.Mode==EMode::Vehicle && V.SourceName==TEXT("Underseat storage") && Index>=Columns)) return {};
-            if (!InPack && V.Mode!=EMode::Fence && !(V.ExternalMask & (1u<<Index))) return {};
+            if (!InPack && V.Mode!=EMode::Fence && !V.ExternalOpen(Index)) return {};
             const auto* P=AtCell(InPack ? V.Pack : V.External,Index);
             return {InPack ? EZone::Pack : EZone::External,Index,P ? P->Id : 0};
         }
@@ -1016,7 +1024,7 @@ namespace
         const float S=L.S;
         const auto& Grid=L.ExternalGrid;
         FArea A=CellArea(Grid,R.Cell,L.G,FMath::Clamp<int32>(R.Width,1,Columns-R.Cell%Columns),
-            FMath::Clamp<int32>(R.Height,1,Rows-R.Cell/Columns));
+            FMath::Clamp<int32>(R.Height,1,V.ExternalCells/Columns-R.Cell/Columns));
         // The bounce is measured on a longer way than the fall, so it shows on the top row too.
         const float Way=A.Y-Grid.Y+A.H+(R.Fall<PryorsLootReveal::Fall ? 40 : 420)*S;
         A.Y+=Way*float(PryorsLootReveal::FallAt(R.Fall));
@@ -1151,7 +1159,7 @@ namespace
         const auto& Panel=Personal ? L.Pack : Stored ? L.Store : L.External;
         const auto& Grid=Personal ? L.PackGrid : Stored ? L.StoreGrid : L.ExternalGrid;
         const bool bAsPack=Personal || (Zone==EZone::External && V.Mode==EMode::Fence);
-        const auto Opens=[&](int32 N) { return bAsPack ? N<V.PackCells : ((Stored ? V.StoreMask : V.ExternalMask) & (1u<<N))!=0; };
+        const auto Opens=[&](int32 N) { return bAsPack ? N<V.PackCells : Stored ? (V.StoreMask & (1u<<N))!=0 : V.ExternalOpen(N); };
         const float S=L.S;
         Veil(B,L,Panel);
         FString Title=TEXT("Backpack");
@@ -1175,7 +1183,7 @@ namespace
             B.Line(A.CX()+Arm,A.CY()-Arm,A.CX()-Arm,A.CY()+Arm,Cross,1.4f*S);
         };
 
-        const int32 VisibleRows=!Personal && V.Mode==EMode::Vehicle && V.SourceName==TEXT("Underseat storage") ? 1 : bAsPack ? PackRows(V) : Rows;
+        const int32 VisibleRows=!Personal && V.Mode==EMode::Vehicle && V.SourceName==TEXT("Underseat storage") ? 1 : bAsPack ? PackRows(V) : Stored ? Rows : V.ExternalCells/Columns;
         for (int32 N=0;N<Columns*VisibleRows;++N)
         {
             const auto* I=AtCell(Items,N);
@@ -1699,7 +1707,10 @@ namespace
         };
         const int32 Tall=PackRows(V);
         for (int32 N=0;N<Columns*Tall;++N) if (V.PackDrop & (uint64(1)<<N)) Open(CellArea(L.PackGrid,N,L.G));
-        for (int32 N=0;N<Columns*(V.Mode==EMode::Fence ? Tall : Rows);++N) if (V.ExternalDrop & (uint64(1)<<N)) Open(CellArea(L.ExternalGrid,N,L.G));
+        const int32 OutsideRows=V.Mode==EMode::Fence ? Tall : V.ExternalCells/Columns;
+        for (int32 N=0;N<Columns*OutsideRows;++N)
+            if (V.BagDrop.IsValidIndex(N) ? bool(V.BagDrop[N]) : N<64 && (V.ExternalDrop & (uint64(1)<<N)))
+                Open(CellArea(L.ExternalGrid,N,L.G));
         for (int32 N=0;N<Columns*Rows;++N) if (V.StoreDrop & (1u<<N)) Open(CellArea(L.StoreGrid,N,L.G));
         for (int32 N=0;N<=PryorsFieldGrid::PouchMount;++N) if (V.MountDrop & (1u<<N)) Open(L.Slot(N));
         for (int32 N=0;N<PryorsFieldGrid::PouchCapacity;++N) if (V.PouchDrop & (1u<<N)) Open(L.Spaces[N]);
@@ -1718,7 +1729,7 @@ namespace
         {
             const auto& Grid=Over.Zone==EZone::Pack ? L.PackGrid : Over.Zone==EZone::Store ? L.StoreGrid : L.ExternalGrid;
             const int32 Left=Over.Cell%Columns-V.GrabOffset.X,Top=Over.Cell/Columns-V.GrabOffset.Y;
-            for (int32 Y=FMath::Max(0,Top);Y<FMath::Min(Over.Zone==EZone::Pack ? Tall : Rows,Top+I->Height);++Y)
+            for (int32 Y=FMath::Max(0,Top);Y<FMath::Min(Over.Zone==EZone::Pack ? Tall : Over.Zone==EZone::External ? OutsideRows : Rows,Top+I->Height);++Y)
                 for (int32 X=FMath::Max(0,Left);X<FMath::Min(Columns,Left+I->Width);++X)
                     Highlight(B,L,CellArea(Grid,Y*Columns+X,L.G),V.bCanDrop);
         }

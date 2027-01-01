@@ -136,7 +136,7 @@ namespace
         }
     }
 
-    bool Fits(int32 Cell,const FTraits& Shape,int32 Cells=PryorsFieldGrid::PackLimit)
+    bool Fits(int32 Cell,const FTraits& Shape,int32 Cells=PryorsFieldGrid::HotbarCell)
     {
         using namespace PryorsFieldGrid;
         return Shape.Width && Shape.Height && Cell>=0 && Cell<Cells &&
@@ -332,7 +332,7 @@ bool PryorsFieldGrid::CanPlace(const TArray<FPryorsFieldItem>& Items,const FPryo
     {
         if (Present.Cell==HotbarCell || (IgnoreId>0 && Present.Id==IgnoreId)) continue;
         const FTraits OtherShape=Traits(Present.Kind);
-        if (Present.Id<=0 || !Fits(Present.Cell,OtherShape) || Overlaps(Cell,Shape,Present.Cell,OtherShape)) return false;
+        if (Present.Id<=0 || !Fits(Present.Cell,OtherShape,Cells>PackLimit ? Cells : PackLimit) || Overlaps(Cell,Shape,Present.Cell,OtherShape)) return false;
     }
     return true;
 }
@@ -367,6 +367,19 @@ namespace
         using namespace PryorsFieldGrid;
         if (Cells>=3*Columns && Cells%Columns==0)
         {
+            // A death bag can extend past a 64-bit mask. Check those grids by footprint.
+            if (Cells>PackLimit)
+            {
+                for (int32 I=0;I<Items.Num();++I)
+                {
+                    const auto& Item=Items[I];
+                    const auto Shape=Traits(Item.Kind);
+                    if (!Fits(Item.Cell,Shape,Cells)) return false;
+                    for (int32 J=0;J<I;++J)
+                        if (Overlaps(Item.Cell,Shape,Items[J].Cell,Traits(Items[J].Kind))) return false;
+                }
+                return true;
+            }
             uint64 Taken=0;
             for (const auto& Item : Items)
             {

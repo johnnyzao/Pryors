@@ -380,7 +380,9 @@ void APryorsGameMode::Eliminate(APryorsCharacter* Victim,bool bArrest)
         const bool bPractice=PryorsAlpha::Equips(GetWorld());
         const bool bCivilian=!bPractice && GetGameState<APryorsGameState>()->bCity &&
             Identity && Identity->Profile==PryorsCity::Civil;
-        if (!bCivilian && (PC->bHasBase || bPractice || PryorsArena::Active(GetWorld()))) PC->LoseGoods(Victim,true,true);
+        // Hardcore settles the loss and saves its private profile after this call.
+        if (!IsA<APryorsHardcoreMode>() && !bCivilian && (PC->bHasBase || bPractice || PryorsArena::Active(GetWorld())))
+            PC->LoseGoods(Victim,true,true);
     }
     if (Holder.Get()==Victim) DropCase(false);
     Victim->ReloadUntil=Victim->EquipUntil=Victim->UseStart=0;

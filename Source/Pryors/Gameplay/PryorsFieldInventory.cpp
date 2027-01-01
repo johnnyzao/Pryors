@@ -1164,7 +1164,8 @@ void APryorsPlayerController::ServerFieldAccess_Implementation(int32 Request,uin
                 && GetWorld()->GetMapName().EndsWith(TEXT("TestZone")))
                 FieldTitle=Box->Title;
             FieldSubtitle=Box->Title;
-            if (Box->FurnitureIndex!=INDEX_NONE)
+            if (Box->Kind==APryorsFieldCache::Person) FieldContainerCells=Box->BagCells;
+            else if (Box->FurnitureIndex!=INDEX_NONE)
                 FieldContainerCells=BayHeists::ContainerAt(Box->HeistSite,Box->FurnitureIndex).Cells;
             FieldOwnerTag.Reset();
             FieldOwner.Reset();
@@ -1679,19 +1680,6 @@ void APryorsPlayerController::ClearFieldLoot(APryorsCharacter* Runner,bool bDrop
         if (Item.bPersonal && IsTrialWeapon(Item.Kind)) ForgetTrial(Item);
         else Loss.Add_GetRef(Item).bPersonal=false;
     }
-    if (bDeath)
-    {
-        // Seizure takes the backpack. Only a fatal drop also takes worn gear.
-        Wallet.Carry=0;
-        FieldPack.RemoveAll([](const FPryorsFieldItem& Item){ return Item.Kind!=Case; });
-        if (bDrop) Wallet.Vest=0;
-        SyncLocalNotes();
-        if (bPrivateStandalone)
-        {
-            if (!Wallet.Save()) UE_LOG(LogTemp,Error,TEXT("PRYORS_HARDCORE gear loss could not save the local profile"));
-        }
-        else if (!PryorsArena::Active(GetWorld())) Statement(Wallet.Encode(),-2,0);
-    }
     const auto LoseMount=[bDeath,bDrop](const FPryorsFieldItem& Item)
     {
         return !IsPouch(Item.Kind) && (bDeath ? bDrop : !Item.bPersonal);
@@ -1706,34 +1694,57 @@ void APryorsPlayerController::ClearFieldLoot(APryorsCharacter* Runner,bool bDrop
             Dropped.Cell=HotbarCell;
             Loss.Add(Dropped);
         }
-    // A bag on the ground has 30 spaces, fewer than a large backpack. What keeps its place goes in the first one, then
-    // the largest, with as many bags as it takes. Nothing is lost.
-    TArray<TArray<FPryorsFieldItem>> Bags;
-    Bags.AddDefaulted();
-    TArray<FPryorsFieldItem> Loose;
-    for (const auto& Item : Loss)
-        if (Item.Cell==HotbarCell || !Insert(Bags[0],Item,Item.Cell)) Loose.Add(Item);
-    const auto Area=[](const FPryorsFieldItem& Item) { const auto Shape=Describe(Item.Kind); return Shape.Width*Shape.Height; };
-    Loose.StableSort([&](const FPryorsFieldItem& A,const FPryorsFieldItem& B) { return Area(A)>Area(B); });
-    for (const auto& Item : Loose)
+    // The worn pack lives in the wallet, outside the equipment grid.
+    const bool bDropPack=bDeath && bDrop && Wallet.Pack>=PryorsTrade::Duffel2 && Wallet.Pack<=PryorsTrade::Duffel5;
+    if (bDropPack)
     {
-        bool bIn=false;
-        for (int32 I=0;I<Bags.Num() && !bIn;++I) bIn=Insert(Bags[I],Item);
-        if (!bIn) Insert(Bags.AddDefaulted_GetRef(),Item);
+        auto* Game=GetWorld()->GetAuthGameMode<APryorsGameMode>();
+        if (!Game) return;
+        Loss.Add_GetRef(NewItem(*Game,uint8(Wallet.Pack))).Cell=HotbarCell;
     }
     if (bDrop && Runner && !Loss.IsEmpty())
     {
+        // Repack preserves all fields and never merges stacks. Give unplaced items
+        // an out-of-grid address so they participate like any other overflow.
+        for (auto& Item : Loss) if (Item.Cell==HotbarCell) Item.Cell=HotbarCell-1;
+        int32 Cells=Capacity;
+        while (!Repack(Loss,Cells))
+        {
+            Cells+=Columns;
+            if (!ensure(Cells<HotbarCell)) return;
+        }
         const FVector Origin=Runner->GetActorLocation();
         FCollisionQueryParams Trace(SCENE_QUERY_STAT(FieldDropFloor),false,Runner);
         FHitResult Floor;
-        if (GetWorld()->LineTraceSingleByChannel(Floor,Origin,Origin-FVector(0,0,10000),ECC_WorldStatic,Trace))
+        const bool bGround=GetWorld()->LineTraceSingleByChannel(Floor,Origin,Origin-FVector(0,0,10000),ECC_WorldStatic,Trace);
+        auto* Bag=APryorsFieldCache::Create(*GetWorld(),APryorsFieldCache::Person,
+            bGround ? FVector(Floor.ImpactPoint) : Origin,PlayerState ? PlayerState->GetPlayerName() : TEXT("Operator"),Loss,
+            FRotationMatrix::MakeFromZX(bGround ? FVector(Floor.ImpactNormal) : FVector::UpVector,Runner->GetActorForwardVector()).Rotator());
+        if (!ensure(Bag)) return;
+        Bag->BagCells=uint8(Cells);
+    }
+    if (bDeath)
+    {
+        // Seizure takes the backpack contents. Only a fatal drop also takes worn gear.
+        Wallet.Carry=0;
+        FieldPack.RemoveAll([](const FPryorsFieldItem& Item){ return Item.Kind!=Case; });
+        if (bDrop) Wallet.Vest=0;
+        if (bDropPack)
         {
-            // Side by side: 0, 45, -45, 90 cm.
-            for (int32 I=0;I<Bags.Num();++I)
-                APryorsFieldCache::Create(*GetWorld(),APryorsFieldCache::Person,Floor.ImpactPoint+FVector((I%2 ? 45 : -45)*((I+1)/2),0,0),
-                    PlayerState ? PlayerState->GetPlayerName() : TEXT("Operator"),Bags[I],
-                    FRotationMatrix::MakeFromZX(Floor.ImpactNormal,Runner->GetActorForwardVector()).Rotator());
+            Wallet.Owned&=~(1<<Wallet.Pack);
+            Wallet.Pack=0;
+            if (auto* Identity=GetPlayerState<APryorsPlayerState>())
+            {
+                Identity->MarketPack=0;
+                Identity->ForceNetUpdate();
+            }
         }
+        SyncLocalNotes();
+        if (bPrivateStandalone)
+        {
+            if (!Wallet.Save()) UE_LOG(LogTemp,Error,TEXT("PRYORS_HARDCORE gear loss could not save the local profile"));
+        }
+        else if (!PryorsArena::Active(GetWorld())) Statement(Wallet.Encode(),-2,0);
     }
     for (int32& Key : FieldShortcuts) if (Find(Loss,Key)) Key=0;
     // A sale or a new job takes the goods, not the ammunition or a spare pouch. Only a knockout drops them.
@@ -1995,11 +2006,25 @@ void APryorsPlayerController::AdvanceShelf()
 
 void APryorsPlayerController::ServerFieldMove_Implementation(int32 Request,int32 ItemId,uint8 RawZone,int32 Cell)
 {
+    auto* Bag=Cast<APryorsFieldCache>(FieldTarget.Get());
+    const bool bTaking=Bag && Bag->Kind==APryorsFieldCache::Person && Find(Bag->Stock,ItemId);
     int32 Received=MoveFieldItem(Request,ItemId,RawZone,Cell);
     if (!Received && Cell>=0) Received=SwapFieldItem(Request,ItemId,RawZone,Cell);
     if (Received) SyncLocalNotes();
     if (Request!=QuietRequest && Request==FieldAuthorityRequest && FieldAuthorityMode)
         ClientFieldResult(Request,Received ? Received : ItemId,Received!=0);
+    // Inspect the committed transaction only. Split always leaves a remainder.
+    if (bTaking && Bag->Stock.IsEmpty())
+    {
+        for (auto It=GetWorld()->GetPlayerControllerIterator();It;++It)
+        {
+            auto* Viewer=Cast<APryorsPlayerController>(It->Get());
+            if (!Viewer || Viewer->FieldTarget.Get()!=Bag) continue;
+            Viewer->ServerFieldAccess_Implementation(Viewer->FieldAuthorityRequest,0,nullptr);
+            Viewer->ForceNetUpdate();
+        }
+        Bag->Destroy();
+    }
 }
 
 int32 APryorsPlayerController::MoveFieldItem(int32 Request,int32 ItemId,uint8 RawZone,int32 Cell)
@@ -2210,7 +2235,10 @@ int32 APryorsPlayerController::MoveFieldItem(int32 Request,int32 ItemId,uint8 Ra
     auto* Destination=Zone==EZone::Pack ? &FieldPack :
         Zone==EZone::Equipment && (FieldAuthorityMode==Mode(EMode::Player) || ExternalWeapon) ? &FieldEquipment :
         Zone==EZone::External ? External : nullptr;
-    const auto RoomOf=[this](const TArray<FPryorsFieldItem>* Grid) { return Grid==&FieldPack ? FieldPackCells() : Capacity; };
+    const auto RoomOf=[this,External](const TArray<FPryorsFieldItem>* Grid)
+    {
+        return Grid==&FieldPack ? FieldPackCells() : Grid==External ? FMath::Max(Capacity,int32(FieldContainerCells)) : Capacity;
+    };
     const int32 Cells=RoomOf(Destination);
     if (!Destination || Cell<INDEX_NONE || Cell>=Cells) return 0;
     // A drop never joins a stack that is still closed.
@@ -2252,7 +2280,7 @@ int32 APryorsPlayerController::MoveFieldItem(int32 Request,int32 ItemId,uint8 Ra
                 if (Returning.bPersonal && IsTrialWeapon(Returning.Kind)) return 0;
                 Returning.Cell=Item.Cell;
                 Returning.bPersonal=false;
-                if (!IsWeapon(Returning.Kind) || !CanPlace(*External,Returning,Item.Cell,Item.Id)) return 0;
+                if (!IsWeapon(Returning.Kind) || !CanPlace(*External,Returning,Item.Cell,Item.Id,RoomOf(External))) return 0;
                 if (const auto* Car=Cast<APryorsCar>(FieldTarget.Get()); Car && Car->IsMotorcycle() &&
                     !FitsUnderSeat(Returning.Kind,Item.Cell)) return 0;
                 if (Searched && Searched->FurnitureIndex!=INDEX_NONE)
@@ -2526,7 +2554,7 @@ int32 APryorsPlayerController::SwapFieldItem(int32 Request,int32 ItemId,uint8 Ra
     auto* To=Zone==EZone::Pack ? &FieldPack : Zone==EZone::Pouch ? &FieldPouch : Zone==EZone::External ? External : nullptr;
     auto* From=Find(FieldPack,ItemId) ? &FieldPack : Find(FieldEquipment,ItemId) ? &FieldEquipment :
         Find(FieldPouch,ItemId) ? &FieldPouch : External && Find(*External,ItemId) ? External : nullptr;
-    if (!To || !From || Cell>=(To==&FieldPack ? FieldPackCells() : Capacity)) return 0;
+    if (!To || !From || Cell>=(To==&FieldPack ? FieldPackCells() : To==External ? FMath::Max(Capacity,int32(FieldContainerCells)) : Capacity)) return 0;
     const auto Item=*Find(*From,ItemId);
     const int32 OtherId=To==&FieldPouch ? PouchOccupant(FieldPouch,Item,Cell) : Occupant(*To,Item,Cell);
     if (!OtherId) return 0;

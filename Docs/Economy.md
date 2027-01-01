@@ -263,7 +263,7 @@ With no bag in hand, **G** drops the goods. If the player goes down on foot, the
 | Epic (`Mareta`) | 42 (6 × 7) | 5 | 15 000 cr |
 | Legendary (`Calafate`) | 54 (6 × 9) | 6 | 40 000 cr |
 
-Trunks, lockers and furniture keep their own sizes, 30 spaces at most. A smaller backpack is refused while what is carried does not fit in it. Older accounts and arrests can leave objects below the last row: they stay there, can be used, moved or dropped, and nothing new goes in until there is room. When a runner falls, a load of more than 30 spaces lands as two bags side by side.
+Trunks, lockers and furniture keep their own sizes, 30 spaces at most. A smaller backpack is refused while what is carried does not fit in it. Older accounts and arrests can leave objects below the last row: they stay there, can be used, moved or dropped, and nothing new goes in until there is room. A fatal drop creates one bag with at least 30 spaces. It grows by whole rows of six to fit the cargo and worn gear, including the backpack. Above nine rows the cells shrink to fit the panel.
 
 Rifle and SMG rounds stack to 360, pistol rounds and shells to 60, sniper rounds to 15 and lockpicks to 20. A purchase gives one box: 120, 144, 60, 24 and 15 rounds, at the same price as before.
 

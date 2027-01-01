@@ -1,4 +1,5 @@
 #include "PryorsFieldCache.h"
+#include "PryorsFieldProbe.h"
 #include "Engine/GameViewportClient.h"
 #include "InputKeyEventArgs.h"
 #include "PryorsFieldInventoryUI.h"
@@ -49,7 +50,7 @@ static void TickMountNet(APryorsCharacter& Runner,APryorsPlayerController& PC)
         return;
     }
     if (World->GetNetMode()!=NM_Client) return;
-    static int32 Before=0;
+    static int32 Before=0,MountTicket=0;
     const auto View=PC.FieldView();
     if (!Phase)
     {
@@ -58,7 +59,7 @@ static void TickMountNet(APryorsCharacter& Runner,APryorsPlayerController& PC)
         for (TActorIterator<APryorsFieldCache> It(World);It;++It)
             if (It->Title==TEXT("Mount test") && It->CanReach(Runner))
             {
-                PC.ServerFieldAccess(0,uint8(EMode::Loot),*It);
+                MountTicket=PryorsFieldProbe::OpenBag(PC,*It);
                 Phase=1;
                 return;
             }
@@ -66,8 +67,8 @@ static void TickMountNet(APryorsCharacter& Runner,APryorsPlayerController& PC)
     if (View.Mode!=EMode::Loot || View.External.Num()!=1) return;
     if (Phase==1 && View.External[0].Id==940003)
     {
-        PC.ServerFieldMove(0,940003,uint8(EZone::Equipment),0);
-        PC.ServerFieldMove(0,940003,uint8(EZone::Equipment),0);
+        PC.ServerFieldMove(MountTicket,940003,uint8(EZone::Equipment),0);
+        PC.ServerFieldMove(MountTicket,940003,uint8(EZone::Equipment),0);
         Phase=2;
     }
     if (Phase==2 && View.External[0].Id==Before && Runner.PrimaryDesign==2 && Runner.Charge==2)
@@ -78,6 +79,98 @@ static void TickMountNet(APryorsCharacter& Runner,APryorsPlayerController& PC)
         }
 }
 
+// Both clients request the same last item after both panels have received it.
+static void TickLastBag(APryorsCharacter& Runner,APryorsPlayerController& PC)
+{
+    using namespace PryorsFieldInventoryUI;
+    UWorld* World=Runner.GetWorld();
+    static int32 Phase=0,Ticket=0,LastId=0;
+    if (Phase==3 || !World->GetMapName().EndsWith(TEXT("TestZone"))) return;
+    if (World->GetNetMode()==NM_ListenServer)
+    {
+        FString Bind;
+        if (!FParse::Value(FCommandLine::Get(),TEXT("MULTIHOME="),Bind) || Bind!=TEXT("127.0.0.1")) return;
+        TArray<APryorsPlayerController*> Guests;
+        for (TActorIterator<APryorsPlayerController> It(World);It;++It)
+            if (*It!=&PC && It->FieldReady() && Cast<APryorsCharacter>(It->GetPawn())) Guests.Add(*It);
+        if (Guests.Num()!=2) return;
+        if (!Phase)
+        {
+            static const double Start=World->GetTimeSeconds();
+            if (World->GetTimeSeconds()-Start<5.) return;
+            for (int32 I=0;I<2;++I)
+            {
+                auto* Body=CastChecked<APryorsCharacter>(Guests[I]->GetPawn());
+                Guests[I]->ClearFieldLoot(Body,false,true);
+                Body->SetActorLocation(Runner.GetActorLocation()+FVector(100,I ? 90 : -90,0),false,nullptr,ETeleportType::TeleportPhysics);
+            }
+            World->GetAuthGameMode<APryorsGameMode>()->Eliminate(&Runner);
+            Phase=1;
+        }
+    }
+    else if (World->GetNetMode()!=NM_Client || World->URL.Host!=TEXT("127.0.0.1")) return;
+    APryorsFieldCache* Bag=nullptr;
+    for (TActorIterator<APryorsFieldCache> It(World);It;++It)
+        if (It->Kind==APryorsFieldCache::Person)
+        {
+            if (Bag) { UE_LOG(LogTemp,Error,TEXT("LAST_BAG duplicate")); Phase=3; return; }
+            Bag=*It;
+        }
+    if (World->GetNetMode()==NM_ListenServer)
+    {
+        if (Phase==1 && Bag)
+        {
+            // Simulate previous looting, leaving one non-stackable item.
+            const auto* Vest=Bag->Stock.FindByPredicate([](const auto& Entry){return PryorsFieldGrid::IsVest(Entry.Kind);});
+            if (!Vest) return;
+            LastId=Vest->Id;
+            Bag->Stock.RemoveAll([](const auto& Entry){return Entry.Id!=LastId;});
+            Bag->RevealAll();
+            UE_LOG(LogTemp,Display,TEXT("LAST_BAG one id=%d"),LastId);
+            Phase=2;
+        }
+        else if (Phase==2 && !Bag)
+        {
+            int32 Owners=0;
+            for (TActorIterator<APryorsPlayerController> It(World);It;++It)
+                for (const auto& Item : It->SeizablePack()) if (Item.Id==LastId) ++Owners;
+            UE_LOG(LogTemp,Display,TEXT("LAST_BAG removed owners=%d"),Owners);
+            Phase=3;
+        }
+        return;
+    }
+    if (!Phase && Bag && Bag->CanReach(Runner))
+    {
+        Ticket=PryorsFieldProbe::OpenBag(PC,Bag);
+        Phase=1;
+    }
+    if (!Phase) return;
+    const auto View=PC.FieldView();
+    if (Phase==1 && Bag && View.Mode==EMode::Loot && View.External.Num()==1 && PC.bShowMouseCursor)
+    {
+        LastId=View.External[0].Id;
+        UE_LOG(LogTemp,Display,TEXT("LAST_BAG open id=%d"),LastId);
+        Phase=2;
+    }
+    if (Phase!=2) return;
+    static bool Sent=false;
+    FString Folder;
+    if (!Sent && FParse::Value(FCommandLine::Get(),TEXT("DropFolder="),Folder) &&
+        FPaths::FileExists(FPaths::Combine(Folder,TEXT("take.flag"))))
+    {
+        Sent=true;
+        PC.ServerFieldMove(Ticket,LastId,uint8(EZone::Pack),INDEX_NONE);
+    }
+    if (!Bag && !PC.FieldOpen() && !PC.bShowMouseCursor && !View.Dragged)
+    {
+        static const double Closed=World->GetTimeSeconds();
+        if (World->GetTimeSeconds()-Closed<1.) return;
+        const bool Kept=PC.SeizablePack().ContainsByPredicate([](const auto& Item){return Item.Id==LastId;});
+        UE_LOG(LogTemp,Display,TEXT("LAST_BAG closed kept=%d"),int32(Kept));
+        Phase=3;
+    }
+}
+
 // Only under -PryorsDamageNet -PryorsDropNet in the local TestZone test room.
 static void TickDropNet(APryorsCharacter& Runner)
 {
@@ -85,6 +178,7 @@ static void TickDropNet(APryorsCharacter& Runner)
     UWorld* World=Runner.GetWorld();
     auto* PC=Cast<APryorsPlayerController>(Runner.GetController());
     if (!PC || !Runner.IsLocallyControlled() || !PC->FieldReady()) return;
+    if (FParse::Param(FCommandLine::Get(),TEXT("LastBag"))) return TickLastBag(Runner,*PC);
     if (FParse::Param(FCommandLine::Get(),TEXT("PryorsMountNet"))) return TickMountNet(Runner,*PC);
     const double Now=World->GetTimeSeconds();
     static double At=0;

@@ -1,12 +1,12 @@
 # python Tools/RunTest.py -n 2 -- Tests/DuffelDrop.ps1
-param([int]$Port=18437,[string]$EngineRoot=$env:UE_ROOT,[switch]$MountSwap,[switch]$Expiry)
+param([int]$Port=18437,[string]$EngineRoot=$env:UE_ROOT,[switch]$MountSwap,[switch]$Expiry,[switch]$LastBag,[string]$OutputFolder="output")
 $ErrorActionPreference='Stop'
 $root=Split-Path -Parent $PSScriptRoot
 if (!$EngineRoot) {
     $EngineRoot=(Get-ItemProperty 'HKLM:/SOFTWARE/EpicGames/Unreal Engine/5.9').InstalledDirectory
 }
 $exe=Join-Path $EngineRoot 'Engine/Binaries/Win64/UnrealEditor-Cmd.exe'
-$dir=(New-Item -ItemType Directory -Path (Join-Path $root ('output/duffel-net-'+[guid]::NewGuid().ToString('N')))).FullName
+$dir=(New-Item -ItemType Directory -Path (Join-Path (Join-Path $root $OutputFolder) ('duffel-net-'+[guid]::NewGuid().ToString('N')))).FullName
 Write-Output $dir
 $jobs=@{}
 function Start-DuffelPeer([string]$role,[string]$url) {
@@ -18,6 +18,7 @@ function Start-DuffelPeer([string]$role,[string]$url) {
         ('-ModelContextProtocolPort='+($Port+10+$jobs.Count)),('-UserDir="'+(Join-Path $dir $role)+'"'),
         ('-DropFolder="'+$dir+'"'),('-abslog="'+(Join-Path $dir "$role.log")+'"')
     )
+    if ($LastBag) { $argsList+='-LastBag' }
     if ($Expiry) { $argsList+='-BagExpiry' }
     if ($MountSwap) { $argsList+='-PryorsMountNet' }
     $jobs[$role]= & "$root/Tools/Invoke-PryorsEditor.ps1" -FilePath $exe -ArgumentList $argsList -WindowStyle Hidden
@@ -35,6 +36,30 @@ try {
     Start-DuffelPeer host "/Game/Pryors/Maps/TestZone?listen?Alpha?Profile=0 -port=$Port -MULTIHOME=127.0.0.1"
     Wait-DuffelCondition { Get-NetUDPEndpoint -LocalPort $Port -OwningProcess $jobs.host.Id -ErrorAction SilentlyContinue }
     Start-DuffelPeer client "127.0.0.1:${Port}?Profile=1"
+    if ($LastBag) {
+        Start-DuffelPeer other "127.0.0.1:${Port}?Profile=0"
+        Wait-DuffelCondition {
+            foreach ($peer in 'client','other') {
+                if (!(Test-Path "$dir/$peer.log") -or !(Select-String "$dir/$peer.log" -Pattern 'LAST_BAG open id=' -Quiet)) { return $false }
+            }
+            return $true
+        }
+        New-Item -ItemType File -Path "$dir/take.flag" | Out-Null
+        Wait-DuffelCondition {
+            (Select-String "$dir/client.log" -Pattern 'LAST_BAG closed' -Quiet) -and
+            (Select-String "$dir/other.log" -Pattern 'LAST_BAG closed' -Quiet) -and
+            (Select-String "$dir/host.log" -Pattern 'LAST_BAG removed owners=1' -Quiet)
+        }
+        $ids=foreach ($peer in $jobs.Keys) {
+            $log=Get-Content "$dir/$peer.log" -Raw
+            if ($log -match 'LAST_BAG duplicate|Fatal error|Assertion failed|Ensure condition failed' -or
+                $log -notmatch 'Build Configuration: Development' -or $log -notmatch 'LAST_BAG (one|open) id=(\d+)') { throw "Check $peer.log" }
+            $Matches[2]
+        }
+        if (@($ids | Sort-Object -Unique).Count -ne 1 -or @(Select-String "$dir/*.log" -Pattern 'LAST_BAG closed kept=1').Count -ne 1) { throw 'Last item mismatch' }
+        Write-Output 'PASS both clients closed, one owner'
+        return
+    }
     if ($Expiry) {
         Wait-DuffelCondition {
             (Test-Path "$dir/host.log") -and (Select-String -Path "$dir/host.log" -Pattern 'EXPIRY present left=1[78]' -Quiet)

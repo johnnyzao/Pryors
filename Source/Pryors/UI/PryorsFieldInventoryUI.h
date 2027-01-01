@@ -133,6 +133,13 @@ namespace PryorsFieldInventoryUI
         FString SourceName, SourceDetail, StoreName, StoreHint;
         // Signed remaining strength: positive for arrivals, negative for refusals.
         TMap<int32,float> Pulses;
+        int32 ExternalCells=PryorsFieldGrid::Capacity;
+        TBitArray<> BagDrop;
+        bool ExternalOpen(int32 Index) const
+        {
+            return Index>=0 && Index<ExternalCells &&
+                (ExternalCells>PryorsFieldGrid::Capacity || (ExternalMask & (1u<<Index)));
+        }
         uint32 ExternalMask=0x3fffffffU;
         // Owner of the open container (a garage car): guild tag and player name.
         FString SourceOwnerTag, SourceOwner;

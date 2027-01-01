@@ -456,6 +456,7 @@ PryorsFieldInventoryUI::FView APryorsPlayerController::FieldView() const
     }
     V.SourceName=FieldTitle;
     V.SourceDetail=FieldSubtitle;
+    if (V.Mode==EMode::Loot && FieldContainerCells>Capacity) V.ExternalCells=FieldContainerCells;
     BayHeists::StockGrid ContainerGrid{FieldContainerCells};
     if (V.Mode==EMode::Loot && FieldContainerCells<Columns*Rows)
     {
@@ -695,7 +696,7 @@ PryorsFieldInventoryUI::FView APryorsPlayerController::FieldView() const
                 if (bSeat && !FitsUnderSeat(Item->Kind,Cell)) return false;
                 if (bSmall ? !BayHeists::PlanDeposit(FieldContainerCells,FieldExternal,*Item,Cell,
                         From==&FieldExternal,Describe,StackLimit,FindStack).Allowed :
-                    !CanPlace(FieldExternal,*Item,Cell,Ignored) && FindStack(FieldExternal,Outgoing,Cell)==INDEX_NONE) return false;
+                    !CanPlace(FieldExternal,*Item,Cell,Ignored,V.ExternalCells) && FindStack(FieldExternal,Outgoing,Cell)==INDEX_NONE) return false;
                 return !Closed(Cell);
             };
             const auto Mounts=[&](int32 Cell)
@@ -759,7 +760,20 @@ PryorsFieldInventoryUI::FView APryorsPlayerController::FieldView() const
                 if (Target.Zone==EZone::External) V.bCanDrop=From==&FieldPack && Item->Kind==Cash && !Item->bPersonal;
                 return V;
             }
-            if (bSource) V.ExternalDrop=Places(EZone::External,FieldExternal,V.ExternalMask,Capacity);
+            if (bSource && V.ExternalCells>Capacity)
+            {
+                V.BagDrop.Init(false,V.ExternalCells);
+                for (int32 At=0;At<V.ExternalCells;++At)
+                {
+                    if (!Fits(EZone::External,At)) continue;
+                    if (!CanPlace(FieldExternal,*Item,At,Ignored,V.ExternalCells) &&
+                        !FieldExternal.ContainsByPredicate([&](const FPryorsFieldItem& P)
+                            { return P.Cell==At && P.Kind==Item->Kind && P.Id!=Item->Id; })) continue;
+                    for (int32 Y=0;Y<Def.Height;++Y)
+                        for (int32 X=0;X<Def.Width;++X) V.BagDrop[At+Y*Columns+X]=true;
+                }
+            }
+            else if (bSource) V.ExternalDrop=Places(EZone::External,FieldExternal,V.ExternalMask,Capacity);
             for (int32 At=0;At<=PouchMount;++At) if (Mounts(At)) V.MountDrop|=1u<<At;
             for (int32 At=0;At<V.PouchSpaces;++At) if (Pouches(At)) V.PouchDrop|=1u<<At;
             for (int32 At=0;At<V.SlotCount;++At) if (Binds(At)) V.KeyDrop|=1u<<At;
@@ -772,6 +786,7 @@ void APryorsPlayerController::ClientFieldAccess_Implementation(int32 Request,uin
 {
     if (Request==FieldRequest) bHoldingFurniture=false;
     if (Request!=FieldRequest) return;
+    if (!ModeValue) FieldSource.Reset();
     SetFieldMode(ModeValue);
     // On a slow connection the window was already open: what arrives with the answer was already there.
     FieldOpenedAt=GetWorld()->GetRealTimeSeconds();
@@ -1344,6 +1359,7 @@ void APryorsPlayerController::FieldQueueTick()
         if (FieldSweepFrom!=Zone(EZone::External) ||
             AddUnits(Pack,Item->Kind,Item->Count,Item->bPersonal,[Id](){ return Id; },FieldPackCells())) TransferCue(this);
         ServerFieldMove(FieldRequest,Id,FieldSweepTo,INDEX_NONE);
+        if (!FieldOpen()) return;
         FieldAsked=Id;
         FieldAskedAt=Now;
         // Carry the frame remainder over, so the pace does not depend on the frame rate.
@@ -1952,7 +1968,7 @@ bool APryorsPlayerController::FieldInput(const FInputKeyEventArgs& Args,APryorsC
             }
             if (bPouchMove || !Direct) TransferCue(this);
             ServerFieldMove(FieldRequest,Target.Id,Zone(Destination),INDEX_NONE);
-            if (!Direct)
+            if (!Direct && FieldOpen())
             {
                 FieldSweepKey=Shortcut;
                 FieldSweepFrom=Zone(Target.Zone);

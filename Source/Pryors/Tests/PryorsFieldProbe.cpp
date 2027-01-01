@@ -59,11 +59,17 @@ struct FPryorsFieldProbeAccess
         PC.RequestField(uint8(PryorsFieldInventoryUI::EMode::Loot),Box);
         return PC.FieldRequest;
     }
+    static int32 Ticket(const APryorsPlayerController& PC) { return PC.FieldRequest; }
     static int32 NextRequest(APryorsPlayerController& PC) { return ++PC.FieldRequest; }
     static TArray<FPryorsFieldItem>& Pack(APryorsPlayerController& PC) { return PC.FieldPack; }
     static TArray<FPryorsFieldItem>& Equipment(APryorsPlayerController& PC) { return PC.FieldEquipment; }
     static TArray<FPryorsFieldItem>& Pouch(APryorsPlayerController& PC) { return PC.FieldPouch; }
 };
+
+int32 PryorsFieldProbe::OpenBag(APryorsPlayerController& Controller,APryorsFieldCache* Bag)
+{
+    return FPryorsFieldProbeAccess::OpenLoot(Controller,Bag);
+}
 
 bool PryorsFieldProbe::PrepareCombatKit(APryorsPlayerController& PC,APryorsCharacter& Runner,int32 Choice)
 {
@@ -1755,6 +1761,114 @@ void PryorsFieldProbe::Run(APryorsPlayerController& Controller,const FString& Co
         bOk=bOk && Found && !Controller.FieldOwnsDesign(4) && !Controller.FieldOwnsDesign(1) && !Units(Pack,Cash);
         UE_LOG(LogTemp,Display,TEXT("PRYORS_CITY_LOSS civil=%d returned=%d seized=%d gear=%d bag=%d"),
             int32(Protected),int32(Returned),int32(Seized),int32(KeptGear),int32(Found));
+    }
+    else if (Verb==TEXT("fullbag") && Parts.Num()==2 && World->GetNetMode()==NM_Standalone &&
+        World->GetMapName().EndsWith(TEXT("TestZone")) && Controller.FieldReady() && !Controller.FieldOpen())
+    {
+        using namespace PryorsFieldGrid;
+        auto* Game=World->GetAuthGameMode<APryorsGameMode>();
+        auto& Pack=FPryorsFieldProbeAccess::Pack(Controller);
+        auto& Gear=FPryorsFieldProbeAccess::Equipment(Controller);
+        if (!Game || Controller.FieldPackCells()!=PackLimit) return;
+        Controller.Wallet.Carry=0;
+        Pack.Reset();
+        for (int32 I=0;I<PackLimit;++I)
+        {
+            auto& Stack=Pack.Add_GetRef({Game->AllocateFieldItem(),uint8(AmmoBase+I%AmmoCount),uint8(I)});
+            Stack.Count=1+I%12;
+        }
+        auto& Keys=FPryorsFieldProbeAccess::Keys(Controller);
+        for (int32 I=2;I<Keys.Num();++I)
+        {
+            const uint8 Kind=I==4 ? uint8(UtilityBase+Caldera::Light) : uint8(PryorsTrade::MedicKit);
+            auto& Held=Pack.Add_GetRef({Game->AllocateFieldItem(),Kind,HotbarCell});
+            Keys[I]=Held.Id;
+        }
+        Runner->Charge=3;
+        Runner->SpareCharge=2;
+        Runner->Armor=17;
+        auto Expected=Pack;
+        for (auto Item : Gear)
+        {
+            if (IsPouch(Item.Kind)) continue;
+            if (IsVest(Item.Kind)) Item.StoredArmor=Runner->Armor;
+            if (IsWeapon(Item.Kind)) Item.Loaded=Item.Cell ? Runner->SpareCharge : Runner->Charge;
+            Item.bPersonal=false;
+            Expected.Add(Item);
+        }
+        const FVector Here=Runner->GetActorLocation();
+        Game->Eliminate(Runner);
+        Game->Eliminate(Runner);
+        APryorsFieldCache* Drop=nullptr;
+        int32 Bags=0;
+        for (TActorIterator<APryorsFieldCache> It(World);It;++It)
+            if (It->Kind==APryorsFieldCache::Person) { Drop=*It; ++Bags; }
+        bOk=Bags==1 && Drop && Drop->BagCells>64 && Expected.Num()==PackLimit+7 &&
+            Drop->Stock.Num()==Expected.Num()+1 && Units(Drop->Stock,PryorsTrade::Duffel5)==1;
+        if (bOk)
+        {
+            for (const auto& Entry : Drop->Stock)
+                bOk &= CanPlace(Drop->Stock,Entry,Entry.Cell,Entry.Id,Drop->BagCells);
+            for (auto Entry : Expected)
+            {
+                const auto* Actual=Drop->Stock.FindByPredicate([&](const auto& P){return P.Id==Entry.Id;});
+                if (!Actual) { bOk=false; break; }
+                Entry.Cell=Actual->Cell;
+                bOk &= Entry==*Actual &&
+                    Units(Expected,Entry.Kind)==Units(Drop->Stock,Entry.Kind);
+            }
+        }
+        UE_LOG(LogTemp,Display,TEXT("FULL_BAG bags=%d cells=%d items=%d preserved=%d"),
+            Bags,Drop ? int32(Drop->BagCells) : 0,Expected.Num()+1,int32(bOk));
+        Game->ResetRunner(Runner);
+        Runner->SetActorLocation(Here,false,nullptr,ETeleportType::TeleportPhysics);
+        if (bOk)
+        {
+            Drop->RevealAll();
+            OpenBag(Controller,Drop);
+            bOk=Controller.FieldView().External.Num()==Drop->Stock.Num() &&
+                PointAt(Controller,EZone::External,Drop->BagCells-1);
+        }
+    }
+    else if (Verb==TEXT("emptybag") && Parts.Num()==2 && World->GetNetMode()==NM_Standalone &&
+        World->GetMapName().EndsWith(TEXT("TestZone")) && Controller.FieldReady() && !Controller.FieldOpen())
+    {
+        using namespace PryorsFieldGrid;
+        auto* Game=World->GetAuthGameMode<APryorsGameMode>();
+        auto& Pack=FPryorsFieldProbeAccess::Pack(Controller);
+        Controller.Wallet.Carry=0;
+        Pack.Reset();
+        const auto Open=[&](APryorsFieldCache::EKind Type,TArray<FPryorsFieldItem> Items)
+        {
+            auto* Box=APryorsFieldCache::Create(*World,Type,Runner->GetActorLocation()-FVector(0,0,70),TEXT("Operator"),MoveTemp(Items));
+            Box->RevealAll();
+            OpenBag(Controller,Box);
+            return Box;
+        };
+        const int32 First=Game->AllocateFieldItem(),Second=Game->AllocateFieldItem();
+        auto* Box=Open(APryorsFieldCache::Crate,{{First,AmmoBase}});
+        Controller.ServerFieldMove(FPryorsFieldProbeAccess::Ticket(Controller),First,uint8(EZone::Pack),0);
+        bOk=IsValid(Box) && Box->Stock.IsEmpty() && Controller.FieldOpen();
+        Controller.CloseFieldInventory();
+        Box->Destroy();
+        auto* Drop=Open(APryorsFieldCache::Person,{});
+        const int32 Ticket=FPryorsFieldProbeAccess::Ticket(Controller);
+        const double Deadline=Drop->BagExpiresAt;
+        bOk &= IsValid(Drop) && Controller.FieldOpen();
+        Controller.ServerFieldMove(Ticket,First,uint8(EZone::External),0);
+        Pack.Add({Second,uint8(AmmoBase+1),0});
+        Controller.ServerFieldMove(Ticket,First,uint8(EZone::Pack),0);
+        bOk &= IsValid(Drop) && Units(Drop->Stock,AmmoBase+1)==1 && Units(Pack,AmmoBase)==1;
+        Controller.ServerFieldMove(Ticket,First,uint8(EZone::External),1);
+        Controller.ServerFieldMove(Ticket,Second,uint8(EZone::Pack),0);
+        bOk &= IsValid(Drop) && Drop->Stock.Num()==1 && Drop->BagExpiresAt==Deadline && Controller.FieldOpen();
+        Controller.ServerFieldMove(Ticket,First,uint8(EZone::Pack),1);
+        Controller.ServerFieldMove(Ticket,First,uint8(EZone::Pack),1);
+        bOk &= !IsValid(Drop) && !Controller.FieldOpen() && !Controller.bShowMouseCursor &&
+            Units(Pack,AmmoBase)==1 && Units(Pack,AmmoBase+1)==1;
+        Pack.Reset();
+        auto* All=Open(APryorsFieldCache::Person,{{Game->AllocateFieldItem(),AmmoBase},{Game->AllocateFieldItem(),uint8(AmmoBase+1),1}});
+        bOk &= IsValid(All) && Controller.FieldOpen() && Controller.FieldView().External.Num()==2;
     }
     else if (Verb==TEXT("testzonedeath") && Parts.Num()==2 && Controller.FieldReady() && !Controller.FieldOpen())
     {

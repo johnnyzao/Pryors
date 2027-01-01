@@ -1071,6 +1071,7 @@ def main():
     parser.add_argument("--pouch", action="store_true", help="Exercise the pouch in its three rarities")
     parser.add_argument("--city-loss", action="store_true", help="Civilian death, arrest and criminal death in PortoGaia")
     parser.add_argument("--fence", action="store_true", help="Sell the complete TestZone kit at the truck")
+    parser.add_argument("--death-bag", action="store_true", help="Full load, swaps and last-item removal")
     parser.add_argument("--testzone-death", action="store_true", help="What a death takes in the TestZone")
     parser.add_argument("--delete-items", action="store_true")
     parser.add_argument("--reload", action="store_true", help="Reload every weapon from the backpack")
@@ -1091,7 +1092,7 @@ def main():
         folder = Path(temporary)
         # The tagged FieldTestHouse used by the pouch, drag and stack tests is spawned in Bahia.
         testzone = args.fence or args.hands or args.dose_bar or args.pack_limits or args.shop or args.casings or args.testzone_death or args.delete_items or args.reload
-        testzone = testzone or args.car_reload or args.reveal
+        testzone = testzone or args.car_reload or args.reveal or args.death_bag
         if args.hud:
             testzone = args.hud == "testzone"
             if not testzone:
@@ -1312,6 +1313,23 @@ def main():
                 assert events == expected, events
                 print(*events, sep="\n")
                 print("PASS / sale, shortcuts, pouch, cancellation, seller audio, pickup bursts, hold and release")
+            elif args.death_bag:
+                probe.run("state", timeout=180)
+                probe.until(lambda state: state["ready"] and not state["view"], "inventory ready")
+                probe.run("emptybag")
+                time.sleep(1)
+                probe.click("action", 0)
+                final = probe.until(lambda s: not s["view"], "Take all closed the empty bag")
+                assert not final["cursor"] and not final["dragged"], final
+                # A closed view has no pack cards. Reopen to check ownership and input.
+                owned = probe.tap("B")
+                assert owned["view"] == 1 and owned["pack"] == 2, owned
+                assert not probe.tap("Escape")["view"]
+                full = probe.run("fullbag")
+                assert full["view"] == 2 and full["external"] > 54, full
+                time.sleep(1)
+                probe.screenshot(args.capture, "full-bag")
+                print("PASS / one full death bag, last move, swap, partial, crate and Take all")
             elif args.testzone_death:
                 probe.run("state", timeout=180)
                 probe.until(lambda state: state["ready"] and state["view"] == 0, "inventory ready")
