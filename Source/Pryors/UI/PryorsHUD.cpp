@@ -940,6 +940,7 @@ void APryorsHUD::DrawHUD()
             if (ShowTrade && !Menu->FieldOpen()) PryorsTrade::Draw(Board,*Menu,P,Width,Height);
         }
         PryorsFieldInventoryUI::Draw(Board,InventoryView,Width,Height);
+        if (!P->Out() && !bMap && !bFlashed && !bMenu) PryorsFieldInventoryUI::DrawPickupFeed(MatchBoard,*Menu);
     };
     if (GS->Block && GS->Block->Shop.bLab)
     {

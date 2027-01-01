@@ -37,7 +37,7 @@ int32 APryorsPlayerController::GiveBanknotes(int32 Amount)
     const int32 Added=FitsNotes(FieldPack,FieldPackCells(),Amount ? Amount : MAX_int32);
     if (!Added) return 0;
     const auto Before=FieldPack;
-    if (!GrantFieldCash(Added)) return 0;
+    if (!GrantFieldCash(Added,false)) return 0;
     if (SyncLocalNotes()) return Added;
     FieldPack=Before;
     return -1;
@@ -76,7 +76,7 @@ bool APryorsPlayerController::SyncLocalNotes(bool bOpening)
         if (Loose<Saved.PackNotes)
         {
             const int32 Count=FitsNotes(FieldPack,FieldPackCells(),Saved.PackNotes-Loose);
-            if (Count) GrantFieldCash(Count);
+            if (Count) GrantFieldCash(Count,false);
         }
         if (Secured>Saved.Pouch) TakeUnits(FieldPouch,Cash,Secured-Saved.Pouch);
         for (int32 Left=Saved.Pouch-Secured;Left>0;)
@@ -102,7 +102,7 @@ void APryorsPlayerController::TakeCityNotes()
     const int32 Count=FitsNotes(FieldPack,FieldPackCells(),Wallet.PackNotes);
     if (!Count) return;
     const auto Before=FieldPack;
-    if (!GrantFieldCash(Count)) return;
+    if (!GrantFieldCash(Count,false)) return;
     Wallet.PackNotes-=Count;
     Statement(Wallet.Encode(),PryorsVault::Withdraw,0);
     if (bVaultRejected) { FieldPack=Before; Wallet.PackNotes+=Count; }
@@ -139,8 +139,9 @@ void APryorsPlayerController::SpendNotes(int32 Amount)
 void APryorsPlayerController::EarnNotes(int32 Amount)
 {
     if (!HasAuthority() || Amount<=0) return;
-    if (UsesNotes() && GrantFieldCash(Amount)) CleanNotes+=Amount;
+    if (UsesNotes() && GrantFieldCash(Amount,false)) CleanNotes+=Amount;
     else Wallet.Credits+=Amount;
+    ClientPickup(PryorsFieldGrid::Cash,Amount);
 }
 
 void APryorsPlayerController::KeepPouch()

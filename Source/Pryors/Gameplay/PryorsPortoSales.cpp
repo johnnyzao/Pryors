@@ -142,7 +142,6 @@ void PryorsPortoSales::Collect(APryorsPlayerController& PC,APryorsCharacter& Run
         const int32 Taken=PryorsCashRules::Take(Counter->Payment);
         if (!Taken || !PC.GrantFieldCash(Taken)) return false;
         Counter->SetStock(false,Counter->Payment-Taken);
-        PC.CityNotice(TEXT("Cash in backpack"));
         return true;
     });
     Stop->MulticastCollect(&Runner,Amount,TableAt);

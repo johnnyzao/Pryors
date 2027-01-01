@@ -425,7 +425,6 @@ void APryorsPlayerController::ServerPracticeCargo_Implementation(uint8 Action)
             const int32 Taken=PryorsCashRules::Take(Table->Payment);
             if (!Taken || !GrantFieldCash(Taken)) return false;
             Table->SetStock(Table->bCrateReady,Table->Payment-Taken);
-            CityNotice(TEXT("Cash in backpack"));
             return true;
         });
         Post->MulticastCollect(Runner,TakeAmount,TableAt);

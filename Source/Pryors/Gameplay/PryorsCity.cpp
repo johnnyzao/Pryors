@@ -403,6 +403,7 @@ void APryorsGameMode::CityAction(APryorsCharacter* Player,int32 Choice,APryorsCh
     }
     if (!Rules.Pickup(PS->GetPlayerId(),Rules.Revision)) return;
     Holder=Player;
+    PC->ClientPickup(PryorsFieldGrid::Case,1);
     Cipher=Decoded=0;
     bCard=false;
     GS->bLocked=false;

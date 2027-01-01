@@ -113,6 +113,8 @@ Never set small text or numbers in Grenze Gotisch, and never a whole word of it 
 
 ## Match HUD
 
+- **Pickup feed, Edge (02), approved 1 January 2027.** Show confirmed gains to the right of centre, smaller and farther in than in proposal 02 of `output/pickup-stack/index.html`. Use a right-aligned amount or item name in white Barlow Condensed with a soft shadow and the inventory cutout on its right. Keep repeated cash receipts separate. Hold three rows. As a fourth enters from below and the right, lift the stack and fade the oldest above it over 200 ms. Leave the crosshair clear. Opening a container, revealing its contents and moving items within the player's own inventory do not count as pickups.
+- **Edge rarity underline (04), approved 1 January 2027.** Underline only ranked pickup labels in the inventory rarity colour. Fade from transparent on the left to full colour at 68% of the fitted label width. Keep the text white and the icon clear. Cash and unranked items retain the plain Edge treatment.
 - **Dropped backpack, approved 31 December 2026.** Show a small white bag icon and an outlined MM:SS countdown just above the bag only within opening reach and with a clear view. Leave the bag unmarked at a distance.
 
 - **FFA result, approved 30 December 2026.** Darken the scene and keep the final standings on the right, with the local rank beside them. On the left show the winner and the winning deposit. Only the host gets the Tide restart question. Guests wait. Yes starts a fresh match for everyone in the vendor yard. No returns everyone to the menu.

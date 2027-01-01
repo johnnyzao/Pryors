@@ -1349,6 +1349,7 @@ bool APryorsPlayerController::GrantHeistItem(uint8 Kind,const APryorsMarket* Sou
     // A partially used TestZone starter stack keeps its ownership when topped up from K.
     const bool bTopUpKit=IsUtility(Kind) && FindStack(FieldPack,{0,Kind,0,true})!=INDEX_NONE;
     if (!Game || !AddUnits(FieldPack,Kind,1,bTopUpKit,[Game]{return Game->AllocateFieldItem();},FieldPackCells())) return false;
+    ClientPickup(Kind,1);
     ForceNetUpdate();
     return true;
 }
@@ -1376,6 +1377,7 @@ int32 APryorsPlayerController::GrantPoliceFile()
         State->Folders.Add(MoveTemp(Folder));
         State->ForceNetUpdate();
     }
+    ClientPickup(PoliceFile,1);
     ForceNetUpdate();
     return Item.Id;
 }
@@ -1402,11 +1404,29 @@ bool APryorsPlayerController::HasRoomFor(uint8 Kind,int32 Count) const
     return AddUnits(Pack,Kind,Count,false,[&Id]{ return Id++; },FieldPackCells());
 }
 
-bool APryorsPlayerController::GrantFieldCash(int32 Amount)
+void APryorsPlayerController::ClientPickup_Implementation(uint8 Kind,int32 Count,uint8 Level)
+{
+    if (Count<=0 || !IsLocalController()) return;
+    const double Now=GetWorld()->GetTimeSeconds();
+    PickupLines.RemoveAll([Now](const FPickupLine& Line){ return Now-Line.Start>=3.32; });
+    // Preserve individual receipts even when several arrive in one network update.
+    const double Start=PickupLines.IsEmpty() ? Now : FMath::Max(Now,PickupLines.Last().Start+.2);
+    PickupLines.Add(FPickupLine{Kind,Level,Count,Start});
+    if (PickupLines.Num()>24)
+    {
+        PickupLines.RemoveAt(0);
+        // Keep the most recent burst bounded even for a whole container at once.
+        if (PickupLines[0].Start>Now)
+            for (int32 I=0;I<PickupLines.Num();++I) PickupLines[I].Start=Now+.2*I;
+    }
+}
+
+bool APryorsPlayerController::GrantFieldCash(int32 Amount,bool bReport)
 {
     auto* Game=GetWorld()->GetAuthGameMode<APryorsGameMode>();
     if (!Game || !bFieldReady || Amount>CashStack*FieldPackCells() ||
         !AddUnits(FieldPack,Cash,Amount,false,[Game]{return Game->AllocateFieldItem();},FieldPackCells())) return false;
+    if (bReport) ClientPickup(Cash,Amount);
     ForceNetUpdate();
     return true;
 }
@@ -1417,6 +1437,7 @@ bool APryorsPlayerController::GrantFieldAmmo(int32 Ammo)
     if (!Game || !bFieldReady || Ammo<0 || Ammo>=AmmoCount) return false;
     const uint8 Kind=uint8(AmmoBase+Ammo);
     if (!AddUnits(FieldPack,Kind,BoxUnits(Kind),false,[Game]{return Game->AllocateFieldItem();},FieldPackCells())) return false;
+    ClientPickup(Kind,BoxUnits(Kind));
     ForceNetUpdate();
     return true;
 }
@@ -1448,6 +1469,7 @@ bool APryorsPlayerController::BuyTestZoneGrenades(int32 Type)
     }
     auto* Game=GetWorld()->GetAuthGameMode<APryorsGameMode>();
     if (!Game || !AddUnits(FieldPack,Kind,StackLimit(Kind),bTopUpKit,[Game]{return Game->AllocateFieldItem();},FieldPackCells())) return false;
+    ClientPickup(Kind,StackLimit(Kind));
     ForceNetUpdate();
     return true;
 }
@@ -2049,12 +2071,28 @@ void APryorsPlayerController::AdvanceShelf()
     ReleaseShelf();
 }
 
+// Inspect the committed transfer once, outside recursive equipment moves and swap rollback.
+void APryorsPlayerController::ReportFieldTake(const TArray<FPryorsFieldItem>& Before,const TArray<FPryorsFieldItem>& After)
+{
+    for (const auto& Entry:Before)
+    {
+        const auto* Left=Find(After,Entry.Id);
+        const int32 Taken=Entry.Count-(Left ? Left->Count : 0);
+        if (Taken>0) ClientPickup(Entry.Kind,Taken,Entry.Level);
+    }
+}
+
 void APryorsPlayerController::ServerFieldMove_Implementation(int32 Request,int32 ItemId,uint8 RawZone,int32 Cell)
 {
     auto* Bag=Cast<APryorsFieldCache>(FieldTarget.Get());
     const bool bTaking=Bag && Bag->Kind==APryorsFieldCache::Person && Find(Bag->Stock,ItemId);
+    const auto* Outside=FieldAuthorityMode>Mode(EMode::Player) ? Stock(FieldTarget.Get()) : nullptr;
+    TArray<FPryorsFieldItem> Before;
+    const bool bExternalSource=Outside && Find(*Outside,ItemId);
+    if (Outside && bExternalSource!=(RawZone==uint8(EZone::External))) Before=*Outside;
     int32 Received=MoveFieldItem(Request,ItemId,RawZone,Cell);
     if (!Received && Cell>=0) Received=SwapFieldItem(Request,ItemId,RawZone,Cell);
+    if (Received && !Before.IsEmpty()) ReportFieldTake(Before,*Outside);
     if (Received) SyncLocalNotes();
     if (Request!=QuietRequest && Request==FieldAuthorityRequest && FieldAuthorityMode)
         ClientFieldResult(Request,Received ? Received : ItemId,Received!=0);
@@ -2717,6 +2755,7 @@ int32 APryorsPlayerController::SplitFieldItem(int32 Request,int32 ItemId,uint8 R
     Part.Id=Game->AllocateFieldItem();
     Part.Count=Count;
     const int32 PartId=Part.Id;
+    const bool bTake=Source==External && Zone!=EZone::External;
     Find(*Source,ItemId)->Count-=Count;
     Source->Add(Part);
     auto* Missions=FindComponentByClass<UHeistMissions>();
@@ -2730,6 +2769,7 @@ int32 APryorsPlayerController::SplitFieldItem(int32 Request,int32 ItemId,uint8 R
     {
         // Refused, or only some of the units found room in the other stack.
         const int32 Back=Left->Count;
+        if (Received && bTake && Count>Back) ClientPickup(Part.Kind,Count-Back,Part.Level);
         Remove(*Source,Part.Id);
         for (int32& Key : FieldShortcuts) if (Key==Part.Id) Key=0;
         if (auto* Whole=Find(*Source,ItemId)) Whole->Count+=Back;
@@ -2741,6 +2781,7 @@ int32 APryorsPlayerController::SplitFieldItem(int32 Request,int32 ItemId,uint8 R
         }
         if (!bFurniture && Missions) Missions->MoveUnits(PartId,ItemId,Back);
     }
+    else if (Received && bTake) ClientPickup(Part.Kind,Count,Part.Level);
     if (FieldAuthorityMode>Mode(EMode::Player)) SyncFieldTarget(*Runner);
     ForceNetUpdate();
     return Received;

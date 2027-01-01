@@ -110,6 +110,7 @@ void APryorsGameMode::AssignCargo(APryorsCharacter* Player)
     GS->Cargo=nullptr;
     GS->bLocked=false;
     Holder=Player;
+    if (auto* PC=Cast<APryorsPlayerController>(Player->GetController())) PC->ClientPickup(PryorsFieldGrid::Case,1);
     Publish();
 }
 void APryorsGameMode::AdvanceBag(float Dt)

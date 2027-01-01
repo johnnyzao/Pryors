@@ -48,11 +48,11 @@ namespace PryorsHUDCanvas
             return true;
         }
 
-        void DrawLabel(const FString& Source,float X,float MidY,float Pixels,const FLinearColor& Color,
+        float DrawLabel(const FString& Source,float X,float MidY,float Pixels,const FLinearColor& Color,
             float MaxWidth,int32 Align,PryorsType::EFace Face,int32 Spacing,
             const FLinearColor& Shadow=FLinearColor::Transparent,bool bTranslate=true) const
         {
-            if (Source.IsEmpty() || !Canvas.Canvas) return;
+            if (Source.IsEmpty() || !Canvas.Canvas) return 0.f;
             const FString Value=bTranslate ? PryorsText::Show(Source) : Source;
             const float DPI=Canvas.Canvas->GetDPIScale();
             const float PointsPerPixel=.75f/DPI;
@@ -87,6 +87,7 @@ namespace PryorsHUDCanvas
                 Item.EnableShadow(Shadow,FVector2D(0,FMath::Max(1.f,FMath::RoundToFloat(1.8f*Scale))/DPI));
             }
             Canvas.DrawItem(Item);
+            return float(Extent.X)*FitScale/Scale;
         }
 
         void Label(const FString& Value,float X,float MidY,float Pixels,FLinearColor Color=Ivory,

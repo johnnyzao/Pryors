@@ -195,6 +195,12 @@
         Fail(TEXT("the final meshes or the gesture did not match the transfer"));
         return;
     }
+    if (Probe.Step==0 && !FParse::Param(FCommandLine::Get(),TEXT("CashProbePlaces")) &&
+        (PickupLines.Num()!=1 || PickupLines[0].Kind!=PryorsFieldGrid::Cash || PickupLines[0].Count!=PocketCash()))
+    {
+        Fail(TEXT("expected one cash receipt for the first tap"));
+        return;
+    }
     UE_LOG(LogTemp,Display,TEXT("CASH_PROBE CHECK step=%d table=%d pocket=%d pile=%d"),
         Probe.Step+1,CashBalance,PocketCash(),CashPile->GetInstanceCount());
     if (Step.Shot && !Probe.Shots.IsEmpty())

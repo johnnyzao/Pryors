@@ -1759,6 +1759,57 @@ namespace
     }
 }
 
+void DrawPickupFeed(const PryorsHUDCanvas::FHUDText& B,const APryorsPlayerController& PC)
+{
+    const auto& Lines=PC.PickupLines;
+    const double Time=PC.GetWorld()->GetTimeSeconds();
+    int32 Last=Lines.Num()-1;
+    while (Last>=0 && Lines[Last].Start>Time) --Last;
+    if (Last<0 || Time-Lines[Last].Start>=3.32) return;
+    const float Phase=FMath::Clamp(float((Time-Lines[Last].Start)/.2),0.f,1.f);
+    const float Rise=FMath::Sin(Phase*UE_HALF_PI);
+    const float Width=B.Canvas.SizeX/B.Scale,Height=B.Canvas.SizeY/B.Scale;
+    const float Edge=Width*.5f+FMath::Min(Width*.31f,496.f);
+    for (int32 I=Last;I>=0 && I>Last-4;--I)
+    {
+        const auto& Line=Lines[I];
+        const int32 Age=Last-I;
+        const float Tail=FMath::Clamp(float((Time-Line.Start-3.)/.32),0.f,1.f);
+        const float Alpha=(1-Tail)*(Age==3 ? 1-Phase : Age==0 ? FMath::Min(1.f,Phase*1.6f) : 1.f);
+        if (Alpha<=0) continue;
+        const float X=Edge+(Age==0 ? 19.f*(1-Rise) : 0.f);
+        const float Y=Height*.63f+38.f*(1-Age-Rise)-12.f*Tail;
+        FPryorsFieldItem Item;
+        Item.Kind=Line.Kind;
+        Item.Count=Line.Count;
+        Item.Level=Line.Level;
+        const auto Card=StoredCard(Item);
+        const FString Label=Card.bCash ? TEXT("+$")+Thousands(Line.Count) :
+            (Line.Count==1 ? FString(TEXT("+ ")) : FString::Printf(TEXT("+%d "),Line.Count))+PryorsText::Show(Card.Name);
+        const FLinearColor Ink(1,1,1,Alpha);
+        const float LabelWidth=B.DrawLabel(Label,X-40,Y,21,Ink,FMath::Min(260.f,Width*.21f),2,PryorsType::EFace::Label,0,
+            FLinearColor(0,0,0,.92f*Alpha),false);
+        if (!Card.bCash && Card.Rarity!=PryorsFieldGrid::Unranked && LabelWidth>0.f)
+        {
+            const float Left=X-40-LabelWidth, RampWidth=LabelWidth*.68f;
+            const auto Underline=[&](float Top,FLinearColor Colour)
+            {
+                FadePanel(B,{Left,Top,RampWidth,2.4f},Colour.CopyWithNewOpacity(0),Colour,0,true);
+                B.Panel(Left+RampWidth,Top,LabelWidth-RampWidth,2.4f,Colour,0);
+            };
+            Underline(Y+13.08f,FLinearColor(0,0,0,.8f*Alpha));
+            Underline(Y+12.2f,RarityColour(Card.Rarity).CopyWithNewOpacity(Alpha));
+        }
+        const auto Draw=[&](UTexture* Texture,float Size,float Top)
+        {
+            if (Texture) B.HUD.DrawTexture(Texture,(X-34)*B.Scale,Top*B.Scale,Size*B.Scale,Size*B.Scale,
+                0,0,1,1,Ink,BLEND_Translucent);
+        };
+        Draw(Card.Cutout ? static_cast<UTexture*>(Card.Cutout) : Card.Icon,34,Y-17);
+        if (Card.Cutout) Draw(LevelStrokes(Line.Level),14,Y-17);
+    }
+}
+
 UTexture2D* BagSilhouette()
 {
     return Ghost(MaxKeys);

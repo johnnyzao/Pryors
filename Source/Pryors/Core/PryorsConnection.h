@@ -148,6 +148,15 @@ public:
     double NextDirectPickup=0.;
     bool CanPickUpNow() const;
     void RecordPickup();
+    UFUNCTION(Client,Reliable) void ClientPickup(uint8 Kind,int32 Count,uint8 Level=0);
+    struct FPickupLine
+    {
+        uint8 Kind,Level;
+        int32 Count;
+        double Start;
+    };
+    TArray<FPickupLine> PickupLines;
+    void ReportFieldTake(const TArray<FPryorsFieldItem>& Before,const TArray<FPryorsFieldItem>& After);
     // Server: the hand that collects. Objects leave when it gets to them, one cycle after each other.
     bool ReachesOn(const APryorsCharacter& Runner) const;
     bool CanReachNow(const APryorsCharacter& Runner) const;
@@ -240,7 +249,7 @@ public:
     double PileAsked=-1;
     TWeakObjectPtr<class APryorsFieldCache> PendingCart;
     // Puts cash in the backpack, in stacks of up to PryorsFieldGrid::CashStack. All of it or none.
-    bool GrantFieldCash(int32 Amount);
+    bool GrantFieldCash(int32 Amount,bool bReport=true);
     // In practice, money in the city is the notes carried. Online and in the test rooms it is still the balance.
     bool UsesNotes() const;
     // What a shop can charge: the notes of the backpack and of the pouch.

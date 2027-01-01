@@ -414,7 +414,8 @@ bool APryorsGameMode::TradeAction(APryorsCharacter* Player,bool Drop,AActor* Tar
         Box->Contents.Watches-=W;
         Box->Contents.Cloth-=C;
         if (!Box->Contents.Any()) Box->Destroy();
-        PC->CityNotice(TEXT("Goods picked up   /   Sell at the dock"));
+        if (W) PC->ClientPickup(PryorsFieldGrid::Watch,W);
+        if (C) PC->ClientPickup(PryorsFieldGrid::Silk,C);
         return true;
     }
     return false;

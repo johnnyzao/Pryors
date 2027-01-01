@@ -47,6 +47,7 @@ namespace PryorsFieldInventoryUI
     // Picture of a cash stack by its value: /Game/Pryors/Art/HUD/Inventory/Cash/T_Cash_5k, 10k or 25k,
     // imported by Tools/import_cash_pictures.py from Assets/Interface/Inventory/V3/Textures.
     class UTexture2D* CashPicture(int32 Count);
+    void DrawPickupFeed(const PryorsHUDCanvas::FHUDText& B,const APryorsPlayerController& PC);
 
     // Picture of a calibre (PryorsFieldGrid::EAmmo): /Game/Pryors/Equipment/Ammo/Icons2D/T_Ammo_<Name>, a
     // cutout for the tiles, or T_Ammo_<Name>_Card, the neutral card of the administrator menu. Both imported by
