@@ -17,6 +17,7 @@
 #include "PryorsRunnerAppearance.h"
 #include "PryorsSettings.h"
 #include "PryorsSettingsPanel.h"
+#include "PryorsArena.h"
 #include "Animation/AnimSingleNodeInstance.h"
 #include "Animation/AnimationAsset.h"
 #include "Audio.h"
@@ -3344,6 +3345,11 @@ namespace PryorsWalkthrough
                 UE_LOG(LogTemp,Display,TEXT("PRYORS_TEST Duel step=%d self=%s other=%s ride=%d carrier=%d hp=%d/%d ammo=%d kos=%d"),
                     Step,*P.ToString(),*Other->GetActorLocation().ToString(),int32(Runner.Ride!=nullptr),
                     GS->Carrier,Runner.HP,Other->HP,Runner.Ammo(),Runner.KOs);
+                const auto* Player=CastChecked<APryorsPlayerController>(PC);
+                UE_LOG(LogTemp,Display,TEXT("PRYORS_CHECK Duel weapon=%d owned=%d holstered=%d foot=%d protected=%d inventory=%d fire=%d utility=%d"),
+                    Runner.DesignIndex(),int32(Player->FieldOwnsDesign(Runner.DesignIndex())),int32(Runner.bHolstered),
+                    int32(Runner.OnFootNow()),int32(PryorsArena::Protected(Runner)),int32(Player->FieldOpen()),
+                    int32(PryorsKeys::Down(PC,EPryorsAction::Fire)),int32(Runner.Utility));
             }
             // Every player is knocked before the elimination.
             static bool bKnockSeen=false;
@@ -3398,6 +3404,14 @@ namespace PryorsWalkthrough
             else if (Step==4 && !Runner.Ride && FMath::Abs(P.X+420)<80 && Other->HasCase() && Now-Changed>3.5)
             {
                 Key(EKeys::F,false);
+                // Opening the boot also opens inventory. Dismiss it through normal input before firing.
+                if (CastChecked<APryorsPlayerController>(PC)->FieldOpen())
+                {
+                    if (Now-Changed>5.) return Finish(false);
+                    Key(EKeys::Escape,true);
+                    return;
+                }
+                Key(EKeys::Escape,false);
                 FMinimalViewInfo Lens;
                 Runner.CalcCamera(0.f,Lens);
                 PC->SetControlRotation((Other->GetActorLocation()+FVector(0,0,20)-Lens.Location).Rotation());
