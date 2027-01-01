@@ -1,4 +1,30 @@
 """Common furniture footprint and entrance reservations."""
+from collections import defaultdict
+import math
+
+# Footprints on the ground in metres, forward x across. The lamp arm is
+# overhead, so only its 24 cm base enters the pedestrian envelope.
+FEET = {'Bench': (.62, 1.80), 'PortoCorujeira': (.49, 2.48),
+        'StreetLamp': (.24, .24), 'PortoCathedral': (.26, .26),
+        'Planter': (.60, 1.40), 'LitterBin': (.48, .48), 'Bollard': (.16, .16)}
+
+
+class StreetClearance:
+    """Reserve a 3 m radius around existing props and planted roots, even without collision."""
+    def __init__(self, points):
+        self.bins = defaultdict(list)
+        for x, y in points:
+            self.bins[math.floor(x/3), math.floor(y/3)].append((x, y))
+
+    def overlaps(self, group):
+        for _, x, y, *_ in group['parts']:
+            i, j = math.floor(x/3), math.floor(y/3)
+            for u in range(i-1, i+2):
+                for v in range(j-1, j+2):
+                    if any(math.hypot(a-x, b-y) < 3 for a, b in self.bins.get((u, v), ())):
+                        return True
+        return False
+
 
 def limits(poly):
     xs, ys = zip(*poly)

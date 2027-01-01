@@ -406,7 +406,6 @@ void APryorsGameMode::BeginPlay()
     {
         const FVector P = It->GetActorLocation();
         if (It->ActorHasTag(TEXT("CaseStart"))) CaseStart = P;
-        if (It->ActorHasTag(TEXT("Ferry"))) GS->Pier = P;
     }
     GS->Bag = CaseStart;
     GS->Pier=PryorsPort::Destination(GetWorld(),FVector::ZeroVector);

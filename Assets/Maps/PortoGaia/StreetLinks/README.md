@@ -5,7 +5,66 @@ centimetres. Keep the River lot indices stable. Special sites, playable
 entrances, the two landmark reservations and the districts in
 [`plan.py`](../Districts/plan.py) take precedence over scenery.
 
-## Rebuild
+## Street furniture on the finished map
+
+Use desktop Python with NumPy and Shapely 2.2. Run from this directory.
+
+    python -B plan_details.py --check
+    python -B ../../../../Tests/porto_district_paths.py
+
+`details.json.gz` covers the 56 sections of 38 named roads on both banks.
+The 450 candidate groups contain 856 visible pieces. Riverfront seats face
+the water. Avenues use longer groups with stone seats and planters. Side
+streets get shorter pairs. On slopes, lamp posts and bollards fit where the
+ground varies too much for a seat. The seven models keep their authored
+scale, materials, contacts and detail levels. Both bench types, both lamp
+types and the planter cast shadows in this layer. Keep bollards, bins and
+hidden seat contacts out of the shadow pass. The original groups retain
+their existing settings. Check the shadows again after saving and reopening.
+
+Run `python -B plan_details.py` to refit this layer against the installed
+street plan. It reads the saved groups, through routes, Aliados landing,
+Morro paths, stadium courts and sales reservations. It keeps existing
+thresholds, crossings, stairs, squares and bridge approaches clear. Every
+candidate includes an 8.5 m pedestrian path. The district test checks the
+combined footprints, public routes, doors, arrival points and sites.
+
+With the earlier scenery in place, call `install_links.place_street_details()`.
+It replaces only the `PortoStreetDetails` batches. It checks the ground, sweeps
+the path and tests a box around each prop before accepting a complete group.
+It also reads world positions for the existing furniture and Pipas V2
+planting, including meshes without collision. A group is omitted as
+`existing` if any prop would be within 3 m of one of these positions in plan.
+The check ignores the detail layer itself and runs again after loading.
+Reopen the saved map and compare `install_links.verify_street_details(world)`
+with the placement report excluding `omitted`. Use `install_links.verify(world)`
+to check that the original groups and their paths remain usable.
+
+## Installed street layer, 31 December 2026
+
+The reopened PortoGaia level (44ceb3fda82d) retained all 1,695 actors from
+31a60dc6c2e1. It added 47 street batches, 12 laundry batches and 16 usable
+dumpsters. Count 836 visible street pieces, 96 clotheslines and 16 hiding
+places. Exclude the 196 hidden seat contacts from the visible total.
+
+The editor accepted 441 groups on 55 sections. Eight candidates were too
+close to existing scenery. A planter wall blocked the walk on the remaining
+section of Avenida de Dom Afonso Henriques. Preserve that rejection when
+refitting against the same geometry.
+
+The 20 centre and 15 river checkpoints passed. The baseline and final
+32-house audits both flagged box 1 at site 4 and box 2 at site 25.
+Across three views at 1600 × 900 with 720 frames per version, median frame
+time changed from 5.762 to 5.780 ms and p95 from 6.805 to 7.067 ms.
+Repeat the measurements after changing the level or the runtime module.
+
+## Rebuild the underlying street plan
+
+The existing map refers to the original 996 groups by index. The current
+district exclusions yield 998 groups in a fresh bake. The legacy
+`check_links.py` comparison against the saved groups therefore fails. Keep
+the saved plan for additive work. A base rebuild needs a coordinated refit
+of the indexed paths, the saved paving and all layers that reserve them.
 
 Use desktop Python with NumPy and Shapely 2.2. Run from this directory.
 

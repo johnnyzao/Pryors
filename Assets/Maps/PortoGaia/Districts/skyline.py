@@ -157,9 +157,7 @@ def _pieces(lot, floors):
 
 
 def hillside():
-    """Reduce the granite skirt to a low sill. The solid coloured wall already
-    continues below terrain. Dedicated cellars and occupied shells stay intact.
-    """
+    """Keep the original downhill vent exclusions. Facades sets the buried anchors."""
     reserved = json.loads((RIVER / 'game.json').read_bytes())['reserved']
     # Laundry is anchored above the sill. The closed market, customs,
     # boatyard and fish market shells also use the ordinary V3 wall.
@@ -177,7 +175,7 @@ def _records(changes):
     for lot in sorted(slopes - changes.keys()):
         for group,key,pose in _pieces(lot,plan.LOTS[lot]['floors']):
             if key=='Stone_granite':
-                yield group,key,lot,pose,(*pose[:2],plan.LOTS[lot]['low']-.29,*pose[3:6],1.42)
+                yield group,key,lot,pose,pose
             elif key=='Vent':
                 yield group,key,lot,pose,None
     for lot, floors in changes.items():
@@ -202,8 +200,6 @@ def _records(changes):
             else:
                 match, = [r for r in target if r[:2] == (group, key) and math.dist(r[2], moved) < 1e-6]
                 target.remove(match)
-            if lot in slopes and key=='Stone_granite':
-                moved = (*pose[:2],plan.LOTS[lot]['low']-.29,*pose[3:6],1.42)
             if lot in slopes and key=='Vent':
                 moved = None
             yield group, key, lot, pose, moved
@@ -277,7 +273,7 @@ def _scan(ue, rows, fitted):
 def _report(changes, rows):
     gone = Counter(key for _, key, _, _, new in rows if new is None)
     return dict(houses=len(changes), storeys=sum(plan.LOTS[i]['floors']-f for i, f in changes.items()),
-                slopes=2*len(changes), low_sills=len(hillside()),
+                slopes=2*len(changes), low_sills=0,
                 retained=len(rows)-sum(gone.values()), removed=dict(gone))
 
 

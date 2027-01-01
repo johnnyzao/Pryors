@@ -6,6 +6,10 @@ from collections import defaultdict
 import json
 DOORS=json.loads(Path(__file__).with_name("doors.json").read_text())
 
+# Ordered by the original bay traversal. Each foot is 75 mm below the
+# minimum terrain height under the full plinth. The top stays at the eaves.
+CELLARS={int(k):v for k,v in json.loads(Path(__file__).with_name("cellar-grade.json").read_bytes()).items()}
+
 TOWN='/Game/Pryors/Art/Town/MI_Town_'
 FOZ='/Game/Pryors/Art/Foz/'
 
@@ -20,6 +24,14 @@ RUNTIME_SITES={
 def active_lots(bodies,reserved):
     return set(bodies).difference(reserved,RUNTIME_SITES)
 
+# Exclude the dedicated shells and removed district footprints even during
+# intermediate rebuilds, before the district and runtime replacements run.
+SPECIAL={39,79,81,88,90,*range(213,220),*range(221,226),*range(227,232),
+         236,237,241,253,260,262,288,295,357,360,*range(385,389),422,453,
+         454,458,459,464,*range(467,473),474,475,476,477,480,481,485,486}
+PAINTED=active_lots({int(k.split('/')[0]) for k in DOORS},
+                    json.loads((Path(__file__).parent.parent/'game.json').read_bytes())['reserved'])-SPECIAL
+
 def parts(i,b):
     a,c,e=b['p'][:3]
     x,y=[(p+q)/2 for p,q in zip(a,e)]
@@ -29,7 +41,11 @@ def parts(i,b):
     top=base+3.35*b['floors']+.55
     low=b['low']-1
     cellar='cellar' in b['name'].lower()
-    yield 'Stone_granite',(x,y,(low+base+.69)/2,w+.09,d+.09,base+.69-low,degrees(theta))
+    feet=iter(CELLARS.get(i,{}).get("feet",()))
+    # Preserve the non-colliding footprint used by StreetLinks and the removal
+    # passes. The uninterrupted plaster cube already extends a metre below grade.
+    cap=low+.15 if i in PAINTED else base+.69
+    yield 'Stone_granite',(x,y,(low+cap)/2,w+.09,d+.09,cap-low,degrees(theta))
     yield 'Gable',(x,y,top,d,w,1.3,degrees(theta)+90)
     yield 'Trim_cloud',(x,y,top-.24,w+.28,d+.28,.23,degrees(theta))
     for side in range(4):
@@ -45,7 +61,8 @@ def parts(i,b):
             u=(j+.5)*stride-span/2
             if side%2 and (j!=bays//2 or cellar): continue
             if cellar and j%2==0:
-                yield put('Pier',u-stride/2+.24,0,1,1,1,.05)
+                foot=next(feet) if i in CELLARS else base
+                yield put('Pier',u-stride/2+.24,foot-base,1,1,(base+6.98-foot)/6.98,.05)
             if not cellar and base-low>4.5 and j!=entry and j%2==0:
                 yield put('Vent',u,-1.62,1,.85,1,.05)
             for k in range(b['floors']):

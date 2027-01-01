@@ -290,9 +290,44 @@ def landmark_routes(parcels, obstacles):
                 external_clearance_m=gaps)
 
 
+def check_street_details(details, groups):
+    """Include every candidate, even when the editor omits some groups."""
+    from reservations import StreetClearance
+
+    # A non-blocking plant near the last member rejects the whole group.
+    # Include adjacent grid cells on opposite sides of the world origin.
+    guard = StreetClearance([(-.2, -.1)])
+    pair = dict(parts=[('Bench', 4.2, 1.7), ('LitterBin', 1.6, 1.7)])
+    assert guard.overlaps(pair)
+    assert not guard.overlaps(dict(parts=[('Bench', 2.2, 2.1)]))
+
+    roads = {i for i, road in enumerate(LAYOUT['roads'])
+             if road['kind'] in ('avenue', 'street', 'ramp', 'quay')}
+    assert {g['road'] for g in details} == roads, 'Incomplete street survey'
+    assert all(g['role'] == LAYOUT['roads'][g['road']]['kind'] for g in details)
+    assert sum('road' in g for g in groups) == len(details), 'Reserved street detail'
+    parts = footprints([dict(parts=[part]) for g in details for part in g['parts']])
+    a, b = s.STRtree(parts).query(parts, predicate='intersects')
+    assert (a == b).all(), 'Overlapping street props'
+    shapes = footprints(groups)
+    tree = s.STRtree(shapes)
+    a, b = tree.query(shapes, predicate='dwithin', distance=1.18)
+    assert (a == b).all(), 'Overlapping street groups'
+
+    def walks(rows):
+        return [s.LineString([p[:2] for p in row['walk']]) for row in rows]
+
+    assert not tree.query(walks(groups), predicate='dwithin', distance=1.09).size, 'Blocked pavement'
+    # The granite rim of a through path extends 98 cm from its centreline.
+    routes = walks(fronts.unpack(DEST.parent / 'paths.json.gz'))
+    assert not tree.query(routes, predicate='dwithin', distance=.98).size, 'Blocked through path'
+    return dict(street_details=len(details), street_props=len(parts), road_sections=len(roads))
+
+
 def check(inventory=None):
     actors = json.loads(inventory.read_bytes()) if inventory else []
-    groups = fronts.unpack(DEST)
+    details = fronts.unpack(DEST.parent / 'details.json.gz')
+    groups = fronts.unpack(DEST) + details
     # Match the actual installer, including displaced door groups.
     from reservations import blocked, limits
     sys.path.insert(0,str(PORTO/'Selling'))
@@ -302,9 +337,11 @@ def check(inventory=None):
     boxes.extend(limits(p) for p in [*shapes.values(),*selling.exclusions()] if p)
     original=len(groups)
     groups=[g for g in groups if not blocked(g,set(shapes),boxes)]
+    survey = check_street_details(details, groups)
     poses, ground = table(), Ground()
     public, parcels, obstacles = site_network(groups, actors)
     return dict(inventory=bool(actors), reserved_lots=len(RESERVED),
+                **survey,
                 gameplay={k: len(v) for k, v in poses.items()}, local_routes=len(groups),reserved_groups=original-len(groups),
                 **play_space(public, poses, ground, actors),
                 **doorways(public, ground, actors, groups),

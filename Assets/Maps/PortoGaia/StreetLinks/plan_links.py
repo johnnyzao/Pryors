@@ -24,17 +24,13 @@ sys.path[:0] = [str(ROOT / 'Tools'), str(RIVER / 'Facades'), str(HERE.parent)]
 from Districts import plan as districts
 import facades
 import porto_streets
+from reservations import FEET
 
 DEST = HERE / 'groups.json.gz'
 # Dedicated scenery, site replacements, garden and bridge approaches.
 SPECIAL = {39, 79, 81, 88, 90, *range(213, 220), 229, 236, 237, 241, 253, 260, 262,
            288, 295, 357, 360, 422, 453, 458, 459, 464, 467, 468, 469, 470,
            471, 474, 475, 476}
-# Footprints on the ground, forward x across. The tall lamp arm projects over
-# the pavement. Its 24 cm base is the only part in the walking envelope.
-FEET = {'Bench': (.62, 1.80), 'PortoCorujeira': (.49, 2.48),
-        'StreetLamp': (.24, .24), 'PortoCathedral': (.26, .26),
-        'Planter': (.60, 1.40), 'LitterBin': (.48, .48), 'Bollard': (.16, .16)}
 
 
 def normal(t):
