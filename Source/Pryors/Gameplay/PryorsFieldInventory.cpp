@@ -3000,7 +3000,7 @@ void APryorsPlayerController::ServerFieldUse_Implementation(int32 ItemId,double 
     if (PryorsTrade::FieldSupply(Item->Kind))
     {
         // A purchased kit is a physical item in the local backpack, never a wallet entry.
-        if (Item->bPersonal || (GetNetMode()!=NM_Standalone && !(AdminMode() && !SavedAdminSession()))) return;
+        if (Item->bPersonal || (GetNetMode()!=NM_Standalone && !PryorsArena::Active(GetWorld()) && !(AdminMode() && !SavedAdminSession()))) return;
         StartUse(*Runner,Item->Kind);
         FieldApplying=Applying ? ItemId : 0;
         return;
