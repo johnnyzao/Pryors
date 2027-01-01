@@ -23,9 +23,22 @@ WALLS=('ivory','sand','salmon','oat','pearl')
 actors=city.actors
 
 def modules(save):
+    import joinery
+    import opening_assets
     result={}
     for name,faces in json.loads((HERE/'kit.json').read_text()).items():
         path=ART+name
+        if name in joinery.KEYS:
+            if not city.assets.does_asset_exist(path):
+                assert save, path
+                opening_assets.update(name,opening_assets.material())
+            asset=city.load(path)
+            assert asset.get_num_lods()==2
+            for i in range(2):
+                assert asset.get_num_triangles(i)==len(joinery.build(name,i==0)),name
+                assert opening_assets.sub.get_lod_material_slot(asset,i,0)==1
+            result[name]=asset
+            continue
         if city.assets.does_asset_exist(path):
             asset=city.load(path)
         else:

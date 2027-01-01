@@ -45,10 +45,21 @@ for k in range(9):m.panel((k-4)*.16,.24,.09,.033,.03,.53,'iron')
 models['Vent']=m
 m=kit.Model()
 m.box(0,.43,0,3.8,.93,.14,'lip')
-for k in range(19):m.panel((k-9)*.2,.87,.14,.037,.04,.94,'iron')
+# Mitre the handrail and lower rail. Reuse the hidden end caps for
+# double-sided uprights on both returns, keeping 108 triangles.
+for k in range(15):m.panel((k-7)*(1.8/7),.87,.14,.056,.04,.94,'iron')
+for side in (-1,1):
+    for y in (.17,.40,.63):
+        for face in (-1,1):
+            m.panel(side*1.8,y,.14,.051,.018,.94,'iron',yaw=face*90)
 for z in (.21,1.03):
-    m.box(0,.87,z,3.7,.05,.05,'iron')
-    for s in (-1,1):m.box(s*1.8,.43,z,.05,.88,.05,'iron')
+    outside=[(-1.83,-.01),(-1.83,.895),(1.83,.895),(1.83,-.01)]
+    inside=[(-1.77,-.01),(-1.77,.84),(1.77,.84),(1.77,-.01)]
+    for j in range(3):
+        base=[outside[j],outside[j+1],inside[j+1],inside[j]]
+        corners=[(x,y,h) for h in (z,z+.05) for x,y in base]
+        for face in ((3,2,1,0),(4,5,6,7),(0,1,5,4),(2,3,7,6)):
+            m.face('iron',*(corners[k] for k in face))
 models['Balcony']=m
 # Close both triangular ends under the existing clay roof.
 m=kit.Model()
@@ -80,3 +91,8 @@ for name,m in models.items():
 (out/'kit.json').write_text(json.dumps(data))
 bpy.ops.wm.save_as_mainfile(filepath=str(out/'Porto3.blend'))
 
+
+# Keep kit.json as the palette control for surveys and legacy placement.
+# The opening importer and this Blender document share the same two-level source.
+import runpy
+runpy.run_path(str(out/'joinery.py'),run_name='__main__')
