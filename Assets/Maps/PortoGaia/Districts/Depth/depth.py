@@ -71,29 +71,23 @@ def kit():
     # centreline and original leaf clear, even at the high end of the slope.
     m=part('Portal')
     for s in (-1,1):
-        m.box(s*.91,.15,-.31,.298,.318,3.015,'stone')
-        m.box(s*1.029,.13,.302,.109,.274,2.293,'pale')
-        m.box(s*.803,.189,.347,.069,.391,2.251,'edge',soffit='stain')
+        # Five dressed blocks with a recessed mortar bed behind the open joints.
+        m.box(s*.917,.105,.40,.318,.206,2.09,'lip')
+        for j in range(5):
+            z=.451+j*.403
+            tone=('stone','edge','stone','stone','edge')[j if s>0 else 4-j]
+            m.box(s*.91,.15,z,.298,.318,.394,tone)
+            m.box(s*1.029,.13,z,.109,.274,.394,'pale')
+            m.box(s*.803,.189,z,.069,.391,.394,'edge',soffit='stain')
         for z,w,d,h,c in [(-.31,.425,.413,.596,'lip'),(.286,.462,.442,.119,'edge'),
                          (.405,.39,.394,.054,'pale'),(2.46,.372,.38,.102,'edge'),
                          (2.562,.442,.432,.114,'pale')]:
             m.box(s*.931,d*.5-.006,z,w,d,h,c,soffit='lip')
-        for z in (.61,1.12,1.63,2.14):
-            m.box(s*.91,.172,z,.147,.322,.027,'lip')
-        m.box(s*.361,.235,.145,.538,.016,.083,'oak',back=True)
-        for z in (.29,1.128):
-            for x in (-.225,.225):
-                m.box(s*.361+x,.239,z,.046,.032,.586,'green',back=True)
-            for k in [0,.552]:
-                m.box(s*.361,.237,z+k,.414,.028,.043,'moss',back=True)
     m.box(0,.16,2.677,2.203,.35,.177,'stone',soffit='lip')
     m.box(0,.206,2.854,2.335,.434,.084,'edge',soffit='lip')
     m.box(0,.248,2.938,2.464,.508,.095,'pale',soffit='lip')
     m.box(0,.216,2.604,.274,.464,.32,'edge',soffit='stain')
     m.box(0,.243,2.916,.339,.51,.069,'pale')
-    for x in (-.339,.339):
-        m.box(x,.193,2.223,.032,.026,.307,'dark',back=True)
-
     # A shallow iron-balconied door stands directly over the original entrance.
     # Side rails and the underside corbels give the reused V3 balcony its depth.
     m=part('Corbels')

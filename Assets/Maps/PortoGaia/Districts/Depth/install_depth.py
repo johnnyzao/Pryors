@@ -52,7 +52,7 @@ def build(ue):
             mesh=ue.DynamicMesh()
             buf=ue.GeometryScriptSimpleMeshBuffers()
             buf.vertices=[ue.Vector(x*100,y*100,z*100) for tri,uv in faces for x,y,z in tri]
-            buf.uv0=[ue.Vector2D(*uv) for tri,uv in faces for point in tri]
+            buf.uv0=[ue.Vector2D(*uv) for uv in finish.stone_uv(k,faces)]
             buf.triangles=[ue.IntVector(j,j+1,j+2) for j in range(0,len(faces)*3,3)]
             mesh.append_buffers_to_mesh(buf,0)
             mesh.set_per_face_normals()

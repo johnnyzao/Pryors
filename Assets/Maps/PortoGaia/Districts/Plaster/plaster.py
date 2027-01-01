@@ -38,7 +38,9 @@ float grain=light-.395;
 float pores=smoothstep(.038,.093,-grain);
 float lime=clamp(.967+3.55*grain+tide-.085*pores,.53,1.19);
 float fired=clamp(.963+2.18*(light-.5)+.72*tide-.11*(1.-Cavity),.31,1.43);
-return saturate(Tint*lerp(lime,fired,Clay));
+float rise = Grade.x - 4.*Grade.y*(1.-Grade.y)*Grade.z;
+float damp = 1.-smoothstep(.015,.84,rise-1.6*tide-.43*grain);
+return saturate(Tint*lerp(lime*(1.-.29*damp),fired,Clay));
 """
 NORMAL = FRAME + """
 float power=lerp(1.47,1.,Clay);
@@ -61,10 +63,45 @@ def _load(ue, path):
     return item
 
 
-def _master(ue, textures):
+def _grade_shader():
+    """Interpolate heights along each cellar face. All other shells return dry."""
+    import json
+    from math import cos, sin, atan2
+    from pathlib import Path
+    river = Path(__file__).resolve().parents[2] / "River"
+    lots = json.loads((river / "layout.json").read_bytes())["buildings"]
+    data = json.loads((river / "Facades/cellar-grade.json").read_bytes())
+    lines = ["float2 xy = Center.xy * .01;", "float3 p = Point.xyz * .01;"]
+    for index, row in data.items():
+        a, b, c = lots[int(index)]["p"][:3]
+        x, y = [(l+r)/2 for l, r in zip(a, c)]
+        theta = atan2(b[1]-a[1], b[0]-a[0])
+        z0, z1, z2, z3 = row["corners"]
+        d0, d1, d2, d3 = row["curve"]
+        lines.append(f"""
+if (all(abs(xy - float2({x:.4f},{y:.4f})) < .03)) {{
+    float2 axis = float2({cos(theta):.8f},{sin(theta):.8f});
+    float2 delta = p.xy - xy;
+    float2 across = float2(-axis.y,axis.x);
+    float2 uv = step(0.,float2(dot(delta,axis), dot(delta,across)));
+    float ground = lerp(lerp({z0},{z1},uv.x),lerp({z3},{z2},uv.x),uv.y);
+    bool front = abs(dot(Face.xy,across)) > .5;
+    float bow = front ? lerp({d0},{d2},uv.y) : lerp({d3},{d1},uv.x);
+    return float3(p.z-ground,front ? uv.x : uv.y,bow);
+}}""")
+    return "\n".join(lines + ["return float3(10.,0.,0.);"])
+
+
+
+def _master(ue, textures, existing=None):
     edit = ue.MaterialEditingLibrary
     tools = ue.AssetToolsHelpers.get_asset_tools()
-    mat = tools.create_asset(MASTER.split("/")[-1], ROOT, ue.Material, ue.MaterialFactoryNew())
+    if existing:
+        assert _path(existing) == MASTER
+        mat = existing
+        edit.delete_all_material_expressions(mat)
+    else:
+        mat = tools.create_asset(MASTER.split("/")[-1], ROOT, ue.Material, ue.MaterialFactoryNew())
     assert mat, MASTER
 
     def node(kind, x, y, **settings):
@@ -91,6 +128,17 @@ def _master(ue, textures):
     dim = ue.CustomMaterialOutputType
     pos = node(ue.MaterialExpressionWorldPosition, -1760, 0), ""
     face = node(ue.MaterialExpressionVertexNormalWS, -1760, 180), ""
+    # Resolve the shell at the vertices only. Interpolate height and curvature
+    # across each side and reuse the two existing samples for an uneven edge.
+    space = ue.MaterialPositionTransformSource
+    origin = node(ue.MaterialExpressionTransformPosition, -1720, -480,
+                  transform_source_type=space.TRANSFORMPOSSOURCE_INSTANCE,
+                  transform_type=space.TRANSFORMPOSSOURCE_WORLD)
+    zero = node(ue.MaterialExpressionConstant3Vector, -2000, -480, constant=ue.LinearColor(0,0,0,0))
+    connect((zero, ""), origin, "")
+    grade = code(-1420, -480, dim.CMOT_FLOAT3, _grade_shader(), Center=(origin, ""), Point=pos, Face=face)
+    interpolator = node(ue.MaterialExpressionVertexInterpolator, -1160, -480)
+    connect(grade, interpolator, "")
     size = node(ue.MaterialExpressionScalarParameter, -1760, 340,
                 parameter_name="Size", default_value=300.), ""
     clay = node(ue.MaterialExpressionScalarParameter, -900, -380,
@@ -113,14 +161,18 @@ def _master(ue, textures):
         connect(uv, n, "UVs")
         samples.append(n)
     base, normal, mask = samples
-    wash = node(ue.MaterialExpressionTextureSample, -900, 860,
-                texture=textures[WASH], sampler_type=types[0])
-    connect(wash_uv, wash, "UVs")
+    # The wash contains fine vertical drip marks that repeat on long walls.
+    # Filter those out while retaining the original grain and roof sampling.
+    source = node(ue.MaterialExpressionTextureObject, -1160, 1100,
+                  texture=textures[WASH], sampler_type=types[0])
+    wash = code(-900, 860, dim.CMOT_FLOAT1,
+                "return Texture2DSampleBias(Lime,LimeSampler,Coord,3.25*(1.-Clay)).r;",
+                Lime=(source, ""), Coord=wash_uv, Clay=clay)
     prop = ue.MaterialProperty
-    common = dict(Pigment=(base, "RGB"), Wash=(wash, "R"), Clay=clay)
+    common = dict(Pigment=(base, "RGB"), Wash=wash, Clay=clay)
     outputs = {
         prop.MP_BASE_COLOR: code(-410, 0, dim.CMOT_FLOAT3, COLOUR,
-                                 Tint=tint, Cavity=(mask, "R"), **common),
+                                 Tint=tint, Grade=(interpolator, ""), Cavity=(mask, "R"), **common),
         prop.MP_NORMAL: code(-410, 270, dim.CMOT_FLOAT3, NORMAL,
                              Face=face, Detail=(normal, "RGB"), Clay=clay),
         prop.MP_ROUGHNESS: code(-410, 540, dim.CMOT_FLOAT1, ROUGH, R=(mask, "G"), **common),

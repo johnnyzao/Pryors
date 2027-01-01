@@ -49,8 +49,18 @@ def _decorate():
         m=part(name)
         if name=='Return':
             for s in (-1,1):
-                m.box(s*.743,.115,.08,.157,.247,1.81,'edge')
-                m.box(s*.795,.137,.075,.081,.303,1.822,'pale')
+                # Three individually dressed courses, with the mortar behind them.
+                left,right=sorted((s*.6645,s*.8355))
+                m.face('lip',(left,.177,.075),(right,.177,.075),
+                       (right,.177,1.897),(left,.177,1.897))
+                for j,tone in enumerate(('edge','stone','edge')):
+                    bottom=.075+j*.61
+                    top=bottom+.602
+                    front=.2885 if j!=1 else .282
+                    m.face(tone,(left,front,bottom),(right,front,bottom),
+                           (right,front,top),(left,front,top))
+                    for x,y0,y1 in ((left,-.0145,front),(right,front,-.0145)):
+                        m.face('stone',(x,y0,bottom),(x,y1,bottom),(x,y1,top),(x,y0,top))
         m.box(0,.122,1.846,1.702,.262,.157,'edge',soffit='stain')
         m.box(0,.164,2.003,1.923,.376,.13,'stone',fall=-.013,soffit='stain')
         m.box(0,.151,-.143,1.771,.338,.076,'stone',soffit='stain')
