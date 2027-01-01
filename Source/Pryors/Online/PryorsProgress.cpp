@@ -86,7 +86,7 @@ namespace
                 Kind<0 || Kind>65535 || Seen.Contains(Kind) || !(*Row)->TryGetNumberField(TEXT("n"),Left) ||
                 Left<=0 || Left>200000000) return false;
             Seen.Add(Kind);
-            if (Kind<=255 && IsValuable(uint8(Kind)))
+            if (Kind<=255 && PryorsHomeStore::IsCargo(uint8(Kind)))
             {
                 FPryorsFieldItem Item;
                 Item.Kind=uint8(Kind);
@@ -106,7 +106,7 @@ namespace
     {
         TMap<int32,int32> Counts=Unpacked;
         for (const auto& Item:Wallet.Rooms[PryorsCity::FBase::Backpack])
-            if (!Item.bPersonal && PryorsFieldGrid::IsValuable(Item.Kind)) Counts.FindOrAdd(Item.Kind)+=Item.Count;
+            if (!Item.bPersonal && PryorsHomeStore::IsCargo(Item.Kind)) Counts.FindOrAdd(Item.Kind)+=Item.Count;
         Counts.KeySort([](int32 A,int32 B){return A<B;});
         FString Key;
         TArray<TSharedPtr<FJsonValue>> Rows;
@@ -145,6 +145,42 @@ namespace
         return Key;
     }
 }
+
+#if WITH_DEV_AUTOMATION_TESTS
+#include "Misc/AutomationTest.h"
+
+IMPLEMENT_SIMPLE_AUTOMATION_TEST(FPryorsCredentialCargoTest,"Pryors.City.CredentialCargo",
+    EAutomationTestFlags::ClientContext | EAutomationTestFlags::EditorContext | EAutomationTestFlags::CommandletContext | EAutomationTestFlags::ProductFilter)
+
+bool FPryorsCredentialCargoTest::RunTest(const FString&)
+{
+    using namespace PryorsFieldGrid;
+    PryorsCity::FBase Departing,Returning;
+    constexpr uint8 Credentials[]={102,103,104,105,181,182,183,184,185,186};
+    for (const uint8 Kind:Credentials)
+    {
+        FPryorsFieldItem Item;
+        Item.Kind=Kind;
+        TestTrue(TEXT("Both copies extracted"),PryorsHomeStore::StoreCargo(Departing,Item) &&
+            PryorsHomeStore::StoreCargo(Departing,Item));
+    }
+    FJsonObject Snapshot;
+    TMap<int32,int32> Overflow;
+    const FString Original=CargoSnapshot(Departing,Overflow,&Snapshot);
+    TestTrue(TEXT("Restore carried copies"),ReadCargo(Snapshot,Returning,Overflow) && Overflow.IsEmpty());
+    TestEqual(TEXT("No new units"),CargoSnapshot(Returning,Overflow),Original);
+    auto& Items=Returning.Rooms[PryorsCity::FBase::Backpack];
+    for (const uint8 Kind:Credentials)
+        TestTrue(TEXT("Spend only one copy"),Units(Items,Kind)==2 && TakeUnits(Items,Kind,1)==1 && Units(Items,Kind)==1);
+    FJsonObject AfterUse;
+    CargoSnapshot(Returning,Overflow,&AfterUse);
+    PryorsCity::FBase NextVisit;
+    TestTrue(TEXT("Restore after use"),ReadCargo(AfterUse,NextVisit,Overflow) && Overflow.IsEmpty());
+    for (const uint8 Kind:Credentials)
+        TestEqual(TEXT("A spent key stays spent"),Units(NextVisit.Rooms[PryorsCity::FBase::Backpack],Kind),1);
+    return true;
+}
+#endif
 
 bool UPryorsProgress::ShouldCreateSubsystem(UObject* Outer) const
 {
