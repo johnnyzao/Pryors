@@ -1,4 +1,5 @@
 #include "PryorsDriftSurface.h"
+#include "PryorsCoastContact.h"
 
 #include "Components/PrimitiveComponent.h"
 #include "Engine/Texture.h"
@@ -81,6 +82,13 @@ namespace PryorsDrift
         if (HasTag(Component,Actor,TEXT("DriftSand"))) return EFloor::Sand;
         if (HasTag(Component,Actor,TEXT("DriftGrass"))) return EFloor::Grass;
 
+        switch (PryorsCoastContact::Read(Hit))
+        {
+            case PryorsCoastContact::ESurface::Stone: return EFloor::Cobbles;
+            case PryorsCoastContact::ESurface::Grass: return EFloor::Grass;
+            case PryorsCoastContact::ESurface::Sand: return EFloor::Sand;
+            default: break;
+        }
         EFloor Floor=EFloor::Asphalt;
         const bool Known=MaterialFloor(Component,Floor);
 

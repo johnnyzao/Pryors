@@ -1,4 +1,6 @@
 #include "PryorsFootAudio.h"
+#include "PryorsCoastContact.h"
+#include "PryorsMaps.h"
 #include "PryorsSfx.h"
 #include "Components/SkeletalMeshComponent.h"
 #include "GameFramework/Character.h"
@@ -139,8 +141,31 @@ void FPryorsFootAudio::Play(const UObject* Owner,ECue Cue,float GainScale,int32 
     }
     else Last=Last ? 1+(Last-1+Variation.RandRange(1,Total-1))%Total : Variation.RandRange(1,Total);
     if (bOwn && Cue!=Jump) LastFoot=1-Last%2;
-    Bank->Need(Floor);
-    const EPryorsFloor Under=Cue>Stop && Floor>EPryorsFloor::Sand ? EPryorsFloor::Hard : Floor;
+    // Resolve only actual contacts, never every animation frame.
+    EPryorsFloor Contact=Floor;
+    if (Cue<=Stop && PryorsMaps::IsTwin(Owner->GetWorld()))
+    {
+        if (const auto* Runner=Cast<ACharacter>(Owner))
+        {
+            FHitResult Hit;
+            FCollisionQueryParams Query(SCENE_QUERY_STAT(CoastStep),true,Runner);
+            Query.bReturnFaceIndex=true;
+            const FVector From=Runner->GetActorLocation();
+            const FVector To=From-FVector(0,0,Runner->GetCapsuleComponent()->GetScaledCapsuleHalfHeight()+30.);
+            if (Owner->GetWorld()->LineTraceSingleByChannel(Hit,From,To,ECC_WorldStatic,Query))
+            {
+                switch (PryorsCoastContact::Read(Hit))
+                {
+                    case PryorsCoastContact::ESurface::Sand: Contact=EPryorsFloor::Sand; break;
+                    case PryorsCoastContact::ESurface::Grass: Contact=EPryorsFloor::Earth; break;
+                    case PryorsCoastContact::ESurface::Stone: Contact=EPryorsFloor::Stone; break;
+                    default: break;
+                }
+            }
+        }
+    }
+    Bank->Need(Contact);
+    const EPryorsFloor Under=Cue>Stop && Contact>EPryorsFloor::Sand ? EPryorsFloor::Hard : Contact;
     if (auto* Wave=bOwn ? Bank->Own[Cue][int32(Under)][Last-1].Get() : Bank->Waves[Cue][int32(Under)][Last-1].Get())
     {
         // From a semitone down to half a semitone up, so no two footfalls match.
