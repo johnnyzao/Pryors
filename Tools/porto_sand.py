@@ -82,26 +82,26 @@ return float3(.97,.99,1) * granite * lerp(.62,1,orm.r) * (1-.50*wet);
 """
 
 
-def build(material_name, samples, shader):
+def build(material_name, samples, shader, destination=GROUND, coast=False):
     assets = ue.EditorAssetLibrary
     edit = ue.MaterialEditingLibrary
     textures = {}
     for label, (suffix, sampler) in samples.items():
-        texture = assets.load_asset(f"{GROUND}/T_{suffix}")
+        texture = assets.load_asset(suffix if suffix.startswith("/") else f"{GROUND}/T_{suffix}")
         if not texture:
             raise RuntimeError(f"Missing ground texture {suffix}")
         textures[label] = (texture, sampler)
-    path = f"{GROUND}/{material_name}"
+    path = f"{destination}/{material_name}"
     if assets.does_asset_exist(path):
         mat = assets.load_asset(path)
         edit.delete_all_material_expressions(mat)
     else:
         mat = ue.AssetToolsHelpers.get_asset_tools().create_asset(
-            material_name, GROUND, ue.Material, ue.MaterialFactoryNew())
+            material_name, destination, ue.Material, ue.MaterialFactoryNew())
     mat.set_editor_property("tangent_space_normal", False)
     expr = edit.create_material_expression(mat, ue.MaterialExpressionCustom, -400, 0)
     inputs = []
-    for label in textures:
+    for label in list(textures)+(["Bank"] if coast else []):
         pin = ue.CustomInput()
         pin.set_editor_property("input_name", label)
         inputs.append(pin)
@@ -123,6 +123,10 @@ def build(material_name, samples, shader):
         node.set_editor_property("sampler_type", sampler)
         if not edit.connect_material_expressions(node, "", expr, label):
             raise RuntimeError(f"Cannot bind sand texture {label}")
+    if coast:
+        coord = edit.create_material_expression(mat, ue.MaterialExpressionTextureCoordinate, -750, -300)
+        if not edit.connect_material_expressions(coord, "", expr, "Bank"):
+            raise RuntimeError("Missing coast coordinates")
     prop = ue.MaterialProperty
     for pin, target in (("return", prop.MP_BASE_COLOR), ("Roughness", prop.MP_ROUGHNESS),
                         ("WorldNormal", prop.MP_NORMAL)):
@@ -138,6 +142,72 @@ def build(material_name, samples, shader):
             raise RuntimeError(f"Cannot save {path}")
         time.sleep(10)
     ue.log(f"PORTO_SAND saved {path}")
+
+
+def weathered(destination):
+    root='/Game/Pryors/Environments/Pharmacy/granite_'
+    maps=dict(Stone=(root+'basecolor',SAMPLES['Grain'][1]), Relief=(root+'normal',SAMPLES['Relief'][1]),
+              Variation=SAMPLES['Variation'],Grain=SAMPLES['Grain'])
+    shader=REEF.split('float2 orm')[0].replace('1.65','1.23')+'float2 a ='+REEF.split('float2 a =')[1].split('WorldNormal =')[0]+"""
+float2 uv = metres.xy + float2(.63,-.83)*metres.z;
+float2 wash = Texture2DSample(Variation,VariationSampler,uv/14.3).rg-.5;
+float2 chip = Texture2DSample(Variation,VariationSampler,uv/2.63).rg-.5;
+float wet = 1-smoothstep(.18,.92,metres.z+.43*wash.g+.14*chip.g);
+float gap = Bank.x+.34*wash.r+.13*chip.g;
+float apron = 1-smoothstep(-.05,.17,gap);
+float3 sand = Texture2DSample(Grain,GrainSampler,uv/2.2).rgb;
+float value = dot(stone,float3(.26,.64,.10));
+float3 granite = float3(1.09,1,.89)*(.047+.37*value)*Bank.y;
+granite *= clamp(.95+.62*wash.g+.52*chip.r+.26*wash.r,.54,1.34);
+WorldNormal = normalize(up + (1.3-.76*apron)*(detail-up*dot(detail,up)));
+Roughness = clamp(.84+.15*chip.r-.43*wet,.32,.94);
+return lerp(granite, float3(.51,.39,.24)*(.52+1.6*sand.r),apron)*(1-.49*wet);
+"""
+    build('M_WeatheredStone',maps,shader,destination,True)
+
+
+
+# The unjoined survey has no encoded windward apron.
+BASE_DUNE = r"""float2 stoneUV = metres.xy / float2(1.667,1.386);
+float3 cobble = Texture2DSample(Paving,PavingSampler,stoneUV).rgb;
+float3 packed = Texture2DSample(Joint,JointSampler,stoneUV).rgb;
+float3 stoneN = UnpackNormalMap(Texture2DSample(PavingN,PavingNSampler,stoneUV));
+float3 turf = Texture2DSample(Grass,GrassSampler,metres.xy/2.3).rgb;
+float3 straw = Texture2DSample(Straw,StrawSampler,metres.xy/2.7).rgb;
+float3 tn = UnpackNormalMap(Texture2DSample(Tufts,TuftsSampler,metres.xy/2.3));
+float2 patch = Texture2DSample(Variation,VariationSampler,(metres.xy+4*broad)/51.7).rg-.5;
+float2 tuft = Texture2DSample(Variation,VariationSampler,(metres.yx+fine)/7.6).rg-.5;
+float3 dry = lerp(turf,straw,.79+.13*broad.x)*(.95+.11*broad.y+.1*fine.x);
+float scatter = 15*patch.r+9*fine.y+5*tuft.g+2.7*(turf.g-.32);
+float cover = smoothstep(-3.6,4.6,Bank.y+scatter)*smoothstep(1.7,5.1,level);
+float grit = .85*(grains-.38)+2*tuft.r;
+float drift = smoothstep(-3.2,3.8,Bank.x+6*broad.x+5*patch.g+3*fine.y+grit+1.6*(1-packed.r));
+float edge = smoothstep(-6,-1,Bank.x)*(1-smoothstep(1.5,6,Bank.x));
+float seam = saturate((1-packed.r)*2.4+.9*length(stoneN.xy)-.25);
+float chip = smoothstep(.16,.33,tuft.x+.54*fine.y+grit*.12);
+float wear = edge*saturate(chip+.68*seam);
+drift = max(drift,wear);
+cover=max(cover,edge*seam*smoothstep(-.12,.22,tuft.y+patch.x+.32*fine.x));
+WorldNormal=normalize(lerp(normalize(up+float3(stoneN.xy,0)),normalize(WorldNormal+cover*.54*float3(tn.xy,0)),drift));
+Roughness=lerp(packed.g,lerp(Roughness,.94,cover),drift);
+return lerp(cobble*(.96+.12*broad.y),lerp(sand,dry,cover),drift);
+"""
+
+
+def dunes(destination, refresh=False):
+    from pathlib import Path
+    if refresh or not ue.EditorAssetLibrary.does_asset_exist(destination+'/M_WeatheredStone'):
+        weathered(destination)
+    if not refresh and ue.EditorAssetLibrary.does_asset_exist(destination+'/M_Dune'):
+        return
+    maps=dict(SAMPLES, Paving=('GroundSetts_BaseColor',SAMPLES['Grain'][1]),
+              Joint=('GroundSetts_ORM',SAMPLES['Variation'][1]), PavingN=('GroundSetts_Normal',SAMPLES['Relief'][1]))
+    if destination == "/Game/Pryors/Art/PortoEdge/joined08":
+        shader=Path(__file__).with_name('porto_outer.ush').read_text(encoding='utf-8')
+    else:
+        shader=SHADER.split('// The windward')[0].replace('float wet = 1.0 - smoothstep(.45, .85, level);','''float tide = saturate(.47+1.6*broad.x+.8*broad.y+.42*sin(metres.x*.041+metres.y*.026)+.33*fine.y);
+    float wet = 1.0-smoothstep(.04+.29*tide,.38+1.13*tide,level+.23*fine.x);''')+BASE_DUNE
+    build('M_Dune',maps,shader,destination,True)
 
 
 if __name__ == "__main__":

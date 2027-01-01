@@ -1,0 +1,186 @@
+
+float3 metres = WSDemote(GetWorldPosition(Parameters)) * .01;
+float2 uv = metres.xy / 1.15;
+float2 broad = Texture2DSample(Variation, VariationSampler, metres.xy / 117.0).rg - .5;
+float2 fine = Texture2DSample(Variation, VariationSampler, metres.xy / 19.7).rg - .5;
+float level = metres.z + .05 + broad.x * .58 + fine.y * .12;
+float tide = saturate(.47+1.6*broad.x+.8*broad.y+.42*sin(metres.x*.041+metres.y*.026)+.33*fine.y);
+float wet = 1.0-smoothstep(.04+.29*tide,.38+1.13*tide,level+.23*fine.x);
+float grains = Texture2DSample(Grain, GrainSampler, uv).g;
+float fleck = Texture2DSample(Grain, GrainSampler, float2(-uv.y,uv.x) * .537).g;
+float pigment = clamp(.74 + grains * .68 + fleck * .32, .76, 1.28);
+float3 mineral = float3(.46,.376,.267) * (1.0 + .23*broad.y + .10*fine.x);
+float3 n = UnpackNormalMap(Texture2DSample(Relief, ReliefSampler, uv));
+float3 up = normalize(Parameters.TangentToWorld[2]);
+float3 detail = float3(n.xy,0) * lerp(.46,.18,wet);
+WorldNormal = normalize(up + detail - up * dot(detail,up));
+Roughness = saturate(lerp(.91,.42,wet) + .09*fine.x - .10*(1-smoothstep(.03,.29,level)));
+float3 sand = mineral * pigment * lerp(float3(1,1,1),float3(.43,.425,.405),wet);
+
+if (Bank.y > 48.0) {
+float s = 700.0 * atan2(-metres.y, metres.x);
+float2 centres = (s - float2(403,754)) / float2(66,148);
+float2 lobes = exp(-centres*centres);
+float dune = 6.0 + dot(lobes,float2(6.5,15.0)) + 3.2*sin(s*.048) + 11*broad.y + 3*fine.x;
+float trail = min(abs(s-470),abs(s-657)) + 2.4*fine.y + 1.2*sin(level*.34);
+float blades = Texture2DSample(Grass,GrassSampler,metres.xy/2.3).g;
+float clumps = 2.4*(blades-.35) + .62*(grains-.38);
+float cover = smoothstep(-3.2,4.2,level-dune+clumps) * smoothstep(2.6,6.6,trail+clumps);
+cover *= smoothstep(2,5,level);
+float3 turf = Texture2DSample(Grass,GrassSampler,metres.xy/2.3).rgb;
+float3 straw = Texture2DSample(Straw,StrawSampler,metres.xy/2.7).rgb;
+float3 slope = lerp(turf,straw,saturate(.58 + .55*broad.x + .26*fine.y + .2*grains));
+float3 tn = UnpackNormalMap(Texture2DSample(Tufts,TuftsSampler,metres.xy/2.3));
+WorldNormal = normalize(WorldNormal + cover*.48*float3(tn.xy,0));
+Roughness = lerp(Roughness,.94,cover);
+float3 shoreColour = lerp(sand,slope*(.92 + .28*broad.y + .12*fine.x),cover);
+// Positive on the slope, negative in town. Both materials see the same field.
+float2 stoneUV = metres.xy / float2(1.667,1.386);
+float3 cobble = Texture2DSample(Paving,PavingSampler,stoneUV).rgb;
+float3 packed = Texture2DSample(Joint,JointSampler,stoneUV).rgb;
+float3 stoneN = UnpackNormalMap(Texture2DSample(PavingN,PavingNSampler,stoneUV));
+float2 patch = Texture2DSample(Variation,VariationSampler,(metres.xy+4*broad)/51.7).rg-.5;
+float2 tuft = Texture2DSample(Variation,VariationSampler,(metres.yx+fine)/7.6).rg-.5;
+float2 flake = Texture2DSample(Variation,VariationSampler,metres.xy/1.94).rg-.5;
+float seam = saturate((1-packed.r)*2.4+.9*length(stoneN.xy)-.25);
+float quay = step(104.,Bank.y);
+float chips = .93*flake.r + .87*tuft.g + .6*(grains-.38);
+float band = Bank.x + lerp(1.42,.24,quay) + 3.9*patch.g + 2.4*fine.y + 2.7*tuft.x + chips;
+float incursion = smoothstep(-5.4,-.18,Bank.x);
+float erosion = smoothstep(-1.35,1.12,band+1.85*seam)*lerp(incursion,1.,quay);
+float bladesAtJoint = smoothstep(-.07,.23,tuft.y+flake.g+.6*patch.x)*seam;
+float mixTurf = smoothstep(-.73,1.2,band-1.6+2.7*patch.r+1.72*tuft.g+clumps);
+mixTurf=max(mixTurf,bladesAtJoint);
+float3 earth = Texture2DSample(Grain,GrainSampler,metres.xy/3.7).rgb;
+float3 dryClumps = lerp(turf,straw,saturate(.34+.21*broad.x+.38*tuft.g-.15*quay)) * (.93+.24*broad.y+.1*fine.x);
+float3 foot = lerp(earth,dot(earth,float3(.24,.62,.14)).xxx,.44)*float3(.79,.74,.72);
+foot *= clamp(.95+.45*tuft.r+.50*flake.g+.25*fine.y,.66,1.24);
+// A second displaced projection isolates broken stones from the laid grid.
+float2 gritUV=float2(.8*metres.x+.6*metres.y,-.6*metres.x+.8*metres.y)/1.09+.18*tuft;
+float3 fragments=Texture2DSample(Paving,PavingSampler,gritUV).rgb;
+float3 fragmentsN=UnpackNormalMap(Texture2DSample(PavingN,PavingNSampler,gritUV));
+float gravels=smoothstep(.33,.51,fragments.g+.28*flake.x+.36*tuft.y);
+gravels *= (1.-smoothstep(.0,3.8,band))*(1.-.86*mixTurf);
+float3 drift = lerp(lerp(foot,dryClumps,mixTurf),fragments*.87,gravels);
+float3 paving = cobble*(.96+.12*broad.y);
+float3 stoneNormal = normalize(up+float3(stoneN.xy,0));
+float3 vergeNormal = normalize(up+float3(lerp(n.xy,tn.xy,mixTurf),0)*.62);
+vergeNormal=normalize(lerp(vergeNormal,up+float3(.8*fragmentsN.x-.6*fragmentsN.y,.6*fragmentsN.x+.8*fragmentsN.y,0),gravels));
+float3 edgeColour = lerp(paving,drift,erosion);
+float3 edgeNormal = normalize(lerp(stoneNormal,vergeNormal,erosion));
+float edgeRough = lerp(packed.g,.93,erosion);
+float2 scaleNoise=float2(
+    Texture2DSample(Variation,VariationSampler,metres.xy*.13/32.).r,
+    Texture2DSample(Variation,VariationSampler,(metres.xy*.031+9.)/32.).r);
+float3 quayColour, quayNormal; float quayRoughness; {
+    // Bank.x is zero at both endpoints of each cobble contact. Match the
+    // laid paving first, then blend joints, sparse blades and deeper turf.
+    float3 laid=cobble*(.80+.40*dot(scaleNoise,float2(.6,.4)));
+    float width=clamp(3.55+2.35*patch.g+2.1*fine.x+.92*tuft.g,2.1,5.25);
+    float envelope=smoothstep(.04,1.42,Bank.x);
+    float grow=envelope*smoothstep(.06,width,Bank.x+.8*seam+.72*tuft.x+.32*flake.g);
+    float rooted=smoothstep(.9,3.55,Bank.x+clumps+.52*tuft.y+1.25*bladesAtJoint);
+    // The last ring meets the original turf. Match its rotated second
+    // projection, distance fade, soil mask and saturation on that side.
+    float3 bed=dryClumps;
+    float2 dpdx=ddx(metres.xy), dpdy=ddy(metres.xy);
+    float2 rot=float2(.83*metres.x-.56*metres.y,.56*metres.x+.83*metres.y);
+    float2 drdx=ddx(rot), drdy=ddy(rot);
+    float footprint=max(abs(dpdx.x)+abs(dpdy.x),abs(dpdx.y)+abs(dpdy.y));
+    [branch] if (quay>.5 && Bank.x>3.) {
+        float3 greenBase=Grass.SampleLevel(GrassSampler,float2(.5,.5),9).rgb;
+        float3 dryBase=Straw.SampleLevel(StrawSampler,float2(.5,.5),9).rgb;
+        float3 greenRot=Grass.SampleGrad(GrassSampler,rot/12.19,drdx/12.19,drdy/12.19).rgb;
+        float3 dryRot=Straw.SampleGrad(StrawSampler,rot/14.31,drdx/14.31,drdy/14.31).rgb;
+        float soil=Grain.SampleGrad(GrainSampler,metres.xy/6.1,dpdx/6.1,dpdy/6.1).g-.4;
+        float fadeTurf=smoothstep(.05,.9,footprint);
+        float3 greenTop=lerp(turf,greenBase,fadeTurf)*lerp(1,greenRot/max(greenBase,.02),.5*(1.-fadeTurf));
+        float3 dryTop=lerp(straw,dryBase,fadeTurf)*lerp(1,dryRot/max(dryBase,.02),.5*(1.-fadeTurf));
+        float dryValue=smoothstep(.12,.88,.42+(scaleNoise.x-.5)*1.2+.9*soil);
+        float3 canopy=lerp(greenTop*.92,dryTop*1.08,dryValue);
+        bed=max(0.,lerp(dot(canopy,float3(.3,.55,.15)),canopy,1.12))*float3(1.02,1.12,.88);
+    }
+    float3 planted=lerp(foot,lerp(dryClumps,bed,smoothstep(3.,10.,Bank.x)),rooted);
+    float3 soilNormal=normalize(up+float3(lerp(n.xy,tn.xy,rooted),0)*.68);
+    soilNormal=normalize(lerp(soilNormal,normalize(up+float3(tn.xy,0)*(1.-smoothstep(.02,.2,footprint))),smoothstep(3.,10.,Bank.x)));
+    quayNormal=normalize(lerp(stoneNormal,soilNormal,grow));
+    quayRoughness=lerp(packed.g,.94,grow);
+    quayColour=lerp(laid,planted,grow);
+}
+float inland = 1-step(72.,Bank.y);
+float reach = 1.0;
+reach *= smoothstep(-7.8,-3.3,Bank.x)*(1-smoothstep(4,16,Bank.x));
+
+float setback=min(length(metres.xy-float2(539.9897,-489.2231))-10.5,
+                  length(metres.xy-float2(549.1006,-436.4026))-17.);
+// Shared wet-side vertices must return the actual shore, even on the first cobble face.
+inland *= 1.-smoothstep(0.,3.8,Bank.x);
+float northTip=length(metres.xy-float2(166.0169,-731.6667))-10.5;
+setback=min(setback,northTip-2.7);
+float margin=1.-smoothstep(28.,38.,length(metres.xy-float2(549.1006,-436.4026)));
+float fade=smoothstep(3.,7.,setback+.85*tuft.g+.48*fine.x);
+reach *= lerp(fade,1.,smoothstep(-2.,.0,Bank.x));
+// Preserve the worn sand contact at the lighthouse path through the turning apron.
+float mouth=margin*(1.-smoothstep(2.4,8.2,trail+clumps));
+reach=max(reach,mouth*smoothstep(-7.3,-1.7,Bank.x)*(1.-smoothstep(4.,16.,Bank.x)));
+float pathKeep = 1-smoothstep(2.6,6.6,trail+clumps);
+float pathWeight = pathKeep*smoothstep(-6.7,-.85,Bank.x+.82*tuft.g+1.4*patch.g);
+edgeColour = lerp(edgeColour,shoreColour,pathWeight);
+edgeNormal = normalize(lerp(edgeNormal,WorldNormal,pathWeight));
+edgeRough = lerp(edgeRough,Roughness,pathWeight);
+// The low beach has a locked +18 UV at the two-house apron. Interpolating
+// that marker through a narrow paving triangle drew a dark angular band.
+// In this small window use the surveyed crest in metres, not the marker.
+float apronY=metres.y;
+float crestX=603.5+(apronY+268.7)*.16666667;
+crestX+=min(0.,apronY+268.7)*.07964;
+crestX-=max(0.,apronY+257.)*.007733;
+crestX+=max(0.,apronY+245.36)*.082138;
+float landGap=crestX-metres.x;
+float apronMask=smoothstep(-277.25,-271.60,apronY)*(1.-smoothstep(-242.50,-236.96,apronY));
+apronMask*=smoothstep(-5.,-.2,landGap)*(1.-smoothstep(4.5,6.5,landGap));
+float sandReach=clamp(3.85+1.6*tuft.g+1.35*fine.y+.7*seam,2.4,5.);
+float apronStone=smoothstep(.22,sandReach,landGap);
+inland=lerp(inland,apronStone,apronMask);
+reach*=1.-apronMask;
+WorldNormal = normalize(lerp(lerp(WorldNormal,stoneNormal,inland),edgeNormal,reach));
+Roughness = lerp(lerp(Roughness,packed.g,inland),edgeRough,reach);
+WorldNormal = quay > .5 ? quayNormal : WorldNormal;
+Roughness = quay > .5 ? quayRoughness : Roughness;
+return quay > .5 ? quayColour : lerp(lerp(shoreColour,paving,inland),edgeColour,reach);
+
+
+
+}
+else {
+float2 stoneUV = metres.xy / float2(1.667,1.386);
+float3 cobble = Texture2DSample(Paving,PavingSampler,stoneUV).rgb;
+float3 packed = Texture2DSample(Joint,JointSampler,stoneUV).rgb;
+float3 stoneN = UnpackNormalMap(Texture2DSample(PavingN,PavingNSampler,stoneUV));
+float3 turf = Texture2DSample(Grass,GrassSampler,metres.xy/2.3).rgb;
+float3 straw = Texture2DSample(Straw,StrawSampler,metres.xy/2.7).rgb;
+float3 tn = UnpackNormalMap(Texture2DSample(Tufts,TuftsSampler,metres.xy/2.3));
+float2 patch = Texture2DSample(Variation,VariationSampler,(metres.xy+4*broad)/51.7).rg-.5;
+float2 tuft = Texture2DSample(Variation,VariationSampler,(metres.yx+fine)/7.6).rg-.5;
+float3 dry = lerp(turf,straw,.79+.13*broad.x)*(.95+.11*broad.y+.1*fine.x);
+float scatter = 15*patch.r+9*fine.y+5*tuft.g+2.7*(turf.g-.32);
+float cover = smoothstep(-3.6,4.6,Bank.y+scatter)*smoothstep(1.7,5.1,level);
+float grit = .85*(grains-.38)+2*tuft.r;
+float drift = smoothstep(-3.2,3.8,Bank.x+6*broad.x+5*patch.g+3*fine.y+grit+1.6*(1-packed.r));
+float edge = smoothstep(-6,-1,Bank.x)*(1-smoothstep(1.5,6,Bank.x));
+float seam = saturate((1-packed.r)*2.4+.9*length(stoneN.xy)-.25);
+float chip = smoothstep(.16,.33,tuft.x+.54*fine.y+grit*.12);
+float wear = edge*saturate(chip+.68*seam);
+
+float capDist=min(length(metres.xy-float2(-409.8722,677.563))-16.,
+                  length(metres.xy-float2(-439.029,-587.1087))-16.);
+capDist=min(capDist,length(metres.xy-float2(511.1667,506.8933))-10.5);
+float dryStone=smoothstep(.35,4.7,capDist+1.55*tuft.g+.7*grit);
+drift = max(drift,wear)*dryStone;
+
+cover=max(cover,edge*seam*smoothstep(-.12,.22,tuft.y+patch.x+.32*fine.x));
+WorldNormal=normalize(lerp(normalize(up+float3(stoneN.xy,0)),normalize(WorldNormal+cover*.54*float3(tn.xy,0)),drift));
+Roughness=lerp(packed.g,lerp(Roughness,.94,cover),drift);
+return lerp(cobble*(.96+.12*broad.y),lerp(sand,dry,cover),drift);
+
+}

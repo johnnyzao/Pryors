@@ -320,14 +320,31 @@ def markers():
             spawn(ue.PlayerStart, "Início " + p["nome"], p["x"], p["y"], SIDEWALK+1.05)
 
 
+def place_shore():
+    import sys
+    sys.path.insert(0,str(ROOT/'Assets/Maps/PortoGaia/Districts/Shore'))
+    import coast_rim
+    ue.SystemLibrary.execute_console_command(None,'Editor.AsyncStaticMeshCompilation 0')
+    return coast_rim.place(ue)
+
+
 def build():
     if RIVER and "-portostreetsonly" in ue.SystemLibrary.get_command_line().lower():
         from porto_river import streets
         streets(globals(), False)
         return
     if RIVER and "-portocoastonly" in ue.SystemLibrary.get_command_line().lower():
-        from porto_coast import update
-        update(globals())
+        level = ROOT/'Content/Pryors/Maps/PortoGaia.umap'
+        stamp = level.stat().st_mtime_ns
+        if not levels.load_level(MAP):
+            raise RuntimeError("Cannot load Porto")
+        result = place_shore()
+        import coast_rim
+        if result['asset'] == coast_rim.JOINED:
+            ue.log("Verified the installed Porto bank and quays without resaving the level")
+            return
+        if level.stat().st_mtime_ns != stamp or not levels.save_current_level():
+            raise RuntimeError("Porto changed while installing the shore")
         return
     if RIVER and "-portogroundonly" in ue.SystemLibrary.get_command_line().lower():
         from porto_river import ground
@@ -348,6 +365,7 @@ def build():
     if RIVER:
         from porto_river import assemble
         assemble(globals())
+        place_shore()
     else:
         soil()
         volumes()
