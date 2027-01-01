@@ -41,7 +41,7 @@ struct FMath{
  static float FInterpTo(float c,float t,float dt,float s){if(s<=0)return t;const float d=t-c;if(d*d<1e-8f)return t;return c+d*Clamp(dt*s,0.f,1.f);}
  static float FInterpConstantTo(float c,float t,float dt,float s){const float d=t-c;if(d*d<1e-8f)return t;const float st=s*dt;return c+Clamp(d,-st,st);}
 };
-struct FVector;struct FRotator{double P,Yaw,R;FRotator(double p,double y,double r):P(p),Yaw(y),R(r){}static double NormalizeAxis(double a){return FMath::UnwindDegrees(a);}FVector UnrotateVector(const FVector&v)const;};
+struct FVector;struct FRotator{double Pitch,Yaw,Roll;FRotator(double p=0,double y=0,double r=0):Pitch(p),Yaw(y),Roll(r){}static double NormalizeAxis(double a){return FMath::UnwindDegrees(a);}FVector UnrotateVector(const FVector&v)const;static const FRotator ZeroRotator;};inline const FRotator FRotator::ZeroRotator{0,0,0};
 struct FVector2D{double X=0,Y=0;FVector2D(){}FVector2D(double x,double y):X(x),Y(y){}explicit FVector2D(const FVector&v);};
 struct FVector{double X=0,Y=0,Z=0;FVector(){}FVector(double x,double y,double z):X(x),Y(y),Z(z){}FVector(const FVector2D&v,double z):X(v.X),Y(v.Y),Z(z){}
  FVector operator+(const FVector&b)const{return{X+b.X,Y+b.Y,Z+b.Z};}FVector operator-(const FVector&b)const{return{X-b.X,Y-b.Y,Z-b.Z};}FVector operator-()const{return{-X,-Y,-Z};}

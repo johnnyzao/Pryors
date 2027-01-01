@@ -239,6 +239,29 @@ PryorsShot::FSightPoints PryorsShot::SightPoints(const APryorsCharacter& Runner)
     return {{Head,Torso.High,Torso.Low}};
 }
 
+bool PryorsShot::StrikeContact(const APryorsCharacter& Runner,const FVector& Start,const FVector& Delta,double Radius,FVector& Point)
+{
+    const auto Body=BodyVolume(Runner);
+    double First=2.;
+    const auto Contact=[&](const FLimb& Limb,double Size)
+    {
+        const double T=LimbFraction(Limb,Size+Radius,Start,Delta);
+        if (T<0. || T>=First) return;
+        First=T;
+        const FVector Centre=Start+Delta*T;
+        const FVector Core=FMath::ClosestPointOnSegment(Centre,Limb.Low,Limb.High);
+        Point=Centre+(Core-Centre).GetClampedToMaxSize(Radius);
+    };
+    Contact(Body.Torso,TorsoRadius);
+    if (Radius>0.)
+    {
+        const FVector Head=HeadVolume(Runner).Centre;
+        Contact({Head,Head},HeadRadius);
+        if (Runner.Downed()) Contact(Body.Legs,LegsRadius);
+    }
+    return First<=1.;
+}
+
 bool PryorsShot::IsHead(const FHitResult& Hit) { return Hit.BoneName==ShotHead; }
 bool PryorsShot::IsLegs(const FHitResult& Hit) { return Hit.BoneName==ShotLegs; }
 

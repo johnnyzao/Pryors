@@ -518,22 +518,23 @@ namespace PryorsSettingsBoard
             for (int32 Column=0;Column<Columns;++Column)
             {
                 const auto& Part=PryorsSettingsPanel::KeyPart(Panel.KeyPage*Columns+Column);
-                const FVector2D Head=Panel.KeyAt(Part.First)-FVector2D(0,40);
+                const FVector2D Head=Panel.KeyAt(int32(PryorsSettingsPanel::KeyAction(Part.First)))-FVector2D(0,39);
                 Pen.Z(11);
                 Pen.Fill(Box(Head.X,Head.Y+16,Wide,2.5),Ink);
                 const FString Named=PryorsInk::Calm(Say(Part.Name));
                 Pen.Word(EFace::Name,Head.X+7,Head.Y,FPen::Fit(EFace::Name,25,Named,Wide-270),Named,Ink);
                 Pen.Word(EFace::Label,Head.X+Wide-191.5,Head.Y,17,Say(TEXT("PRIMARY")),Faded,.5f);
                 Pen.Word(EFace::Label,Head.X+Wide-61.5,Head.Y,17,Say(TEXT("SECONDARY")),Faded,.5f);
-                for (int32 I=Part.First;I<Part.Last;++I)
+                for (int32 Order=Part.First;Order<Part.Last;++Order)
                 {
-                    const auto Action=EPryorsAction(I);
+                    const auto Action=PryorsSettingsPanel::KeyAction(Order);
+                    const int32 I=int32(Action);
                     const FVector2D At=Panel.KeyAt(I);
                     const bool bRow=Keys.Row==I && !Panel.bQuit;
                     const FString Name=Say(PryorsKeys::Label(Action));
                     const float Px=FPen::Fit(EFace::Label,22,Name,bMatch ? 450.f : 270.f);
                     Pen.Z(11);
-                    Pen.Fill(Box(At.X,At.Y+22,Wide,1.5),Line);
+                    Pen.Fill(Box(At.X,At.Y+21.5,Wide,1.5),Line);
                     Pen.Word(EFace::Label,At.X+7,At.Y,Px,Name,Ink);
                     for (const bool bAlt : {false,true})
                     {

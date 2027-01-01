@@ -82,6 +82,7 @@ namespace
             {TEXT("Horn"),TEXT("Vehicle horn"),EKeys::L},
             {TEXT("Sight"),TEXT("Switch aim view"),EKeys::Z},
             {TEXT("Siren"),TEXT("Police siren"),EKeys::F},
+            {TEXT("Strike"),TEXT("Weapon strike"),EKeys::F},
         };
         return Actions[FMath::Clamp(int32(Action),0,PryorsKeys::Count-1)];
     }
@@ -158,11 +159,12 @@ namespace
     bool MayShare(int32 A,int32 B)
     {
         A%=PryorsKeys::Count; B%=PryorsKeys::Count;
-        if ((A==Fast)!=(B==Fast)) return true;
+        if ((A==Fast)!=(B==Fast)) return A!=int32(EPryorsAction::Strike) && B!=int32(EPryorsAction::Strike);
         static constexpr EPryorsAction Pairs[][2]={
             {EPryorsAction::Use,EPryorsAction::Car},
             {EPryorsAction::Pass,EPryorsAction::Sight},
-            {EPryorsAction::Shoulder,EPryorsAction::Flight}
+            {EPryorsAction::Shoulder,EPryorsAction::Flight},
+            {EPryorsAction::Strike,EPryorsAction::Siren}
         };
         for (const auto& Pair : Pairs)
             if ((A==int32(Pair[0]) && B==int32(Pair[1])) || (A==int32(Pair[1]) && B==int32(Pair[0]))) return true;
@@ -215,7 +217,7 @@ void PryorsKeys::Load()
         if (GConfig->GetInt(LegacySection,LegacyPing,PingChoice,GGameUserSettingsIni) && (PingChoice==1 || PingChoice==2))
             S.Keys[int32(EPryorsAction::Ping)]=PingChoice==1 ? EKeys::ThumbMouseButton : EKeys::ThumbMouseButton2;
         const int32 Inventory=int32(EPryorsAction::Inventory);
-        bool bSavedInventory=false,bSavedVoice=false,bSavedRoom=false,bSavedHorn=false,bSavedSight=false,bSavedSiren=false;
+        bool bSavedInventory=false,bSavedVoice=false,bSavedRoom=false,bSavedHorn=false,bSavedSight=false,bSavedSiren=false,bSavedStrike=false;
         for (int32 I=0;I<2*Count;++I)
             if (ReadSlot(I,Stored))
             {
@@ -230,6 +232,7 @@ void PryorsKeys::Load()
                     if (I==int32(EPryorsAction::Sight)) bSavedSight=true;
                     if (I==int32(EPryorsAction::Horn)) bSavedHorn=true;
                     if (I==int32(EPryorsAction::Siren)) bSavedSiren=true;
+                    if (I==int32(EPryorsAction::Strike)) bSavedStrike=true;
                 }
             }
         // Profiles saved before the inventory action could use its new default for another action.
@@ -292,7 +295,11 @@ void PryorsKeys::Load()
         const int32 Siren=int32(EPryorsAction::Siren);
         if (!bSavedSiren)
             for (int32 I=0;I<2*Count;++I)
-                if (I!=Siren && S.Keys[I]==S.Keys[Siren]) { S.Keys[Siren]=FKey(); break; }
+                if (Clash(S,Siren,I)) { S.Keys[Siren]=FKey(); break; }
+        const int32 Strike=int32(EPryorsAction::Strike);
+        if (!bSavedStrike)
+            for (int32 I=0;I<2*Count;++I)
+                if (Clash(S,Strike,I)) { S.Keys[Strike]=FKey(); break; }
         // A hand-edited file may repeat a key. The first action keeps it.
         for (int32 I=0;I<2*Count;++I)
             for (int32 J=0;J<I;++J)
@@ -460,15 +467,16 @@ bool PryorsKeys::FEditor::Capture(const FKey& Key)
     const FKey Value=bConfirm ? Pending : Key;
     const int32 Slot=Row+(bAlt ? Count : 0);
     const auto& S=Ready();
-    int32 Other=INDEX_NONE;
+    TArray<FString> Conflicts;
     for (int32 I=0;I<2*Count;++I)
-        if (I!=Slot && S.Keys[I]==Value && !MayShare(Slot,I)) { Other=I; break; }
-    if (!bConfirm && Value.IsValid() && Allowed(Slot,Value) && Other!=INDEX_NONE)
+        if (I!=Slot && S.Keys[I]==Value && !MayShare(Slot,I))
+            Conflicts.AddUnique(Label(EPryorsAction(I%Count)));
+    if (!bConfirm && Value.IsValid() && Allowed(Slot,Value) && !Conflicts.IsEmpty())
     {
         Pending=Value;
         bConfirm=true;
         bWarning=false;
-        Notice=FString::Printf(TEXT("%s is already bound to “%s”. %s"),*Name(Value),Label(EPryorsAction(Other%Count)),
+        Notice=FString::Printf(TEXT("%s is already bound to “%s”. %s"),*Name(Value),*FString::Join(Conflicts,TEXT(" / ")),
             Get(Action(),bAlt).IsValid() ? TEXT("Swap the bindings?") : TEXT("Move the binding?"));
         return true;
     }

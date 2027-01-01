@@ -201,6 +201,7 @@
 {TEXT("Fire"),TEXT("Disparar")},
 {TEXT("Aim"),TEXT("Mirar")},
 {TEXT("Reload"),TEXT("Recarregar")},
+{TEXT("Weapon strike"),TEXT("Golpe com a arma")},
 {TEXT("Swap pistol · change seat"),TEXT("Alternar pistola · mudar de lugar")},
 {TEXT("Switch shoulder"),TEXT("Trocar de ombro")},
 {TEXT("Look back · surrender (hold)"),TEXT("Olhar para trás · render-se (manter)")},

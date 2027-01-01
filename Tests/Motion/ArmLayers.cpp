@@ -161,12 +161,19 @@ public:
     FCapsule Capsule;
     mutable FWalk Walk;
     double UnlockStart=0, UnlockEnd=0, ReloadUntil=0, Now=0, Shot=-9;
+    double WeaponStrikeStart=-10., WeaponStrikeTokenVal=0.;
     int32 UnlockGlass=0, Utility=0, Consuming=0, Design=0;
     void *Patient=nullptr, *Ride=nullptr, *Dumpster=nullptr;
     bool bIsCrouched=false, bHolstered=false;
     FVector UnlockAt, Velocity;
+    FRotator AimRot=FRotator::ZeroRotator;
     double Clock() const { return Now; }
     double ShownShotAt() const { return Shot; }
+    double WeaponStrikeAge() const { return WeaponStrikeStart>=0. ? Now-WeaponStrikeStart : -1.; }
+    double WeaponStrikeToken() const { return WeaponStrikeTokenVal; }
+    bool WeaponStrikeActive() const { const double A=WeaponStrikeAge(); return A>=0. && A<PryorsWeaponStrike::HandsBackSeconds; }
+    int32 WeaponStrikeDesign() const { return Design; }
+    FRotator GetBaseAimRotation() const { return AimRot; }
     int32 DesignIndex() const { return Design; }
     int32 WeaponLevel() const { return 0; }
     bool Out() const { return false; }
@@ -313,7 +320,12 @@ int main(int Count,char** Args)
                 for (;Next<Events.size() && Events[Next].Time<=Time+1e-6;++Next)
                 {
                     const auto& Event=Events[Next];
-                    if (Kind=="H")
+                    if (Kind=="C")
+                    {
+                        if (Event.Kind=='s') { Runner.WeaponStrikeStart=Runner.Now; Runner.WeaponStrikeTokenVal=Runner.Now; Runner.AimRot=FRotator(Event.Wait,0,0); }
+                        if (Event.Kind=='c') { Runner.WeaponStrikeStart=-10.; Runner.WeaponStrikeTokenVal=0.; }
+                    }
+                    else if (Kind=="H")
                     {
                         if (Event.Kind=='s') PryorsHackGesture::Begin(Runner,Device);
                         if (Event.Kind=='c') PryorsHackGesture::Finish(Runner);

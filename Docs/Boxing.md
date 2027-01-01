@@ -21,3 +21,22 @@ A repeat in TestZone exposed a clock offset that skipped all three animations on
 ### Close contact regression, 28 December 2026
 
 The root Development run in `output/boxing-net-cc658c57425b4484af5ed82ed4e99320` passed on the dedicated server and two rendered clients with no added latency. The movement sweep stopped after 10 cm from 90 cm apart. The lens retained clearance on both shoulders at both zoom endpoints. Two body hits took health from 100 to 85 to 70, the 3 m attempt missed, and a downward punch removed 15 knock health independently of bleeding. This checks lens geometry, not rendered facial clipping. Head damage and the off-axis correction were not measured separately. Module SHA-256 A6BA20FB70E19C0E1FBC5776744B172E62209C9058D577860403307D4987A483.
+
+## Armed weapon strike
+
+Press **F** (`Strike` / `Weapon strike`, default **F**, shareable only with `Siren` in police cars; remappable with primary and secondary keys in Settings beside Fire/Aim/Reload). One press performs one strike; holding does not repeat. With empty hands, the same key throws the unarmed punch (`ServerPunch`), unchanged.
+
+- **Phases (`Source/Pryors/Gameplay/Equipment/PryorsWeaponStrike.h`):** contact at **0.30 s**, hands back on the normal hold by **0.75 s**, next strike possible at **0.85 s**.
+- **Movement & state rules:** works standing, walking, running, crouched and on both shoulders. Starting a strike leaves sprint without pulling or lunging the body forward. Refused in the air, seated, swimming, knocked, in a locker, carrying a case, using a consumable or utility, reviving, unlocking, looting hands, drawing/stowing, trading/inventory, or where combat is disallowed (peaceful lobby, arena protection, fight rings).
+- **Aim, reload and trigger.** The server blocks sprint and aim until the hands return. Restore held aim after completion, refusal or interruption when aiming is still possible. Interrupt eligible shell reloads with `CancelReload` and keep loaded shells. Refuse other reloads. The strike spends no ammunition. If the owner sends a queued shot before server recovery ends, retain one press and check the weapon, slot and firing rules again at release.
+- **Server hit and damage.** At contact the shoulder crosshair chooses the intended character and damage zone. Check reach (150 cm) and cover from the chest. The angle of the camera relative to the chest does not veto a direct hit. Walls and glass block the path. An intervening character takes the blow. Only the intended character can take head damage, and only when the dot saw the head. Legs alone count only on knocked characters. For a crouched character a line through the legs must reach the trunk. Without a direct target, sweep a 20 cm radius along the view from the chest within 45 degrees in 3D for body damage only. Hit at most one character. Deals **25** body or **35** head damage through `HitRunner` with the same armour, team, knocked, spawn protection, kill feed and `Knock_Damage_A/B/C` audio rules as the punch. The swing itself stays silent (no approved swing/cloth sound fits). Display glass, loot and doors are unaffected.
+- **Gesture & replication:** shares `Content/Pryors/Motion/Strike.bin` and the loader/pose code in `Source/Pryors/Visuals/Characters/PryorsSmash.cpp` (aim 0 standing, aim 1 crouched, no step toward glass, spine pitch lean within aiming limits, recorded hips only at rest). Owning clients predict immediately and blend out cleanly on server refusal (`ClientWeaponStrikeRefused`); observers replicate `WeaponStrikeStamp` with short catch-up (<= 80 ms) and no late-joiner replay.
+
+### Armed strike regressions
+
+The offline pose test requires all 48 cases in `Tests/Fixtures/Motion/pistol_baseline.npz`. It includes changes of pace and posture during long-gun strikes, a crouched leg cycle and a three-dimensional check of the support hand in weapon space. Keep the approved glass regression separate.
+
+    python Tests/weapon_strike_pose.py
+    python Tools/RunTest.py -n 1 -- Tests/weapon_strike_rules.py
+    python Tools/RunTest.py -n 3 -- powershell -NoProfile -ExecutionPolicy Bypass -File Tests/WeaponStrikeNet.ps1 -WithAudio -Port 18294
+    python Tools/RunTest.py -n 3 -- powershell -NoProfile -ExecutionPolicy Bypass -File Tests/WeaponStrikeNet.ps1 -LagMs 80 -WithAudio -Port 18296

@@ -21,6 +21,7 @@
 #include "PryorsTradeRules.h"
 #include "PryorsWeaponDesigns.h"
 #include "PryorsWeaponBank.h"
+#include "PryorsWeaponStrike.h"
 #include "GameFramework/CharacterMovementComponent.h"
 #include "GameFramework/PlayerController.h"
 #include "Engine/World.h"
@@ -300,6 +301,7 @@ void APryorsCharacter::SetupPlayerInputComponent(UInputComponent* Input)
     Bind(A::Pass,&APryorsCharacter::Pass);
     Bind(A::Drop,&APryorsCharacter::LeaveCase);
     Bind(A::Reload,&APryorsCharacter::Reload);
+    Bind(A::Strike,&APryorsCharacter::StartStrike);
     Bind(A::Swap,&APryorsCharacter::Swap);
     Bind(A::Guide,&APryorsCharacter::ToggleGuide);
     KeyRevision=PryorsKeys::Revision();
@@ -365,7 +367,7 @@ void APryorsCharacter::UpdatePace()
     auto* Move=GetCharacterMovement();
     // Stance and pace keys (Shift/Alt) stay locked while airborne and apply on landing if still held.
     const uint8 Mode=Move->IsFalling() ? PaceMode :
-        (bSlowHeld || (bShiftHeld && bAiming) ? 3 : bAiming ? 2 : bShiftHeld && !bFireBreaksSprint ? 1 : 0);
+        (bSlowHeld || (bShiftHeld && bAiming) ? 3 : bAiming ? 2 : bShiftHeld && !bFireBreaksSprint && !WeaponStrikeBlockingShot() ? 1 : 0);
     PaceMode=Mode;
     const float PreviousSpeed=Move->MaxWalkSpeed;
     const float TargetSpeed=ApplyPaceLimit(Mode);
@@ -385,6 +387,11 @@ void APryorsCharacter::ServerLeftHold_Implementation(bool bLeft)
 }
 void APryorsCharacter::ServerPace_Implementation(uint8 Mode,bool bWantsAimPose)
 {
+    if (WeaponStrikeBlockingShot())
+    {
+        bWantsAimPose=false;
+        if (Mode==1 || Mode==2) Mode=0;
+    }
     const bool bNewPose=bWantsAimPose && OnFootNow() && !Swimming() && !HasCase() && !Utility && (!bHolstered || APryorsBout::Of(*this));
     if (bAimPose!=bNewPose)
     {
@@ -407,7 +414,7 @@ void APryorsCharacter::UpdateFacing()
     if (IsBot() || (!HasAuthority() && !IsLocallyControlled())) return;
     auto* Move=GetCharacterMovement();
     const double Now=Clock();
-    if (Controller && OnFootNow() && (BoxingGuard()>0.f || PreparingThrow() || HoldingThrow() || WindingUp() || (Now>=ThrowAt && Now-ThrowAt<.36)))
+    if (Controller && OnFootNow() && (BoxingGuard()>0.f || WeaponStrikeActive() || PreparingThrow() || HoldingThrow() || WindingUp() || (Now>=ThrowAt && Now-ThrowAt<.36)))
     {
         Move->bOrientRotationToMovement=false;
         Move->bUseControllerDesiredRotation=false;
@@ -537,10 +544,11 @@ void APryorsCharacter::StartFire()
     if (!OnFootNow() || HasCase()) return;
     if (bFiring || (ReloadUntil && !CanBreakReload()) || Clock()<EquipUntil) return;
     // A new press wins over a held sprint, on the ground or in a jump. The pace drops this tick.
+    // A trigger press during a weapon strike is queued and fires as soon as the hands return.
     bFireBreaksSprint=bShiftHeld;
     bFiring=true;
     PressModel=DesignIndex();
-    bPressPending=Clock()>=NextAttempt && !BurstLeft;
+    bPressPending=(Clock()>=NextAttempt || WeaponStrikeBlockingShot()) && !BurstLeft;
 }
 void APryorsCharacter::ReleaseFire()
 {
@@ -626,12 +634,15 @@ void APryorsCharacter::StartAim()
         else EndAim();
         return;
     }
+    bAimButtonHeld=OnFootNow() && !HasCase();
+    if (WeaponStrikeBlockingShot()) return;
     bAimReleasePending=false;
-    bAiming=OnFootNow() && !HasCase();
+    bAiming=bAimButtonHeld;
     UpdatePace();
 }
 void APryorsCharacter::ReleaseAim()
 {
+    bAimButtonHeld=false;
     if (PerspectiveOptions.bAimToggle) return;
     if (Utility) { if (PreparingThrow()) StopPreparingThrow(); return; }
     if (bAiming && Clock()-LastShotAt<PryorsFps::ShotAimLock) bAimReleasePending=true;
@@ -639,6 +650,7 @@ void APryorsCharacter::ReleaseAim()
 }
 void APryorsCharacter::EndAim()
 {
+    bAimButtonHeld=false;
     bAimReleasePending=false;
     if (bAiming) { bAiming=false; UpdatePace(); }
 }
@@ -785,9 +797,15 @@ void APryorsCharacter::ChangeSwimState(bool Entering)
             HolsteredModel=INDEX_NONE;
             bPressPending=bHeldForRedraw=false;
             BurstLeft=0;
+            bWeaponStrikePredicted=bWeaponStrikeConfirmed=false;
+            WeaponStrikeVisualStart=-10.;
+            WeaponStrikeVisualToken=0.;
         }
         PryorsLootGesture::Cancel(*this);
         if (!HasAuthority()) return;
+        WeaponStrikeStamp=0.;
+        StrikeTrigger.Reset();
+        bWeaponStrikePending=false;
         bBeforeSwimHolstered=bHolstered;
         bHolstered=true;
         bAimPose=false;
@@ -856,6 +874,7 @@ void APryorsCharacter::Tick(float DeltaSeconds)
 {
     Super::Tick(DeltaSeconds);
     if (HasAuthority() && BoxingStamp!=0.) TickBoxing();
+    if (HasAuthority() && WeaponStrikeStamp>0.) TickWeaponStrike();
     if (HasAuthority() && !LockerMoving() && (LockerAction || bInLocker)) TickLocker();
     if (LockerMoving())
     {
@@ -888,6 +907,10 @@ void APryorsCharacter::Tick(float DeltaSeconds)
 #if !UE_BUILD_SHIPPING
     static const bool BoxingNetTest=FParse::Param(FCommandLine::Get(),TEXT("PryorsBoxingNet"));
     if (BoxingNetTest) TickBoxingNet(*this);
+    static const bool WeaponStrikeNetTest=FParse::Param(FCommandLine::Get(),TEXT("PryorsWeaponStrikeNet"));
+    if (WeaponStrikeNetTest) TickWeaponStrikeNet(*this);
+    static const bool WeaponStrikeRuleTest=FParse::Param(FCommandLine::Get(),TEXT("PryorsWeaponStrikeTest"));
+    if (WeaponStrikeRuleTest) TickWeaponStrikeRules(*this);
 #if UE_BUILD_DEVELOPMENT
     static const bool SwimNetTest=FParse::Param(FCommandLine::Get(),TEXT("PryorsSwimNet"));
     if (SwimNetTest) TickSwimNet(*this);
@@ -1139,10 +1162,11 @@ void APryorsCharacter::Tick(float DeltaSeconds)
     if (bRunDown && !bShiftHeld) bRecoveredRun=bShiftHeld=true;
     if (!bRunDown && bRecoveredRun) bRecoveredRun=bShiftHeld=false;
     bSlowHeld=PC && !PC->SettingsOpen() && PryorsKeys::Down(PC,EPryorsAction::Slow);
+    if (bWeaponStrikePredicted && !WeaponStrikeActive()) FinishWeaponStrike();
     const bool bTriggerBlocked=Swimming() || (APryorsGameState::Peaceful(GetWorld()) || PryorsArena::Protected(*this)) || (PC && PC->HasHeistGold()) || bHolstered || PressModel!=DesignIndex() || Utility || HasCase() || (ReloadUntil && !CanBreakReload()) || Now<EquipUntil ||
         PryorsTrade::Wear(Consuming) || (Identity && Identity->Profile==PryorsCity::Civil) || (PC && PC->SettingsOpen());
     // A sprint key still held takes over again once the shots and their held pose are over.
-    if (bTriggerBlocked || (!bFiring && !bPressPending && !BurstLeft && Now-LastShotAt>=PryorsFps::ShotHold))
+    if (bTriggerBlocked || (!bFiring && !bPressPending && !BurstLeft && !WeaponStrikeBlockingShot() && Now-LastShotAt>=PryorsFps::ShotHold))
         bFireBreaksSprint=false;
     UpdatePace();
     MarkerSeconds=FMath::Max(0.f,MarkerSeconds-DeltaSeconds);
@@ -1163,7 +1187,7 @@ void APryorsCharacter::Tick(float DeltaSeconds)
         BurstLeft=0;
     }
     const bool Repeating=Pattern.Trigger==PryorsFps::ETrigger::Repeat && bFiring;
-    if ((bPressPending || BurstLeft || Repeating) && Now>=NextAttempt)
+    if (!WeaponStrikeBlockingShot() && (bPressPending || BurstLeft || Repeating) && Now>=NextAttempt)
     {
         const bool Continuing=Repeating && !bPressPending && Ammo()>0;
         const bool FreshPress=bPressPending;
@@ -1227,7 +1251,7 @@ void APryorsCharacter::Tick(float DeltaSeconds)
             Now+(BurstLeft ? PryorsFps::BurstInterval : Pattern.Interval);
     }
     if (bAutoReload && Ammo()==0 && Reserve()>0 && !ReloadUntil && Now>=EquipUntil && Now>=NextAutoReload &&
-        bCanLook && !bHolstered && !Utility && !HasCase() && !FPryorsBlockShop::EmptyHands(*this) &&
+        !WeaponStrikeBlockingShot() && bCanLook && !bHolstered && !Utility && !HasCase() && !FPryorsBlockShop::EmptyHands(*this) &&
         !(Identity && Identity->Profile==PryorsCity::Civil) && (!Consuming || Ride) &&
         Now-LastShotAt>=FMath::Min(Pattern.Interval,.22))
     {
@@ -1250,6 +1274,13 @@ void APryorsCharacter::ServerViewAttempt_Implementation(FRotator Look,uint8 Shou
     if (FMath::Abs(Look.Pitch)>84.1) return;
     Look.Roll=0;
     const int32 Model=DesignIndex();
+    if (WeaponStrikeStamp>0. && Clock()-WeaponStrikeStamp<PryorsWeaponStrike::HandsBackSeconds)
+    {
+        // Keep one press. Delay spread reconciliation until the actual shot.
+        if (!StrikeTrigger && Model==WeaponStrikeWeapon)
+            StrikeTrigger=FStrikeTrigger{Look,ShoulderAim,Side,Seen,Prediction,IronSight,Model,bool(bCompact)};
+        return;
+    }
     ResolveAttempt(Look,1.f,ShoulderAim/255.f,FMath::Clamp(Side/127.f,-1.f,1.f),Seen,IronSight);
     if (Prediction && !IsLocallyControlled())
     {
@@ -1266,7 +1297,8 @@ void APryorsCharacter::ResolveAttempt(FRotator View,float Third,float ShoulderAi
     const double Now=GetWorld()->GetTimeSeconds();
     const auto* GS=GetWorld()->GetGameState<APryorsGameState>();
     if (!OnFootNow() || Patient || !GS || GS->Elapsed()<0 || HasCase() || Now<ServerReady ||
-        (!IsBot() && !GetController()) || Ammo()<=0 || (ReloadUntil && !CanBreakReload()) || Now<EquipUntil) return;
+        (!IsBot() && !GetController()) || Ammo()<=0 || (ReloadUntil && !CanBreakReload()) || Now<EquipUntil ||
+        WeaponStrikeBlockingShot()) return;
     // Firing between shells keeps the ones already in the tube.
     if (ReloadUntil)
     {

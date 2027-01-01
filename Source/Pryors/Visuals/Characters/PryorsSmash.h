@@ -24,6 +24,8 @@ struct FPryorsSmash
     bool bMirror=false;
     // The free arm and the torso belong to the glass.
     bool bOwns=false;
+    // Combat weapon strike (PryorsWeaponStrike) sharing Strike.bin without the step to a glass display.
+    bool bCombat=false;
     float Weight=0.f,Low=0.f,Legs=0.f;
     // Centimetres the body goes back from where the runner stands (forward when negative), the share that is in, and its seconds.
     float Step=0.f,StepIn=0.f,StepSeconds=.3f;
@@ -50,4 +52,8 @@ namespace PryorsSmash
     void Apply(TArray<FTransform>& Pose,const USkeletalMesh& Mesh,APryorsCharacter& Runner,double Turned);
     // The weapon in the hand that holds it, on its way between the hold of the game (Live) and the one of the blow.
     FTransform Hold(const APryorsCharacter& Runner,const FTransform& Live);
+#if !UE_BUILD_SHIPPING
+    // Capture-only switch to reproduce the previous 15:19 long-gun combat pose for before/after comparisons.
+    extern bool bCombatBefore;
+#endif
 }

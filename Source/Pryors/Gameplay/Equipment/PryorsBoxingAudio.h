@@ -23,6 +23,8 @@ namespace PryorsBoxingAudio
 #if !UE_BUILD_SHIPPING
         if (FParse::Param(FCommandLine::Get(),TEXT("PryorsBoxingNet")))
             UE_LOG(LogTemp,Display,TEXT("BOX_NET audio spatial cue=%s gain=%.4f"),*Cue->GetName(),Gain);
+        if (FParse::Param(FCommandLine::Get(),TEXT("PryorsWeaponStrikeNet")))
+            UE_LOG(LogTemp,Display,TEXT("STRIKE_NET audio spatial cue=%s gain=%.4f"),*Cue->GetName(),Gain);
 #endif
         UGameplayStatics::PlaySoundAtLocation(World,Cue,Point,Gain,1.f,0.f,PryorsSfx::Direction());
     }

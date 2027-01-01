@@ -55,10 +55,41 @@ namespace PryorsSettingsPanel
         }
         // In the match the sheet of the crosshair does not fit beside its rows.
         constexpr const TCHAR* Sight[]={TEXT("Shape"),TEXT("Presets and code")};
-        constexpr FKeyPart Parts[KeyParts]={{TEXT("ON FOOT AND WEAPONS"),0,15},{TEXT("BAG, CAR AND MATCH"),15,30},
-            {TEXT("HOTBAR AND CIPHER"),30,45},{TEXT("TUNING AND PRACTICE"),45,PryorsKeys::Count}};
+        // Display order on the Keys sheet: Strike sits beside Fire/Aim/Reload while EPryorsAction appends it at the end.
+        constexpr EPryorsAction KeyDisplay[PryorsKeys::Count]={
+            EPryorsAction::Forward, EPryorsAction::Backward, EPryorsAction::Left, EPryorsAction::Right,
+            EPryorsAction::Jump, EPryorsAction::Run, EPryorsAction::Crouch, EPryorsAction::Slow,
+            EPryorsAction::Fire, EPryorsAction::Aim, EPryorsAction::Reload, EPryorsAction::Strike,
+            EPryorsAction::Swap, EPryorsAction::Shoulder, EPryorsAction::Pendant, EPryorsAction::Use,
+
+            EPryorsAction::Inventory, EPryorsAction::Car, EPryorsAction::LookBack, EPryorsAction::Drop,
+            EPryorsAction::Pass, EPryorsAction::Caldera, EPryorsAction::Ping, EPryorsAction::PingSecond,
+            EPryorsAction::Map, EPryorsAction::Scores, EPryorsAction::Report, EPryorsAction::Guide,
+            EPryorsAction::Menu, EPryorsAction::FastMove, EPryorsAction::PushToTalk,
+
+            EPryorsAction::Slot1, EPryorsAction::Slot2, EPryorsAction::Slot3, EPryorsAction::Slot4,
+            EPryorsAction::Slot5, EPryorsAction::Slot6, EPryorsAction::Slot7, EPryorsAction::Slot8,
+            EPryorsAction::Slot9, EPryorsAction::Slot10, EPryorsAction::NextItem, EPryorsAction::PreviousItem,
+            EPryorsAction::CipherLeft, EPryorsAction::CipherUp, EPryorsAction::CipherRight,
+
+            EPryorsAction::Garage, EPryorsAction::Flight, EPryorsAction::Admin, EPryorsAction::TestZoneRoom,
+            EPryorsAction::Leave, EPryorsAction::Horn, EPryorsAction::Sight, EPryorsAction::Siren
+        };
+        static_assert([]() constexpr
+        {
+            bool Seen[PryorsKeys::Count]={};
+            for (const EPryorsAction A : KeyDisplay)
+            {
+                const int32 Idx=int32(A);
+                if (Idx<0 || Idx>=PryorsKeys::Count || Seen[Idx]) return false;
+                Seen[Idx]=true;
+            }
+            return true;
+        }(), "KeyDisplay must list every EPryorsAction exactly once.");
+        constexpr FKeyPart Parts[KeyParts]={{TEXT("ON FOOT AND WEAPONS"),0,16},{TEXT("BAG, CAR AND MATCH"),16,31},
+            {TEXT("HOTBAR AND CIPHER"),31,46},{TEXT("TUNING AND PRACTICE"),46,PryorsKeys::Count}};
         static_assert(Parts[KeyParts-1].Last==PryorsKeys::Count);
-        int32 PartOf(int32 Action) { for (int32 I=0;I<KeyParts;++I) if (Action<Parts[I].Last) return I; return KeyParts-1; }
+        int32 PartOf(int32 Order) { for (int32 I=0;I<KeyParts;++I) if (Order<Parts[I].Last) return I; return KeyParts-1; }
 
         // The approved balance of the page, at the level of the other menu sounds.
         constexpr float Gain=.55f;
@@ -193,6 +224,12 @@ namespace PryorsSettingsPanel
 
     const TCHAR* SectionName(EPage Page) { return Sections[int32(Page)].Name; }
     const FKeyPart& KeyPart(int32 Part) { return Parts[FMath::Clamp(Part,0,KeyParts-1)]; }
+    EPryorsAction KeyAction(int32 OrderIndex) { return KeyDisplay[FMath::Clamp(OrderIndex,0,PryorsKeys::Count-1)]; }
+    int32 KeyOrder(EPryorsAction Action)
+    {
+        for (int32 I=0;I<PryorsKeys::Count;++I) if (KeyDisplay[I]==Action) return I;
+        return 0;
+    }
 
     int32 FPanel::GroupCount() const { return OnCrosshair() && InMatch() ? UE_ARRAY_COUNT(Sight) : Groups(Page).Num(); }
 
@@ -253,9 +290,10 @@ namespace PryorsSettingsPanel
 
     FVector2D FPanel::KeyAt(int32 Action) const
     {
-        const int32 Part=PartOf(Action);
+        const int32 Order=KeyOrder(EPryorsAction(FMath::Clamp(Action,0,PryorsKeys::Count-1)));
+        const int32 Part=PartOf(Order);
         const FBox2D Sheet=KeySheet();
-        return Sheet.Min+FVector2D(35+(Part%KeyColumns())*(KeyColumnWide()+35),52+35+45.5*(Action-Parts[Part].First)+22);
+        return Sheet.Min+FVector2D(35+(Part%KeyColumns())*(KeyColumnWide()+35),52+35+43.*(Order-Parts[Part].First)+21.5);
     }
 
     FBox2D FPanel::KeyArea(int32 Action,bool bAlt) const
@@ -318,32 +356,33 @@ namespace PryorsSettingsPanel
         if (!Keys.IsAction())
         {
             if (!Along) return EResult::None;
-            At=Along>0 ? 0 : PryorsKeys::Count-1;
+            At=int32(KeyAction(Along>0 ? 0 : PryorsKeys::Count-1));
         }
         else
         {
-            const int32 Part=PartOf(At),Line=At-Parts[Part].First;
+            const int32 Order=KeyOrder(EPryorsAction(At));
+            const int32 Part=PartOf(Order),Line=Order-Parts[Part].First;
             if (Across)
             {
                 if (Keys.bAlt==(Across>0))
                 {
                     const FKeyPart& Beside=Parts[Columns==1 ? Part : Part%2 ? Part-1 : Part+1];
-                    At=FMath::Min(Beside.First+Line,Beside.Last-1);
+                    At=int32(KeyAction(FMath::Min(Beside.First+Line,Beside.Last-1)));
                 }
                 Keys.bAlt=!Keys.bAlt;
             }
-            else if (Along>0 && At==Parts[Part].Last-1) At=Part+Columns<KeyParts ? Parts[Part+Columns].First : PryorsKeys::Count;
-            else if (Along<0 && !Line) At=Part>=Columns ? Parts[Part-Columns].Last-1 : PryorsKeys::Count;
-            else At+=Along;
+            else if (Along>0 && Order==Parts[Part].Last-1) At=Part+Columns<KeyParts ? int32(KeyAction(Parts[Part+Columns].First)) : PryorsKeys::Count;
+            else if (Along<0 && !Line) At=Part>=Columns ? int32(KeyAction(Parts[Part-Columns].Last-1)) : PryorsKeys::Count;
+            else At=int32(KeyAction(Order+Along));
         }
-        if (Keys.IsAction()) KeyPage=PartOf(At)/Columns;
+        if (Keys.IsAction()) KeyPage=PartOf(KeyOrder(EPryorsAction(At)))/Columns;
         return EResult::Moved;
     }
 
     EResult FPanel::FlipKeys(int32 Direction)
     {
         KeyPage=(KeyPage+Direction+KeyPages())%KeyPages();
-        if (Keys.IsAction()) { Keys.Row=Parts[KeyPage*KeyColumns()].First; Keys.bAlt=false; }
+        if (Keys.IsAction()) { Keys.Row=int32(KeyAction(Parts[KeyPage*KeyColumns()].First)); Keys.bAlt=false; }
         Keys.Notice.Reset();
         Keys.bWarning=false;
         return EResult::Moved;
@@ -468,7 +507,7 @@ namespace PryorsSettingsPanel
             bQuit=false;
             if (OnKeys())
             {
-                Keys.Row=Along>0 ? 0 : PryorsKeys::Count;
+                Keys.Row=Along>0 ? int32(KeyAction(0)) : PryorsKeys::Count;
                 if (Along>0) KeyPage=0;
             }
             else if (OnCrosshair()) Crosshair.Enter(Along>0);
@@ -578,9 +617,12 @@ namespace PryorsSettingsPanel
             int32 At=INDEX_NONE;
             bool bAlt=false;
             if (RestoreArea().IsInside(P)) At=PryorsKeys::Count;
-            for (int32 I=Parts[KeyPage*KeyColumns()].First;I<Parts[(KeyPage+1)*KeyColumns()-1].Last;++I)
+            for (int32 Order=Parts[KeyPage*KeyColumns()].First;Order<Parts[(KeyPage+1)*KeyColumns()-1].Last;++Order)
+            {
+                const int32 I=int32(KeyAction(Order));
                 for (const bool bSecond : {false,true})
                     if (KeyArea(I,bSecond).ExpandBy(3).IsInside(P)) { At=I; bAlt=bSecond; }
+            }
             if (At==INDEX_NONE) return EResult::None;
             const bool bMoved=Keys.Row!=At || Keys.bAlt!=bAlt || bQuit;
             if (bMoved) { Keys.Notice.Reset(); Keys.bWarning=false; }

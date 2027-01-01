@@ -307,6 +307,14 @@ public:
     // Hands up in a fist fight, with the aim button. Stops part of a punch from the front (PryorsBout).
     bool FistGuard() const;
     bool BoxingCross() const { return BoxingStamp<0.; }
+    // Hand-to-hand combat strike with the weapon in the hands (PryorsWeaponStrike.cpp).
+    bool CanWeaponStrike() const;
+    bool WeaponStrikeActive() const;
+    bool WeaponStrikeBlockingShot() const;
+    double WeaponStrikeAge() const;
+    double WeaponStrikeToken() const;
+    int32 WeaponStrikeDesign() const { return WeaponStrikeWeapon; }
+    void StartStrike();
     friend struct FPryorsGuards;
     friend struct FPryorsAdminMenu;
     friend class UPryorsBodyMesh;
@@ -412,6 +420,8 @@ private:
     bool bBeforeSwimHolstered=false;
     void ChangeSwimState(bool Entering);
     friend void TickBoxingNet(APryorsCharacter& Runner);
+    friend void TickWeaponStrikeNet(APryorsCharacter& Runner);
+    friend void TickWeaponStrikeRules(APryorsCharacter& Runner);
     friend void TickSwimNet(APryorsCharacter& Runner);
     // Signed server start time keeps the hand and its animation clock in one update.
     UPROPERTY(ReplicatedUsing=OnRep_BoxingStamp) double BoxingStamp=0.;
@@ -424,6 +434,36 @@ private:
     void TickBoxing();
     UFUNCTION(Server,Reliable) void ServerPunch();
     UFUNCTION(NetMulticast,Unreliable) void PunchContact(APryorsCharacter* Victim,FVector_NetQuantize10 Point,uint8 Take);
+    // Server start time of an armed melee strike; zero when idle.
+    UPROPERTY(ReplicatedUsing=OnRep_WeaponStrikeStamp) double WeaponStrikeStamp=0.;
+    UFUNCTION() void OnRep_WeaponStrikeStamp();
+    double WeaponStrikeVisualStart=-10.;
+    double WeaponStrikeVisualToken=0.;
+    double WeaponStrikeReady=0.;
+    double LocalWeaponStrikeReady=0.;
+    int32 WeaponStrikeWeapon=INDEX_NONE;
+    bool bWeaponStrikePending=false;
+    bool bWeaponStrikePredicted=false;
+    bool bWeaponStrikeConfirmed=false;
+    bool bAimButtonHeld=false;
+    void CancelAimForStrike();
+    void FinishWeaponStrike();
+    FVector WeaponStrikeLens(const FRotator& View) const;
+    struct FStrikeTrigger
+    {
+        FRotator Look;
+        uint8 Zoom;
+        int8 Side;
+        uint16 Seen;
+        uint32 Prediction;
+        uint8 Iron;
+        int32 Design;
+        bool bSecondary;
+    };
+    TOptional<FStrikeTrigger> StrikeTrigger;
+    void TickWeaponStrike();
+    UFUNCTION(Server,Reliable) void ServerWeaponStrike();
+    UFUNCTION(Client,Reliable) void ClientWeaponStrikeRefused();
     UPROPERTY(Replicated) double PainkillerRecoveryStart=-1.;
     int32 PainkillerRecoveryGranted=0;
     void LoadMatchSettings();

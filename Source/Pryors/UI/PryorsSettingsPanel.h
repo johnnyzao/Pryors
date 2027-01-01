@@ -69,9 +69,12 @@ namespace PryorsSettingsPanel
     const TCHAR* SectionName(EPage Page);
 
     // The sheet of the keys: four parts, two at a time in the menu and one in the match.
+    // First..Last index into the display order (KeyAction / KeyOrder), not EPryorsAction directly.
     struct FKeyPart { const TCHAR* Name; int32 First,Last; };
     inline constexpr int32 KeyParts=4;
     const FKeyPart& KeyPart(int32 Part);
+    EPryorsAction KeyAction(int32 OrderIndex);
+    int32 KeyOrder(EPryorsAction Action);
 
     // A key and what it does, written at the foot of the sheet. It also answers to the mouse.
     struct FPrompt { FString Key,Text; FKey Does; FBox2D Area=FBox2D(ForceInit); };

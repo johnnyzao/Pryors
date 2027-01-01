@@ -81,6 +81,7 @@ void APryorsCharacter::GetLifetimeReplicatedProps(TArray<FLifetimeProperty>& Out
     DOREPLIFETIME_CONDITION(APryorsCharacter,bLeftHold,COND_SkipOwner);
     DOREPLIFETIME(APryorsCharacter,bHolstered);
     DOREPLIFETIME(APryorsCharacter,BoxingStamp);
+    DOREPLIFETIME(APryorsCharacter,WeaponStrikeStamp);
     DOREPLIFETIME(APryorsCharacter,bCompact);
     DOREPLIFETIME(APryorsCharacter,PrimaryDesign);
     DOREPLIFETIME(APryorsCharacter,SidearmDesign);
@@ -378,7 +379,7 @@ void APryorsCharacter::ServerReload_Implementation()
     // In a seat the hands hold nothing, so a selected grenade does not get in the way.
     const bool bSeat=Ride && !Out() && !bKnocked;
     if ((Utility && !bSeat) || FPryorsBlockShop::EmptyHands(*this)) return;
-    if ((!PryorsWeaponAccess::CanPrepare(*this) && !(bSeat && Ride->IsMotorcycle())) || HasCase() || ReloadUntil || Clock()<EquipUntil || Ammo()>=Capacity()) return;
+    if ((!PryorsWeaponAccess::CanPrepare(*this) && !(bSeat && Ride->IsMotorcycle())) || HasCase() || ReloadUntil || Clock()<EquipUntil || Ammo()>=Capacity() || WeaponStrikeBlockingShot()) return;
     if (!Reserve()) return;
     // A supply in use keeps the hands: the automatic reload would otherwise cut it short.
     if (Consuming && !bSeat) return;
@@ -938,8 +939,9 @@ void APryorsCharacter::UpdateRig(float Dt)
         auto* Body=CastChecked<UPryorsBodyMesh>(GetMesh());
         // Over the left shoulder the body holds the weapon left-handed. Consumables and the case keep their right-hand poses.
         const bool bHandHold=!HandsTaken() && !HasCase();
-        // A loot gesture keeps the weapon in the hand it started with.
-        const float LeftHold=PryorsDrink::Active(*this) && !Body->bMotionFree ? (Drink.bMirror ? 1.f : 0.f) :
+        // A combat strike or loot/drink gesture keeps the weapon in the hand it started with.
+        const float LeftHold=(PryorsSmash::Active(*this) && Smash.bCombat && !Body->bMotionFree) ? (Smash.bMirror ? 1.f : 0.f) :
+            PryorsDrink::Active(*this) && !Body->bMotionFree ? (Drink.bMirror ? 1.f : 0.f) :
             PryorsLootGesture::Phase(*this)>=0. && !Body->bMotionFree ? (Loot.bMirror ? 1.f : 0.f) : bHandHold ? (Local ? .5f*(1.f-Shoulder.Side()) : bLeftHold ? 1.f : 0.f) : 0.f;
         Body->SetHandMirror(LeftHold,Dt,false);
         // While mirrored the body places the model itself (see UPryorsBodyMesh::HeldModel).

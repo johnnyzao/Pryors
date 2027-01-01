@@ -3,6 +3,7 @@
 #include "PryorsCharacter.h"
 #include "PryorsGlass.h"
 #include "PryorsUnlock.h"
+#include "PryorsWeaponStrike.h"
 #include "AnimationRuntime.h"
 #include "Components/CapsuleComponent.h"
 #include "Engine/SkeletalMesh.h"
@@ -12,6 +13,9 @@
 
 namespace PryorsSmash
 {
+#if !UE_BUILD_SHIPPING
+    bool bCombatBefore=false;
+#endif
     // Seconds: into the gesture, let go, and taken by a shot or another action.
     constexpr double Arrive=.1,LetGo=.14,Taken=.08;
     // The clip is back in the pose of the game this long before the piece opens.
@@ -172,14 +176,18 @@ namespace PryorsSmash
             }();
             return Clip;
         }
+        const FStrike* FindAim(int32 Weapon,bool bHush,uint32 Aim) const
+        {
+            for (const auto& Take:Takes)
+                if (Take.Weapon==uint32(Weapon) && Take.Body==uint32(bHush) && Take.Aim==Aim) return &Take;
+            return nullptr;
+        }
         // Standing at the jewelry counter the weapon comes down on its top.
         const FStrike* Find(int32 Weapon,bool bHush,int32 Model,bool bLow) const
         {
             const auto* Pane=PryorsGlass::Find(Model);
             const uint32 Aim=bLow ? 1 : Pane && Pane->Over>0. ? 2 : 0;
-            for (const auto& Take:Takes)
-                if (Take.Weapon==uint32(Weapon) && Take.Body==uint32(bHush) && Take.Aim==Aim) return &Take;
-            return nullptr;
+            return FindAim(Weapon,bHush,Aim);
         }
     };
 
@@ -270,14 +278,15 @@ namespace PryorsSmash
     {
         auto& Smash=Runner.Smash;
         const bool bAsked=Runner.UnlockGlass && Runner.UnlockStart>0.;
-        if (!bAsked && Smash.Start<0.) return;
+        const bool bCombat=Runner.WeaponStrikeActive();
+        if (!bAsked && !bCombat && Smash.Start<0.) return;
         auto* Body=Cast<UPryorsBodyMesh>(Runner.GetMesh());
         const double Now=Runner.Clock();
         const auto Stop=[&Smash]
         {
             Smash.Start=Smash.Cut=-1;
             Smash.Weight=Smash.StepIn=0.f;
-            Smash.bOwns=false;
+            Smash.bOwns=Smash.bCombat=false;
         };
         // The whole body belongs to something else.
         if (!Body || Runner.Out() || Runner.Downed() || Runner.Ride || !Runner.OnFootNow() || Runner.HasCase() || Body->IsSimulatingPhysics())
@@ -289,6 +298,58 @@ namespace PryorsSmash
         // The hands belong to something else.
         const bool bBusy=Runner.ReloadUntil>Now || Runner.Utility || Body->Throw.Active() || Runner.Consuming || Runner.Patient;
         const bool bStands=Runner.GetVelocity().Size()<25.;
+        if (bCombat && Smash.StepIn<=0.f)
+        {
+            const double Token=Runner.WeaponStrikeToken();
+            if ((!Smash.bCombat || Token!=Smash.Seen) && !bBusy && InHands(Runner))
+            {
+                const int32 Design=Runner.WeaponStrikeDesign()!=INDEX_NONE ? Runner.WeaponStrikeDesign() : Runner.DesignIndex();
+                if (const auto* Clip=FStrikes::Get(); Clip && Clip->FindAim(Design,Body->Throw.bHush,0))
+                {
+                    Stop();
+                    Smash.bCombat=true;
+                    Smash.Seen=Token;
+                    Smash.Start=Now;
+                    Smash.End=Now+PryorsWeaponStrike::HandsBackSeconds;
+                    Smash.Model=0;
+                    Smash.Weapon=Design;
+                    Smash.GripIn=0.f;
+                    Smash.bMirror=Body->HandMirror()>.5f && !Body->bMotionFree;
+                    Smash.Low=Runner.bIsCrouched ? 1.f : 0.f;
+                    Smash.Legs=bStands ? 1.f : 0.f;
+                    Smash.Weight=1.f;
+                    Smash.bOwns=true;
+                }
+            }
+        }
+        if (Smash.bCombat)
+        {
+            if (Smash.Start<0.) return;
+            Smash.Low=FMath::FInterpConstantTo(Smash.Low,Runner.bIsCrouched ? 1.f : 0.f,Dt,1.f/.2f);
+            // Hips and knees only join in while the runner stands, without stepping forward.
+            Smash.Legs=FMath::FInterpConstantTo(Smash.Legs,bStands ? 1.f : 0.f,Dt,7.f);
+            const double Age=Runner.WeaponStrikeAge();
+            if (Smash.Cut<0.)
+            {
+                if (!bCombat && Age>=PryorsWeaponStrike::HandsBackSeconds-1e-4 && Runner.WeaponStrikeToken()==Smash.Seen)
+                {
+                    Stop();
+                    return;
+                }
+                const bool bGone=Runner.DesignIndex()!=Smash.Weapon || !InHands(Runner);
+                if (!bCombat || Runner.WeaponStrikeToken()!=Smash.Seen || bGone || bBusy)
+                {
+                    Smash.Held=FMath::Clamp(Age>=0. ? Age : Smash.Held,0.,PryorsWeaponStrike::HandsBackSeconds);
+                    Smash.Cut=Now;
+                }
+                else Smash.Held=Age;
+            }
+            Smash.bOwns=Smash.Cut<0.;
+            if (!Smash.bOwns)
+                Smash.Weight=FMath::FInterpConstantTo(Smash.Weight,0.f,Dt,float(1./(bBusy ? Taken : LetGo)));
+            if (!Smash.bOwns && Smash.Weight<=0.f) Stop();
+            return;
+        }
         if (bAsked && Runner.UnlockStart!=Smash.Seen && Smash.Weight<=0.f && !bBusy && Now-ShotAt>.3)
         {
             Smash.Seen=Runner.UnlockStart;
@@ -341,6 +402,9 @@ namespace PryorsSmash
         int32 Hips=INDEX_NONE,Waist=INDEX_NONE;
         // Upper arms. The weapon is in the right one, and in the left one when mirrored.
         int32 Arm[2];
+        // Wrists and their bind-pose forearm axes (component space) for decoupled swing-twist blending.
+        int32 Hand[2]={INDEX_NONE,INDEX_NONE};
+        FVector HandAxis[2]={FVector::ForwardVector,FVector::ForwardVector};
         // Thigh, calf and foot.
         int32 Leg[2][3];
         bool bValid=false;
@@ -364,6 +428,18 @@ namespace PryorsSmash
         Rig.Waist=Find(TEXT("spine_01"));
         Rig.Arm[0]=Find(TEXT("upperarm_r"));
         Rig.Arm[1]=Find(TEXT("upperarm_l"));
+        static const TCHAR* const Hands[2]={TEXT("hand_l"),TEXT("hand_r")};
+        for (int32 S=0;S<2;++S)
+        {
+            Rig.Hand[S]=Find(Hands[S]);
+            if (Rig.Hand[S]!=INDEX_NONE && Rig.Parent[Rig.Hand[S]]!=INDEX_NONE)
+            {
+                const int32 Parent=Rig.Parent[Rig.Hand[S]];
+                const FVector A=FAnimationRuntime::GetComponentSpaceTransformRefPose(Bones,Parent).GetLocation();
+                const FVector B=FAnimationRuntime::GetComponentSpaceTransformRefPose(Bones,Rig.Hand[S]).GetLocation();
+                Rig.HandAxis[S]=(B-A).GetSafeNormal();
+            }
+        }
         static const TCHAR* const Legs[2][3]={{TEXT("thigh_l"),TEXT("calf_l"),TEXT("foot_l")},{TEXT("thigh_r"),TEXT("calf_r"),TEXT("foot_r")}};
         Rig.bValid=Rig.Hips!=INDEX_NONE && Rig.Waist!=INDEX_NONE && Rig.Arm[0]!=INDEX_NONE && Rig.Arm[1]!=INDEX_NONE;
         for (int32 S=0;S<2;++S)
@@ -453,8 +529,9 @@ namespace PryorsSmash
             }
     }
     // The hips turn and go, and the feet stay or step. The knees keep the side they bend to.
-    void Stand(TArray<FTransform>& Pose,const FReferenceSkeleton& Ref,const FRig& Bones,const FQuat& Twist,FVector Way,const FVector (&Steps)[2],const FVector& Ahead)
+    void Stand(TArray<FTransform>& Pose,const FReferenceSkeleton& Ref,const FRig& Bones,const FQuat& Twist,FVector Way,const FVector (&Steps)[2],const FVector& Ahead,double KneeWeight=1.)
     {
+        if (KneeWeight<=0.) return;
         FVector Foot[2];
         FQuat Sole[2];
         for (int32 S=0;S<2;++S)
@@ -484,7 +561,7 @@ namespace PryorsSmash
             const FVector Top=At(Leg[0]),Line=Foot[S]-Top;
             const double A=FVector::Distance(At(Leg[1]),Top),B=FVector::Distance(At(Leg[2]),At(Leg[1]));
             const double Long=FMath::Clamp(Line.Size(),10.,(A+B)*.998);
-            const FVector Axis=Line.GetSafeNormal(),Out=(FVector::VectorPlaneProject(Knee[S]+Ahead*9.-Top,Axis)).GetSafeNormal();
+            const FVector Axis=Line.GetSafeNormal(),Out=(FVector::VectorPlaneProject(Knee[S]+Ahead*(9.*KneeWeight)-Top,Axis)).GetSafeNormal();
             const double Along=(A*A-B*B+Long*Long)/(2.*Long);
             const FVector Bend=Top+Axis*Along+Out*FMath::Sqrt(FMath::Max(0.,A*A-Along*Along));
             Turn(Pose,Ref,Leg[0],FQuat::FindBetweenVectors(At(Leg[1])-Top,Bend-Top));
@@ -506,57 +583,114 @@ namespace PryorsSmash
         if (!Bones.bValid || Num!=Bones.Parent.Num()) return;
         auto* Body=CastChecked<UPryorsBodyMesh>(Runner.GetMesh());
         const auto& Ref=Mesh.GetRefSkeleton();
-        const FPlan Plans[2]={Plan(Smash,Body->Throw.bHush,false),Plan(Smash,Body->Throw.bHush,true)};
-        if (!Plans[0].bValid || !Plans[1].bValid) return;
-        const TArray<int32>& Keys=Bones.Key[Smash.bMirror ? 1 : 0];
-        const double Low=Ease(0.,1.,Smash.Low),T=Time(Runner,Plans[0]);
-        const auto Read=[&](bool bLow,int32 At)
+        const auto StrikeTake=[&](bool bLow) -> const FStrike*
         {
-            if (bArmed) return BlowAt(*Strikes,*Strikes->Find(Smash.Weapon,Body->Throw.bHush,Smash.Model,bLow),Plans[bLow],T,Smash.bMirror).Track(At);
+            return Smash.bCombat ? Strikes->FindAim(Smash.Weapon,Body->Throw.bHush,bLow ? 1 : 0) :
+                Strikes->Find(Smash.Weapon,Body->Throw.bHush,Smash.Model,bLow);
+        };
+        FPlan Plans[2];
+        if (Smash.bCombat)
+        {
+            const auto* StandTake=StrikeTake(false),*LowTake=StrikeTake(true);
+            if (!StandTake || !LowTake) return;
+            Plans[0]={PryorsWeaponStrike::HandsBackSeconds,FVector(StandTake->Blow),true};
+            Plans[1]={PryorsWeaponStrike::HandsBackSeconds,FVector(LowTake->Blow),true};
+        }
+        else
+        {
+            Plans[0]=Plan(Smash,Body->Throw.bHush,false);
+            Plans[1]=Plan(Smash,Body->Throw.bHush,true);
+            if (!Plans[0].bValid || !Plans[1].bValid) return;
+        }
+        const TArray<int32>& Keys=Bones.Key[Smash.bMirror ? 1 : 0];
+        const double Low=Ease(0.,1.,Smash.Low);
+        const bool bBefore=
+#if !UE_BUILD_SHIPPING
+            bCombatBefore;
+#else
+            false;
+#endif
+        const bool bCombatLong=Smash.bCombat && !WeaponDesigns::IsPistol(Smash.Weapon) && !bBefore;
+        const bool bPistolCurve=!bCombatLong;
+        const double CombatAge=Smash.bCombat ? (Smash.Cut>=0. ? Smash.Held : FMath::Clamp(Runner.WeaponStrikeAge(),0.,PryorsWeaponStrike::HandsBackSeconds)) : 0.;
+        const double CombatAfter=Smash.bCombat ? (bBefore ? PryorsWeaponStrike::AfterBefore(WeaponDesigns::IsPistol(Smash.Weapon),CombatAge) : PryorsWeaponStrike::After(bPistolCurve,CombatAge)) : 0.;
+        // Kinetic chain for long guns: hips and spine lead the arms by ~24 ms through the strike acceleration (zero in deep wind-up & ends).
+        const double LeadEnv=bCombatLong ? FMath::SmoothStep(.12,.22,CombatAge)*(1.-FMath::SmoothStep(.34,.56,CombatAge)) : 0.;
+        const double TrunkAge=bCombatLong ? FMath::Clamp(CombatAge+.024*LeadEnv,0.,PryorsWeaponStrike::HandsBackSeconds) : CombatAge;
+        const double TrunkAfter=bCombatLong ? PryorsWeaponStrike::After(false,TrunkAge) : CombatAfter;
+        const double T=Smash.bCombat ? CombatAge : Time(Runner,Plans[0]);
+        const auto ReadAt=[&](bool bLow,int32 At,double UseAfter)
+        {
+            if (Smash.bCombat) return FBlow{*Strikes,*StrikeTake(bLow),UseAfter,UseAfter,1.,Smash.bMirror}.Track(At);
+            if (bArmed) return BlowAt(*Strikes,*StrikeTake(bLow),Plans[bLow],T,Smash.bMirror).Track(At);
             return FSample(*Clip->Find(Body->Throw.bHush,Smash.Model,bLow,Smash.End-Smash.Seen),Clip->Bones.Num(),Clip->Hz,T,Smash.bMirror).Track(At);
         };
-        const auto Track=[&](int32 At)
+        const auto TrackAt=[&](int32 At,double UseAfter)
         {
-            if (Low<=0.) return Read(false,At);
-            if (Low>=1.) return Read(true,At);
+            if (Low<=0.) return ReadAt(false,At,UseAfter);
+            if (Low>=1.) return ReadAt(true,At,UseAfter);
             FTransform Out;
-            Out.Blend(Read(false,At),Read(true,At),Low);
+            Out.Blend(ReadAt(false,At,UseAfter),ReadAt(true,At,UseAfter),Low);
             return Out;
         };
+        const auto Track=[&](int32 At) { return TrackAt(At,CombatAfter); };
+        const int32 SpineTop=Ref.FindBoneIndex(TEXT("spine_05"));
+        const int32 NeckBase=Ref.FindBoneIndex(TEXT("neck_01"));
         // Rotations are recorded as component-space changes from bind, so no bone roll is baked in.
         TArray<FTransform,TInlineAllocator<128>> Solved;
         Solved.SetNum(Num);
         for (int32 I=0;I<Num;++I)
             if (const int32 Key=Keys[I];Key!=INDEX_NONE)
             {
+                const bool bTrunkLead=bCombatLong && (I==Bones.Hips || (SpineTop!=INDEX_NONE && (I==SpineTop || (Ref.BoneIsChildOf(I,Bones.Hips) && Ref.BoneIsChildOf(SpineTop,I)))));
                 // The weapon has a track between the bones and the fingers.
-                Solved[I]=Track(Key+(bArmed && Key>=Strikes->Moving ? 2 : 1));
+                Solved[I]=TrackAt(Key+(bArmed && Key>=Strikes->Moving ? 2 : 1),bTrunkLead ? TrunkAfter : CombatAfter);
                 Solved[I].SetRotation((Solved[I].GetRotation()*Bones.Ref[I]).GetNormalized());
             }
 
-        const double Weight=Ease(0.,1.,Smash.Weight)*Mix(Plans[0],T);
+        const double Weight=Ease(0.,1.,Smash.Weight)*(Smash.bCombat ? (bBefore ? PryorsWeaponStrike::MixBefore(CombatAge) : PryorsWeaponStrike::Mix(CombatAge,bPistolCurve)) : Mix(Plans[0],T));
         TArray<FTransform,TInlineAllocator<128>> Live;
         Live.Append(Pose);
         const FQuat Facing(FVector::UpVector,FMath::DegreesToRadians(Turned));
         if (Smash.Legs>0.f)
         {
             const FTransform Hips=Track(0);
-            const double Step=Smash.Step*Smash.Legs;
-            // What is left between this body and the study: where its hips are, and where the glass is once it has stepped.
-            const FVector Blow=FMath::Lerp(Plans[0].Blow,Plans[1].Blow,Low)*FVector(Smash.bMirror ? -1. : 1.,1.,1.);
-            const FVector Glass=Facing.UnrotateVector(Body->GetComponentTransform().InverseTransformPosition(Runner.UnlockAt));
-            const FVector Off=Facing.UnrotateVector(Live[Bones.Hips].GetLocation())-(Solved[Bones.Hips].GetLocation()-Hips.GetLocation());
-            const FVector Left=Glass+FVector(0.,Step,0.)-Blow-Off;
-            const FVector Miss(FMath::Clamp(Left.X,-5.,5.),FMath::Clamp(Left.Y,-6.,10.),FMath::Clamp(Left.Z,-7.,3.));
-            FVector Steps[2];
-            for (int32 S=0;S<2;++S)
+            if (Smash.bCombat)
             {
-                const double Part=S ? Ease(0.,.6,Smash.StepIn) : Ease(.4,1.,Smash.StepIn);
-                Steps[S]=Facing.RotateVector(FVector(0.,-Step*Part,FMath::Min(1.,FMath::Abs(Step)/8.)*3.*FMath::Sin(UE_DOUBLE_PI*Part)));
+                const FTransform HipsUse=bCombatLong ? TrackAt(0,TrunkAfter) : Hips;
+                const FVector Steps[2]={FVector::ZeroVector,FVector::ZeroVector};
+                const FVector Way=HipsUse.GetLocation()*(Weight*Smash.Legs);
+                // Subtle kinetic-chain hip load/drive for standing long guns (0 at press & finish, no step/lunge).
+                double HipYawDeg=0.;
+                if (bCombatLong && Low<1.)
+                {
+                    const double Load=FMath::Sin(UE_DOUBLE_PI*FMath::Clamp(CombatAge/.18,0.,1.))*(CombatAge<.18 ? 1. : 0.);
+                    const double Drive=FMath::Sin(UE_DOUBLE_PI*FMath::Clamp((CombatAge-.14)/.30,0.,1.))*(CombatAge>.14 && CombatAge<.44 ? 1. : 0.);
+                    HipYawDeg=(Smash.bMirror ? 1. : -1.)*(-4.5*Load+6.5*Drive)*Weight*Smash.Legs*(1.-Low);
+                }
+                const FQuat ExtraHip(FVector::UpVector,FMath::DegreesToRadians(HipYawDeg));
+                const FQuat Twist=ExtraHip*FQuat::Slerp(FQuat::Identity,HipsUse.GetRotation(),Weight*Smash.Legs);
+                Stand(Pose,Ref,Bones,Facing*Twist*Facing.Inverse(),Facing.RotateVector(Way),Steps,Facing.RotateVector(FVector::RightVector),Weight*Smash.Legs);
             }
-            const FVector Way=(Hips.GetLocation()+Miss*Near(Plans[0],T))*(Weight*Smash.Legs)-FVector(0.,Step*Ease(0.,1.,Smash.StepIn),0.);
-            const FQuat Twist=FQuat::Slerp(FQuat::Identity,Hips.GetRotation(),Weight*Smash.Legs);
-            Stand(Pose,Ref,Bones,Facing*Twist*Facing.Inverse(),Facing.RotateVector(Way),Steps,Facing.RotateVector(FVector::RightVector));
+            else
+            {
+                const double Step=Smash.Step*Smash.Legs;
+                // What is left between this body and the study: where its hips are, and where the glass is once it has stepped.
+                const FVector Blow=FMath::Lerp(Plans[0].Blow,Plans[1].Blow,Low)*FVector(Smash.bMirror ? -1. : 1.,1.,1.);
+                const FVector Glass=Facing.UnrotateVector(Body->GetComponentTransform().InverseTransformPosition(Runner.UnlockAt));
+                const FVector Off=Facing.UnrotateVector(Live[Bones.Hips].GetLocation())-(Solved[Bones.Hips].GetLocation()-Hips.GetLocation());
+                const FVector Left=Glass+FVector(0.,Step,0.)-Blow-Off;
+                const FVector Miss(FMath::Clamp(Left.X,-5.,5.),FMath::Clamp(Left.Y,-6.,10.),FMath::Clamp(Left.Z,-7.,3.));
+                FVector Steps[2];
+                for (int32 S=0;S<2;++S)
+                {
+                    const double Part=S ? Ease(0.,.6,Smash.StepIn) : Ease(.4,1.,Smash.StepIn);
+                    Steps[S]=Facing.RotateVector(FVector(0.,-Step*Part,FMath::Min(1.,FMath::Abs(Step)/8.)*3.*FMath::Sin(UE_DOUBLE_PI*Part)));
+                }
+                const FVector Way=(Hips.GetLocation()+Miss*Near(Plans[0],T))*(Weight*Smash.Legs)-FVector(0.,Step*Ease(0.,1.,Smash.StepIn),0.);
+                const FQuat Twist=FQuat::Slerp(FQuat::Identity,Hips.GetRotation(),Weight*Smash.Legs);
+                Stand(Pose,Ref,Bones,Facing*Twist*Facing.Inverse(),Facing.RotateVector(Way),Steps,Facing.RotateVector(FVector::RightVector));
+            }
         }
         if (Weight<=0.) return;
 
@@ -578,11 +712,138 @@ namespace PryorsSmash
                 FTransform Struck=Solved[I].GetRelativeTransform(Solved[Parent]);
                 // Between two blows the recorded places cut the corner of the arc. The joints keep their own distances.
                 if (bArmed) Struck.SetTranslation(From.GetTranslation());
-                To.Blend(From,Struck,Weight);
+                const int32 HandSide=Smash.bCombat ? (I==Bones.Hand[0] ? 0 : I==Bones.Hand[1] ? 1 : INDEX_NONE) : INDEX_NONE;
+                if (HandSide!=INDEX_NONE)
+                {
+                    // Decouple forearm twist from wrist swing so blending across large pronation changes never adds radial/ulnar deviation.
+                    const FQuat RefP=Bones.Ref[Parent],RefI=Bones.Ref[I];
+                    const FQuat FromDelta=(RefP*From.GetRotation()*RefI.Inverse()).GetNormalized();
+                    const FQuat StruckDelta=(RefP*Struck.GetRotation()*RefI.Inverse()).GetNormalized();
+                    FQuat FromSwing,FromTwist,StruckSwing,StruckTwist;
+                    FromDelta.ToSwingTwist(Bones.HandAxis[HandSide],FromSwing,FromTwist);
+                    StruckDelta.ToSwingTwist(Bones.HandAxis[HandSide],StruckSwing,StruckTwist);
+                    const FQuat BlendDelta=(FQuat::Slerp(FromSwing,StruckSwing,Weight)*FQuat::Slerp(FromTwist,StruckTwist,Weight)).GetNormalized();
+                    To.SetRotation((RefP.Inverse()*BlendDelta*RefI).GetNormalized());
+                    To.SetTranslation(FMath::Lerp(From.GetTranslation(),Struck.GetTranslation(),Weight));
+                }
+                else To.Blend(From,Struck,Weight);
             }
             Pose[I]=To*Plain(Pose[Parent]);
             Pose[I].NormalizeRotation();
             Pose[I].SetScale3D(Scale);
+        }
+        if (Smash.bCombat)
+        {
+            static const FName Chain[]={TEXT("spine_01"),TEXT("spine_03"),TEXT("spine_05")};
+            constexpr double Share[]={.22,.36,.42};
+            static const FName LowerSpine[]={TEXT("spine_01"),TEXT("spine_02"),TEXT("spine_03")};
+            constexpr double LowerShare[]={.55,.30,.15};
+            const FVector SideAxis=Facing.RotateVector(FVector::ForwardVector);
+            const FVector AheadDir=Facing.RotateVector(FVector::RightVector);
+
+            // Long guns crouched: Strike.bin aim=1 stands upright (-0.5 deg), losing the live crouch forward lean (~12.6 deg).
+            // Restore the lost forward lean from the lower spine (spine_01..03) so pelvis->spine_05 stays crouched,
+            // head stays down, and arms/weapon carry forward rigidly without distorting elbows or wrists.
+            double AppliedCrouchDeg=0.;
+            if (bCombatLong && Low>0. && Pose.IsValidIndex(Bones.Hips) && Pose.IsValidIndex(SpineTop))
+            {
+                const auto LeanOf=[&](const TArray<FTransform,TInlineAllocator<128>>& P)
+                {
+                    const FVector D=P[SpineTop].GetLocation()-P[Bones.Hips].GetLocation();
+                    return FMath::RadiansToDegrees(FMath::Atan2(D|AheadDir,FMath::Max(D.Z,1.)));
+                };
+                const double TargetLean=LeanOf(Live);
+                for (int32 Pass=0;Pass<2;++Pass)
+                {
+                    const FVector CurD=Pose[SpineTop].GetLocation()-Pose[Bones.Hips].GetLocation();
+                    const double CurLean=FMath::RadiansToDegrees(FMath::Atan2(CurD|AheadDir,FMath::Max(CurD.Z,1.)));
+                    const double Need=FMath::Max(0.,TargetLean-CurLean)*Low;
+                    if (Need<=.15) break;
+                    const double StepDeg=FMath::Min(Need*1.25,22.-AppliedCrouchDeg);
+                    if (StepDeg<=.05) break;
+                    AppliedCrouchDeg+=StepDeg;
+                    for (int32 C=0;C<UE_ARRAY_COUNT(LowerSpine);++C)
+                        if (const int32 Joint=Ref.FindBoneIndex(LowerSpine[C]); Pose.IsValidIndex(Joint))
+                            Turn(Pose,Ref,Joint,FQuat(SideAxis,FMath::DegreesToRadians(-StepDeg*LowerShare[C])));
+                }
+                // Keep the crouched trunk lean, but counter-rotate arms and weapon at the shoulders so the blow
+                // still travels along the view at the previous height instead of pointing at the ground.
+                if (AppliedCrouchDeg>.05)
+                {
+                    const int32 MainArm=Bones.Arm[Smash.bMirror ? 1 : 0];
+                    const int32 SupArm=Bones.Arm[Smash.bMirror ? 0 : 1];
+                    const int32 MainHand=Bones.Hand[Smash.bMirror ? 0 : 1];
+                    const int32 SupHand=Bones.Hand[Smash.bMirror ? 1 : 0];
+                    const int32 SupElbow=SupHand!=INDEX_NONE ? Bones.Parent[SupHand] : INDEX_NONE;
+                    if (Pose.IsValidIndex(MainArm) && Pose.IsValidIndex(SupArm) &&
+                        Pose.IsValidIndex(MainHand) && Pose.IsValidIndex(SupHand) && Pose.IsValidIndex(SupElbow))
+                    {
+                        const FTransform SupRel=Pose[SupHand].GetRelativeTransform(Pose[MainHand]);
+                        // Small +2 deg lift offsets the 2-3 cm shoulder drop of the forward crouched spine so butt height stays centered on the previous version.
+                        const double ArmFixDeg=AppliedCrouchDeg+FMath::Min(2.5,AppliedCrouchDeg*.18);
+                        const FQuat CounterArm(SideAxis,FMath::DegreesToRadians(ArmFixDeg));
+                        // Rigidly counter-rotate the weapon arm so elbow, wrist and primary grip stay untouched.
+                        Turn(Pose,Ref,MainArm,CounterArm);
+                        // Counter-rotate the support arm, then close the small shoulder-yaw offset onto the weapon grip
+                        // via exact 2-bone IK while preserving the support wrist's local rotation (zero added wrist excess).
+                        Turn(Pose,Ref,SupArm,CounterArm);
+                        const FVector Goal=(SupRel*Pose[MainHand]).GetLocation();
+                        const FVector Top=Pose[SupArm].GetLocation();
+                        const FVector Line=Goal-Top;
+                        const double A=FVector::Distance(Pose[SupElbow].GetLocation(),Top);
+                        const double B=FVector::Distance(Pose[SupHand].GetLocation(),Pose[SupElbow].GetLocation());
+                        if (A>1. && B>1. && Line.SizeSquared()>1.)
+                        {
+                            const double Long=FMath::Clamp(Line.Size(),10.,(A+B)*.998);
+                            const FVector Axis=Line.GetSafeNormal();
+                            FVector Out=FVector::VectorPlaneProject(Pose[SupElbow].GetLocation()-Top,Axis);
+                            if (Out.SizeSquared()>1e-6)
+                            {
+                                Out=Out.GetSafeNormal();
+                                const double Along=(A*A-B*B+Long*Long)/(2.*Long);
+                                const FVector Bend=Top+Axis*Along+Out*FMath::Sqrt(FMath::Max(0.,A*A-Along*Along));
+                                Turn(Pose,Ref,SupArm,FQuat::FindBetweenVectors(Pose[SupElbow].GetLocation()-Top,Bend-Top));
+                                Turn(Pose,Ref,SupElbow,FQuat::FindBetweenVectors(Pose[SupHand].GetLocation()-Pose[SupElbow].GetLocation(),Top+Axis*Long-Pose[SupElbow].GetLocation()));
+                            }
+                        }
+                    }
+                }
+            }
+
+            // Steady head on the target for long guns: counter-rotate excess head yaw and part of crouch pitch.
+            if (bCombatLong && NeckBase!=INDEX_NONE && Pose.IsValidIndex(NeckBase))
+            {
+                const int32 HeadBone=Ref.FindBoneIndex(TEXT("head"));
+                if (HeadBone!=INDEX_NONE && Pose.IsValidIndex(HeadBone))
+                {
+                    const FVector LiveFwd=Live[HeadBone].GetRotation().RotateVector(FVector::RightVector);
+                    const FVector CurFwd=Pose[HeadBone].GetRotation().RotateVector(FVector::RightVector);
+                    const double YawDiff=FMath::FindDeltaAngleRadians(FMath::Atan2(LiveFwd.Y,LiveFwd.X),FMath::Atan2(CurFwd.Y,CurFwd.X));
+                    const double CounterYaw=-FMath::Clamp(FMath::RadiansToDegrees(YawDiff),-25.,25.)*.55*Weight;
+                    const double CounterPitch=AppliedCrouchDeg*.55;
+                    const FQuat NeckFix=FQuat(FVector::UpVector,FMath::DegreesToRadians(CounterYaw*.45))*
+                        FQuat(SideAxis,FMath::DegreesToRadians(CounterPitch*.45));
+                    const FQuat HeadFix=FQuat(FVector::UpVector,FMath::DegreesToRadians(CounterYaw*.55))*
+                        FQuat(SideAxis,FMath::DegreesToRadians(CounterPitch*.55));
+                    Turn(Pose,Ref,NeckBase,NeckFix);
+                    Turn(Pose,Ref,HeadBone,HeadFix);
+                }
+            }
+
+            // Lean the strike with the spine within the aiming pitch limits when looking up or down.
+            const double RawPitch=FRotator::NormalizeAxis(double(Runner.GetBaseAimRotation().Pitch));
+            const double MaxDown=FMath::Lerp(-55.,-30.,Low);
+            const double LeanDeg=FMath::Clamp(RawPitch,MaxDown,30.)*Weight;
+            if (FMath::Abs(LeanDeg)>.05)
+            {
+                // Looking down standing with a long gun hinges more at the lower spine so the weapon clears the torso;
+                // crouched already leans from the lower spine, so keep the standard pitch distribution there.
+                constexpr double DownShare[]={.50,.32,.18};
+                const double DownWeight=bCombatLong && LeanDeg<0. ? 1.-Low : 0.;
+                for (int32 C=0;C<UE_ARRAY_COUNT(Chain);++C)
+                    if (const int32 Joint=Ref.FindBoneIndex(Chain[C]); Pose.IsValidIndex(Joint))
+                        Turn(Pose,Ref,Joint,FQuat(SideAxis,FMath::DegreesToRadians(LeanDeg*FMath::Lerp(Share[C],DownShare[C],DownWeight))));
+            }
         }
         if (bArmed)
         {
@@ -591,7 +852,7 @@ namespace PryorsSmash
             if (Hand==INDEX_NONE || Keys[Hand]==INDEX_NONE) return;
             const auto Grip=[&](bool bLow,double After)
             {
-                const auto& Take=*Strikes->Find(Smash.Weapon,Body->Throw.bHush,Smash.Model,bLow);
+                const auto& Take=*StrikeTake(bLow);
                 const FBlow Blow{*Strikes,Take,After,After,1.,Smash.bMirror};
                 FTransform Weapon=Blow.Track(Strikes->Moving+1),Palm=Blow.Track(Keys[Hand]+1);
                 if (Smash.bMirror) Weapon.SetRotation(Weapon.GetRotation()*FQuat(0.,0.,1.,0.));
@@ -600,7 +861,8 @@ namespace PryorsSmash
             };
             const auto Held=[&](bool bLow)
             {
-                const FBlow Now=BlowAt(*Strikes,*Strikes->Find(Smash.Weapon,Body->Throw.bHush,Smash.Model,bLow),Plans[bLow],T,Smash.bMirror);
+                if (Smash.bCombat) return Grip(bLow,CombatAfter);
+                const FBlow Now=BlowAt(*Strikes,*StrikeTake(bLow),Plans[bLow],T,Smash.bMirror);
                 FTransform Out;
                 Out.Blend(Grip(bLow,Now.From),Grip(bLow,Now.To),Now.Share);
                 return Out;

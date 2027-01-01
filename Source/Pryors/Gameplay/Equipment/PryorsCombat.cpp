@@ -313,6 +313,8 @@ void APryorsCharacter::React_Implementation(FVector_NetQuantizeNormal Direction)
 #if !UE_BUILD_SHIPPING
         if (HurtCues[Last] && PryorsSfx::CanPlay(GetWorld()) && FParse::Param(FCommandLine::Get(),TEXT("PryorsBoxingNet")))
             UE_LOG(LogTemp,Display,TEXT("BOX_NET audio victim cue=%s"),*HurtCues[Last]->GetName());
+        if (HurtCues[Last] && PryorsSfx::CanPlay(GetWorld()) && FParse::Param(FCommandLine::Get(),TEXT("PryorsWeaponStrikeNet")))
+            UE_LOG(LogTemp,Display,TEXT("STRIKE_NET audio victim cue=%s"),*HurtCues[Last]->GetName());
 #endif
         if (FParse::Param(FCommandLine::Get(),TEXT("PryorsDamageNet")))
             UE_LOG(LogTemp,Display,TEXT("PRYORS_HURT take=%d loaded=%d"),Last,int32(HurtCues[Last]!=nullptr));
@@ -398,6 +400,11 @@ void APryorsCharacter::ResetView_Implementation(FVector Place)
     Feedback.Reset();
     NextAttempt=BoltAttempt=0;
     NextAutoReload=0;
+    WeaponStrikeVisualStart=-10.;
+    WeaponStrikeVisualToken=0.;
+    LocalWeaponStrikeReady=0.;
+    WeaponStrikeWeapon=INDEX_NONE;
+    bWeaponStrikePredicted=bWeaponStrikeConfirmed=bAimButtonHeld=false;
     StopFire();
     EndAim();
     UnCrouch();
@@ -409,6 +416,10 @@ void APryorsCharacter::StartLife(FVector Where,FRotator Facing)
     ResetUtilities();
     GetCharacterMovement()->StopMovementImmediately();
     UseStart=ReturnAt=0;
+    WeaponStrikeStamp=WeaponStrikeReady=LocalWeaponStrikeReady=WeaponStrikeVisualToken=0.;
+    WeaponStrikeVisualStart=-10.;
+    WeaponStrikeWeapon=INDEX_NONE;
+    bWeaponStrikePending=bWeaponStrikePredicted=bWeaponStrikeConfirmed=bAimButtonHeld=false;
     ClearSurrender();
     ClearCustody();
     bKnocked=false;
@@ -481,7 +492,11 @@ void APryorsCharacter::UpdateState(float Dt)
         if (bSeated && !Ride && Motions.IsValidIndex(8) && Motions[8]) BodyMesh->SetPlayRate(1.f);
         bSeated=Ride!=nullptr;
         bRagdoll=Out();
-        bFiring=bAiming=false;
+        bFiring=bAiming=bAimButtonHeld=false;
+        bWeaponStrikePredicted=bWeaponStrikeConfirmed=false;
+        WeaponStrikeVisualStart=-10.;
+        WeaponStrikeVisualToken=0.;
+        if (HasAuthority()) { WeaponStrikeStamp=0.; bWeaponStrikePending=false; }
         Flash->SetIntensity(0);
         OuterProp->SetVisibility(false,true);
         LastPose=-1;

@@ -15,7 +15,7 @@ enum class EPryorsAction : uint8
     Forward, Backward, Left, Right, Jump, Run, Crouch, Slow, Fire, Aim, Reload, Swap, Shoulder, Pendant,
     Use, Inventory, Car, LookBack, Drop, Pass, Caldera, Ping, PingSecond, Map, Scores, Report, Guide, Menu, FastMove, PushToTalk,
     Slot1, Slot2, Slot3, Slot4, Slot5, Slot6, Slot7, Slot8, Slot9, Slot10, NextItem, PreviousItem, CipherLeft, CipherUp, CipherRight,
-    Garage, Flight, Admin, TestZoneRoom, Leave, Horn, Sight, Siren,
+    Garage, Flight, Admin, TestZoneRoom, Leave, Horn, Sight, Siren, Strike,
     Count
 };
 
