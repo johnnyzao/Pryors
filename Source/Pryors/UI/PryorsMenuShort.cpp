@@ -74,7 +74,7 @@ FBox2f APryorsGallery::ShortArea(int32 Row) const
         All+=Long+WordsGap;
     }
     if (Own<=0) return FBox2f(ForceInit);
-    return Box(1230-All+Before-WordsGap*.5f,616,Own+WordsGap,40);
+    return Box(WorkbenchRight-All+Before-WordsGap*.5f,616,Own+WordsGap,40);
 }
 
 int32 APryorsGallery::ShortHit(FVector2D At) const

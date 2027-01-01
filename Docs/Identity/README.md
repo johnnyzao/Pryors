@@ -128,7 +128,7 @@ Never set small text or numbers in Grenze Gotisch, and never a whole word of it 
 - A caption sits **on the object** with its key. Obvious captions do not exist.
 - The hotbar is closed: six slots, white flat silhouettes when empty, effects as small boxes.
 - Technical readouts are small bare letters at the edge.
-- Basement: no HUD, only the key captions. Pipas: the normal match HUD, but nobody can fire.
+- Basement: only the key captions and the player's Pry balance. Show the same balance on the main menu, aligned with Quit below the performance line. Hide it on all pages. The Store keeps its own balance. Pipas uses the normal match HUD without Pry, and nobody can fire.
 - **Opponent visibility, 31 December 2026.** When an opponent is concealed, hide every overhead cue, including the dot, name and Dazed icon. Do not allow marking the opponent through cover, dense smoke, gas, dust or foliage.
 - Details in [HUD](HUD.md) and [Nametags](../Nametags.md).
 

@@ -6,6 +6,7 @@
 #include "PryorsTrade.h"
 #include "PryorsPaper.h"
 #include "PryorsMenu.h"
+#include "PryorsInk.h"
 #include "PryorsCave.h"
 #include "PryorsMenuScene.h"
 #include "PryorsProfile.h"
@@ -327,7 +328,21 @@ int32 UPryorsGalleryUI::PaintMenu(const APryorsGallery& Player,const FGeometry& 
         return Layer;
     }
 
-    // 2. The bar. Balances only show inside the Store.
+    // Workbench and the walkable basement share the right edge of Quit.
+    if (!bShowBoot && Player.Basement && Player.Basement->Shown() && !Player.PageOpen() &&
+        !Player.Away() && Player.FootCut<0 && !Player.GetWorldTimerManager().IsTimerActive(Player.Leaving))
+    {
+        const FString Balance=PryorsStoreCase::Price(PryorsSC::Get().Balance());
+        constexpr float BalancePx=16;
+        // Measure at the final scale so glyph rounding does not move the right edge.
+        const float BalanceScale=FMath::Max(.01f,S*float(G.GetAccumulatedLayoutTransform().GetScale()));
+        const auto BalanceFont=PryorsType::Font(PryorsType::EFace::Label,BalancePx*.75f);
+        const float BalanceWidth=FSlateApplication::Get().GetRenderer()->GetFontMeasureService()->Measure(Balance,BalanceFont,BalanceScale).X/BalanceScale;
+        Pen.Label(PryorsMenu::WorkbenchRight-BalanceWidth,Player.ShortMenu() ? 32.f : 64.f,
+            BalancePx,Balance,PryorsInk::Bone,0,false,true);
+    }
+
+    // 2. The bar.
     auto& Stage=Player.Stage;
     const float Dt=Stage.Clock.Tick();
     if (Stage.Page!=0) { Stage.Page=0; Stage.Entered=0; }

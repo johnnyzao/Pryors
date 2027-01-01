@@ -58,6 +58,9 @@ public:
     static FVector At(int32 Spot);
     // Third person camera of a match, in the units of the room.
     void View(FVector& Eye,FRotator& Turn);
+#if !UE_BUILD_SHIPPING
+    void SetTestLook(FRotator Turn) { Look=Turn; }
+#endif
     // A page takes the picture: its shot goes from zero to one, the lamps of the room go down and the body leaves the way.
     void Yield(double Page,const FVector& Eye);
 

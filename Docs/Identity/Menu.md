@@ -8,7 +8,7 @@ Approved by the player on 22 December 2026. The main menu shows the player's own
 - **Five scenes.** Pistol, grenade, rifle, cash and rifle on the shoulder. All five pass before any repeats and the same one never comes twice in a row.
 - **Light.** One hard side light with half of the face in shadow. Do not soften it.
 - **Title.** The whole word PRYORS in the approved letters, brought by the [entry](Entry.md) to the lower left corner. The player asked to keep it on 22 December 2026.
-- **Interface.** One centred line at the top, approved in the preview on 22 December 2026 and **not yet seen in the game**: PLAY a little larger, then PHONE, POLICE FILE, WARDROBE, GUILD, STORE, SETTINGS and QUIT. Left and right move, the mouse too. The focus is white and the rest is grey, with no plate or icon. Nothing else covers the room and the room does not react to the mouse. The SC balance only shows inside the Store. The money joins it there with the new Store page.
+- **Interface.** One centred line at the top, approved in the preview on 22 December 2026 and **not yet seen in the game**: PLAY a little larger, then PHONE, POLICE FILE, WARDROBE, GUILD, STORE, SETTINGS and QUIT. Left and right move, the mouse too. The focus is white and the rest is grey, with no plate or icon. The room does not react to the mouse.
 - **TestZone, temporary.** Since 22 December 2026 it is the fourth destination of the world map (PLAY, key `4`) and has no row in the menu, at the player's request.
 - **Map.** PLAY takes the camera across the basement to a paper map on the wall bench. See [World map](#world-map--table).
 - **Music.** One theme for the opening and every page, [Guitarra](../../Assets/Interface/Menu/Music/README.md), with its own **Music** volume. Never in a match, the city or My Base. The sounds of the menu sit beside it, not above it.
@@ -32,6 +32,8 @@ Review with `-PryorsBasementProbe=<folder>` on `/Game/Pryors/Maps/Menu -game`: i
 # Short menu · PLAY enters the basement
 
 ## Selected layout · Workbench
+
+**Pry, 31 December 2026.** On the main menu and on foot in the basement, show the local Store balance below the performance line, aligned with the right edge of Quit. Use the Store's grouped amount, bone lettering and shared shadow without a plate, icon, button or animation. Hide this line on every page, including the Store, which shows its own balance. Read the current amount again on return. Never show it on the match HUD, including Pipas.
 
 On 26 December 2026 the player chose **3 · Workbench** from the five main menu layouts in `output/menu-studio/index.html`. The reference capture is `output/menu-studio-comparison/1366-3.jpg`. Keep the approved PRYORS lettering and PLAY together. Group the Wardrobe portrait, Season Pass and Collection as three photographs on the workbench, with Settings and Quit separate. Keep MAP off the main menu. PLAY enters the basement.
 

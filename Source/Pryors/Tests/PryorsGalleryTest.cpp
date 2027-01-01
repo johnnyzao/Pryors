@@ -3,6 +3,9 @@
 #if !UE_BUILD_SHIPPING
 #include "PryorsMenu.h"
 #include "PryorsSCView.h"
+#include "PryorsBooking.h"
+#include "../Commerce/PryorsLocalCommerce.h"
+#include "Identity/PryorsPlayerName.h"
 #include "PryorsCar.h"
 #include "PryorsConnection.h"
 #include "PryorsCollectionWeapons.h"
@@ -21,6 +24,7 @@
 #include "InputKeyEventArgs.h"
 #include "Misc/CommandLine.h"
 #include "Misc/Parse.h"
+#include "Misc/Paths.h"
 #include "UnrealClient.h"
 
 // Packaged menu smoke test (-GalleryTest [-GalleryShots=<folder>]): menu art,
@@ -54,6 +58,79 @@ void APryorsGallery::Test()
     if (GetNetMode()!=NM_Standalone || GetWorld()->GetGameState<APryorsGameState>() ||
         GetWorld()->GetAuthGameMode<APryorsGameMode>() || GetPawn())
         return Finish(false);
+    if (FParse::Param(FCommandLine::Get(),TEXT("MenuBalanceTest")))
+    {
+        FString Profile,Shots;
+        const FString Root=FPaths::ConvertRelativePathToFull(FPaths::ProjectDir()/TEXT("output"));
+        if (!FParse::Value(FCommandLine::Get(),TEXT("SCProfile="),Profile) ||
+            !FParse::Value(FCommandLine::Get(),TEXT("GalleryShots="),Shots) ||
+            !FPaths::IsUnderDirectory(Shots,Root) || !FPaths::IsUnderDirectory(Profile,Shots) ||
+            !FPaths::IsUnderDirectory(FPaths::ConvertRelativePathToFull(FPaths::ProjectSavedDir()),Shots) ||
+            Now>120) return Finish(false);
+        using PryorsStoreCase::EAt;
+        auto& Wallet=PryorsSC::Get();
+        switch (Step)
+        {
+        case 0:
+            if (!ShortMenu() || !Basement->Shown() || Now<8 || GFrameCounter<80) return;
+            if (FPryorsBooking::StoredName().Len()!=PryorsPlayerName::MaxLength ||
+                Wallet.Balance()!=PryorsSC::MaxBalance || Wallet.Owns(0)) return Finish(false);
+            Capture(TEXT("menu5-main.png"));
+            break;
+        case 1: MenuRow=PryorsMenu::Enter; Key(EKeys::Enter); break;
+        case 2:
+            if (!bOnFoot || FootCut>=0 || !Cave) return;
+            Capture(TEXT("menu5-foot.png"));
+            break;
+        case 15: OpenMap(); break;
+        case 16:
+            if (!bMap || !WorldMap.There() || WorldMap.Since<.5f) return;
+            Capture(TEXT("menu5-map.png"));
+            break;
+        case 17: Key(EKeys::Escape); break;
+        case 18:
+            if (PageOpen() || WorldMap.Fly>0) return;
+            OpenStore(0);
+            break;
+        case 19:
+            if (Store.At!=EAt::Main) return;
+            Capture(TEXT("menu5-store.png"));
+            break;
+        case 20: Key(EKeys::Enter); break;
+        case 21:
+            if (Store.At!=EAt::Close) return;
+            PryorsStoreCase::Key(Store,EKeys::Enter,false);
+            break;
+        case 22:
+            if (!Store.bDone) return;
+            PryorsStoreCase::KeyUp(Store,EKeys::Enter);
+            if (!Wallet.Owns(0) || Wallet.Balance()!=PryorsSC::MaxBalance-1200) return Finish(false);
+            Capture(TEXT("menu5-receipt.png"));
+            break;
+        case 23: Key(EKeys::Escape); break;
+        case 24:
+            if (Store.At!=EAt::Main) return;
+            Key(EKeys::Escape);
+            break;
+        case 25:
+            if (PageOpen() || Store.View.Fly>0 || !bOnFoot) return;
+            Capture(TEXT("menu5-foot-after.png"));
+            break;
+        case 26: Key(EKeys::Escape); break;
+        case 27:
+            if (bOnFoot || FootCut>=0) return;
+            Next=Now+1;
+            break;
+        case 28: Capture(TEXT("menu5-main-after.png")); break;
+        case 29: return Finish(!PageOpen() && Wallet.Balance()==PryorsSC::MaxBalance-1200);
+        default:
+            Cave->SetTestLook(FRotator(-4,30*(Step-3),0));
+            Capture(*FString::Printf(TEXT("menu5-angle-%02d.png"),Step-3));
+            break;
+        }
+        ++Step;
+        return;
+    }
     int32 Walkers=0;
     for (TActorIterator<APryorsCharacter> It(GetWorld());It;++It)
     {

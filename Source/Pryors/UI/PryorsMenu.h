@@ -21,6 +21,7 @@ namespace PryorsMenu
 
     // The short menu, 25 December 2026 (PryorsMenuShort.cpp): its own rows come after those of the bar.
     constexpr int32 Enter = Count, Offer = Count + 1;
+    constexpr float WorkbenchRight = 1230;
     // One value, Pryors.FullMenu in DefaultEngine.ini, brings the whole bar back.
     bool Full();
     // The short menu keeps the name beside its button.
