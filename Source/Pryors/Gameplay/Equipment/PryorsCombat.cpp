@@ -379,6 +379,7 @@ void APryorsGameMode::Eliminate(APryorsCharacter* Victim,bool bArrest)
     if (auto* PC=Cast<APryorsPlayerController>(Victim->GetController()); PC && !bArrest)
     {
         const auto* Identity=Victim->GetPlayerState<APryorsPlayerState>();
+        PC->ExpireAdminWeapons(*Victim);
         const bool bPractice=PryorsAlpha::Equips(GetWorld());
         const bool bCivilian=!bPractice && GetGameState<APryorsGameState>()->bCity &&
             Identity && Identity->Profile==PryorsCity::Civil;

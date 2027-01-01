@@ -176,7 +176,6 @@ void FPryorsAdminMenu::BuildTree(const APryorsPlayerController& PC)
             if (!ByDesign.Contains(Design))
             {
                 FRow Out=Make(Entry.Name,RarityName((Entry.Index>>8)&255),TEXT("Equip"));
-                if (WeaponDesigns::IsTrial(Design)) Out->Detail=(Out->Detail.IsEmpty() ? FString() : PryorsText::Show(Out->Detail)+TEXT(" · "))+PryorsText::Show(TEXT("Only available in TestZone"));
                 Out->Label=TEXT("Level");
                 ByDesign.Add(Design,Out);
                 Guns->Kids.Add(Out);

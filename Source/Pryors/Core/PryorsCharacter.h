@@ -116,6 +116,11 @@ public:
     UPROPERTY(Replicated) uint8 SidearmDesign = 1; // The pistol in the second slot.
     UPROPERTY(Replicated) uint8 PrimaryLevel = 0;
     UPROPERTY(Replicated) uint8 SecondaryLevel = 0;
+    UPROPERTY(Replicated) uint8 AdminWeaponSlots = 0;
+    bool AdminWeapon(int32 Design) const
+    {
+        return (Design==PrimaryDesign && (AdminWeaponSlots&1)) || (Design==SidearmDesign && (AdminWeaponSlots&2));
+    }
     uint8 WeaponLevel() const { return FMath::Min<uint8>(bCompact ? SecondaryLevel : PrimaryLevel,2); }
     UPROPERTY(Replicated) uint8 Pendant = 0;
     // Three two-bit choices per design. Selection is made in the training inventory.
@@ -508,7 +513,7 @@ private:
 
     UPROPERTY() TArray<TObjectPtr<class UAnimSequence>> Motions;
     UPROPERTY() TArray<TObjectPtr<class UStaticMesh>> Models;
-    UPROPERTY() TArray<TObjectPtr<class UStaticMesh>> LevelModels; // PryorsWeaponLevels; empty outside the TestZone
+    UPROPERTY() TArray<TObjectPtr<class UStaticMesh>> LevelModels; // Preloaded in the lab, otherwise loaded per replicated sample
 
     UPROPERTY() TArray<TObjectPtr<USoundBase>> ModelSounds;
     UPROPERTY() TArray<TObjectPtr<USoundBase>> WeaponTakes; // PryorsWeaponBank

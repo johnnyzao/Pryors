@@ -273,7 +273,12 @@ bool FPryorsAdminMenu::Draw(AHUD& HUD,UCanvas& Canvas,APryorsPlayerController& P
 
     Y+=26;
     const float InfoTop=Y;
-    if (!Status.IsEmpty()) Pen.Write(Status,X+Pad,Y+11,19,EFace::Name,1,0,430);
+    if (Clock<PlacedUntil && !Status.IsEmpty()) Pen.Write(Status,X+Pad,Y+11,19,EFace::Name,1,0,430);
+    else if (Ghost.IsValid() && Ghost->IsHidden() && !bSiteReady)
+        Pen.Write(TEXT("Finding an open spot"),X+Pad,Y+11,19,EFace::Name,1,0,430);
+    else if (bSiteReady && SiteDistance>=1 && Ghost.IsValid() && !Status.StartsWith(TEXT("Too many")))
+        Pen.Write(FString::Printf(TEXT("Open spot %.1f m away"),SiteDistance*.01),X+Pad,Y+11,19,EFace::Name,1,0,430);
+    else if (!Status.IsEmpty()) Pen.Write(Status,X+Pad,Y+11,19,EFace::Name,1,0,430);
     else if (Now)
     {
         if (Query && !Now->Path.IsEmpty()) { Pen.Write(Now->Path,X+Pad,Y+10,14.5f,EFace::Text,1,0,0,false); Y+=20; }

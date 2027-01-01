@@ -650,7 +650,7 @@ bool APryorsCar::ApplyFleetVariant(int32 Variant)
             const auto& Visual=Custom ? *Custom : *Part.Geometry;
             Mesh=Part.Name.ToString().StartsWith(TEXT("Roda_"))
                 ? PryorsFleetMeshes::Build(Visual,Visual.Points,Drawing)
-                : PryorsFleetMeshes::BuildDentable(Visual,Drawing);
+                : PryorsFleetMeshes::BuildDentable(Visual,Drawing,ActorHasTag(TEXT("AdminPlacement")));
         }
         if (bRender && !Mesh) return false;
         Meshes.Add(Mesh);
@@ -760,7 +760,7 @@ bool APryorsCar::ApplyFleetVariant(int32 Variant)
         Piece->SetupAttachment(Body);
         Piece->SetCollisionEnabled(ECollisionEnabled::NoCollision);
         const auto Custom=CustomFleet ? PryorsKoukiParts::Fit(Part,Workshop,Variant,true) : nullptr;
-        Piece->SetStaticMesh(PryorsFleetMeshes::BuildDentable(Custom ? *Custom : *Part.Geometry,Cover));
+        Piece->SetStaticMesh(PryorsFleetMeshes::BuildDentable(Custom ? *Custom : *Part.Geometry,Cover,ActorHasTag(TEXT("AdminPlacement"))));
         const int32 Index=MotorParts.Num();
         const FVector Origin=Part.Offset+FVector(0,0,-14);
         if (Index<5) HoodAnchors[Index]=Origin;

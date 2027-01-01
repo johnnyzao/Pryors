@@ -1,5 +1,8 @@
 #include "PryorsHelicopter.h"
 #include "PryorsCharacter.h"
+#include "PryorsWater.h"
+#include "PryorsConnection.h"
+#include "Net/UnrealNetwork.h"
 #include "PryorsContact.h"
 #include "PryorsImpactRules.h"
 #include "PryorsArc.h"
@@ -9,6 +12,8 @@
 #include "Camera/CameraTypes.h"
 #include "Camera/PlayerCameraManager.h"
 #include "Misc/PackageName.h"
+#include "Misc/CommandLine.h"
+#include "Misc/Parse.h"
 #include "Components/BoxComponent.h"
 #include "Components/CapsuleComponent.h"
 #include "Components/StaticMeshComponent.h"
@@ -31,7 +36,10 @@ namespace
 APryorsHelicopter::APryorsHelicopter()
 {
     PrimaryActorTick.bCanEverTick=true;
-    bReplicates=false;
+    bReplicates=true;
+    SetReplicateMovement(true);
+    PilotMovement.LocationQuantizationLevel=EVectorQuantization::RoundTwoDecimals;
+    PilotMovement.RotationQuantizationLevel=ERotatorQuantization::ShortComponents;
     auto* Hull=CreateDefaultSubobject<UBoxComponent>(TEXT("Hull"));
     SetRootComponent(Hull);
     Hull->SetBoxExtent(CabinExtent);
@@ -43,15 +51,84 @@ APryorsHelicopter::APryorsHelicopter()
     TailRotor=CreateDefaultSubobject<UStaticMeshComponent>(TEXT("TailRotor"));
     for (auto* Part : {Body.Get(),MainRotor.Get(),TailRotor.Get()})
         Part->SetCollisionEnabled(ECollisionEnabled::NoCollision);
+    for (auto* Part : {Body.Get(),MainRotor.Get(),TailRotor.Get()}) Part->SetIsReplicated(true);
     MainRotor->SetupAttachment(Body);
     MainRotor->SetRelativeLocation(FVector(0,0,305));
     TailRotor->SetupAttachment(Body);
     TailRotor->SetRelativeLocation(FVector(-569.166667,-31,188.333333));
 }
 
+// Match ResolveSkids at rest, including its limit on the gap between supports.
+// The pawn stays upright. Only the body and its swept parts follow the incline.
+bool APryorsHelicopter::LandingSite(UWorld& World,FVector Ground,float Heading,const FCollisionQueryParams& Query,FTransform& Out)
+{
+    const FQuat Facing=FRotator(0,Heading,0).Quaternion();
+    const auto* Water=World.GetSubsystem<UPryorsWater>();
+    double Low=UE_BIG_NUMBER,High=-UE_BIG_NUMBER;
+    FVector Normal=FVector::ZeroVector;
+    for (double X : {-109.,155.})
+    for (double Y : {-118.33,118.33})
+    {
+        const FVector Arm=Facing.RotateVector(FVector(X,Y,0)), At=Ground+Arm;
+        FHitResult Hit;
+        if (!World.LineTraceSingleByChannel(Hit,At+FVector(0,0,50),At-FVector(0,0,60),ECC_WorldDynamic,Query) ||
+            Hit.bStartPenetrating || Hit.ImpactNormal.Z<MinSupportZ || (Water && Water->Covers(Hit.ImpactPoint)) ||
+            !Hit.GetComponent() || Hit.GetComponent()->GetCollisionObjectType()!=ECC_WorldStatic) return false;
+        const double Z=Hit.ImpactPoint.Z+FVector::DotProduct(Arm,Hit.ImpactNormal)/Hit.ImpactNormal.Z;
+        High=FMath::Max(High,Z);
+        Low=FMath::Min(Low,Z);
+        Normal+=Hit.ImpactNormal;
+    }
+    if (High-Low>8) return false;
+    Normal.Normalize();
+    const FVector Centre(Ground.X,Ground.Y,High+CentreHeight/Normal.Z);
+    const FVector Local=Facing.UnrotateVector(Normal);
+    const FQuat Turn=Facing*FRotator(FMath::RadiansToDegrees(std::atan2(-Local.X,Local.Z)),0,
+        FMath::RadiansToDegrees(std::asin(Local.Y))).Quaternion();
+    if (World.OverlapBlockingTestByChannel(Centre,Facing,ECC_WorldDynamic,FCollisionShape::MakeBox(CabinExtent),Query)) return false;
+    // Keep characters, parked vehicles and loose objects out from underneath
+    // the skids, including crouching characters between the support samples.
+    if (World.OverlapAnyTestByObjectType(Centre+Turn.RotateVector(FVector(15,0,-66)),Turn,
+        FCollisionObjectQueryParams(ECC_TO_BITFIELD(ECC_Pawn)|ECC_TO_BITFIELD(ECC_WorldDynamic)|ECC_TO_BITFIELD(ECC_PhysicsBody)),
+        FCollisionShape::MakeBox(FVector(192,127,76)),Query)) return false;
+    const FQuat Along(FVector::RightVector,UE_HALF_PI);
+    // Check both the parked attitude and the vertical path as the body levels out.
+    for (const FQuat& Tilt : {Turn,Facing})
+    {
+        auto Blocked=[&](FVector Offset,const FQuat& Rotation,const FCollisionShape& Shape)
+        {
+            FHitResult Hit;
+            const FVector Start=Centre+Tilt.RotateVector(Offset)+(Tilt.Equals(Turn) ? FVector::ZeroVector : FVector(0,0,100));
+            return World.SweepSingleByChannel(Hit,Start,Start+FVector(0,0,650),Tilt*Rotation,ECC_WorldDynamic,Shape,Query);
+        };
+        if (Blocked(FVector::ZeroVector,FQuat::Identity,FCollisionShape::MakeBox(CabinExtent)) ||
+            Blocked(FVector(155,0,-12),FQuat::Identity,FCollisionShape::MakeSphere(88)) ||
+            Blocked(FVector(-365,0,27),Along,FCollisionShape::MakeCapsule(35,207)) ||
+            Blocked(FVector(-569,-31,43),FQuat::Identity,FCollisionShape::MakeSphere(83))) return false;
+        for (int32 I=0;I<6;++I)
+            if (Blocked(FVector(0,0,150),FQuat(FVector::UpVector,I*UE_PI/6.),FCollisionShape::MakeBox(FVector(404,105,14)))) return false;
+        if (Facing.Equals(Turn)) break;
+    }
+    bool Access=false;
+    for (double Side : {-1.,1.})
+    {
+        if (World.OverlapBlockingTestByChannel(Centre+Turn.RotateVector(FVector(25,Side*118.33,-131)),
+            Turn*Along,ECC_WorldDynamic,FCollisionShape::MakeCapsule(6,175),Query)) return false;
+        const FVector Door=Centre+Facing.RotateVector(FVector(0,195*Side,0));
+        FHitResult Floor;
+        if (World.LineTraceSingleByChannel(Floor,Door,Door-FVector(0,0,215),ECC_WorldDynamic,Query) &&
+            Floor.ImpactNormal.Z>.75 && Floor.GetComponent() && Floor.GetComponent()->GetCollisionObjectType()==ECC_WorldStatic &&
+            (!Water || !Water->Covers(Floor.ImpactPoint)) &&
+            !World.OverlapBlockingTestByChannel(Floor.ImpactPoint+FVector(0,0,103),FQuat::Identity,ECC_Pawn,
+                FCollisionShape::MakeCapsule(42,96),Query)) Access=true;
+    }
+    Out=FTransform(Turn,Centre);
+    return Access;
+}
+
 APryorsHelicopter* APryorsHelicopter::Create(UWorld& World,FVector Ground,float Heading)
 {
-    if (World.GetNetMode()!=NM_Standalone) return nullptr;
+    if (World.GetNetMode()==NM_Client) return nullptr;
     auto* Cabin=LoadObject<UStaticMesh>(nullptr,TEXT("/Game/Pryors/Art/Helicopter/SM_Body.SM_Body"));
     auto* Main=LoadObject<UStaticMesh>(nullptr,TEXT("/Game/Pryors/Art/Helicopter/SM_MainRotor.SM_MainRotor"));
     auto* Tail=LoadObject<UStaticMesh>(nullptr,TEXT("/Game/Pryors/Art/Helicopter/SM_TailRotor.SM_TailRotor"));
@@ -59,11 +136,11 @@ APryorsHelicopter* APryorsHelicopter::Create(UWorld& World,FVector Ground,float 
     auto* BrokenHub=LoadObject<UStaticMesh>(nullptr,TEXT("/Game/Pryors/Art/Helicopter/SM_RotorBroken.SM_RotorBroken"),nullptr,LOAD_NoWarn);
     if (!Cabin || !Main || !Tail) return nullptr;
     const FRotator Facing(0,Heading,0);
-    if (World.OverlapBlockingTestByChannel(Ground+FVector(0,0,185),Facing.Quaternion(),
-        ECC_WorldDynamic,FCollisionShape::MakeBox(FVector(655,445,175)))) return nullptr;
+    FTransform Site;
+    if (!LandingSite(World,Ground,Heading,FCollisionQueryParams(SCENE_QUERY_STAT(AdminCreate),false),Site)) return nullptr;
     FActorSpawnParameters Params;
     Params.SpawnCollisionHandlingOverride=ESpawnActorCollisionHandlingMethod::DontSpawnIfColliding;
-    auto* H=World.SpawnActor<APryorsHelicopter>(Ground+FVector(0,0,CentreHeight+2),Facing,Params);
+    auto* H=World.SpawnActor<APryorsHelicopter>(Site.GetLocation(),Facing,Params);
     if (!H) return nullptr;
     H->Body->SetStaticMesh(Cabin);
     H->MainRotor->SetStaticMesh(Main);
@@ -71,30 +148,53 @@ APryorsHelicopter* APryorsHelicopter::Create(UWorld& World,FVector Ground,float 
     H->BrokenHub=BrokenHub;
     H->TailRotor->SetStaticMesh(Tail);
     H->Flight.Heading=Heading;
-    H->Flight.Grounded=false;
+    H->SupportNormal=Site.GetRotation().GetUpVector();
+    H->AppliedTilt=Facing.Quaternion().Inverse()*Site.GetRotation();
+    H->Clearance=0;
+    H->Flight.Grounded=true;
     return H;
 }
 
 void APryorsHelicopter::Stand(const FVector& Ground,float Heading)
 {
-    if (Rider) return;
-    SetActorLocationAndRotation(Ground+FVector(0,0,CentreHeight+2),FRotator(0,Heading,0),false,nullptr,ETeleportType::TeleportPhysics);
+    if (Rider || !HasAuthority()) return;
+    FTransform Site;
+    if (!LandingSite(*GetWorld(),Ground,Heading,FCollisionQueryParams(SCENE_QUERY_STAT(AdminStand),false,this),Site)) return;
+    SetActorLocationAndRotation(Site.GetLocation(),FRotator(0,Heading,0),false,nullptr,ETeleportType::TeleportPhysics);
     Flight.Heading=Heading;
-    Flight.Grounded=false;
+    Flight.Vx=Flight.Vy=Flight.Vz=Flight.YawRate=0;
+    Flight.Grounded=true;
+    SupportNormal=Site.GetRotation().GetUpVector();
+    AppliedTilt=GetActorQuat().Inverse()*Site.GetRotation();
+    Clearance=0;
+    ForceNetUpdate();
 }
 
 bool APryorsHelicopter::Board(APryorsCharacter& Pilot)
 {
     auto* PC=Cast<APlayerController>(Pilot.GetController());
     if (!PC || Rider || Flight.MainLost || !PryorsFlight::Settled(Flight) || !Pilot.OnFootNow() || Pilot.IsHidden() || !Pilot.GetActorEnableCollision() ||
-        GetNetMode()!=NM_Standalone || !Pilot.GetCharacterMovement()->IsMovingOnGround()) return false;
+        !HasAuthority() || !Pilot.GetCharacterMovement()->IsMovingOnGround()) return false;
+    InputAge=1;
     Rider=&Pilot;
+    bPreviousRelevance=Pilot.bAlwaysRelevant;
+    Pilot.bAlwaysRelevant=true;
+    Pilot.ForceNetUpdate();
     Pilot.GetCharacterMovement()->StopMovementImmediately();
     Pilot.GetCharacterMovement()->DisableMovement();
     Pilot.SetActorEnableCollision(false);
     Pilot.SetActorHiddenInGame(true);
     Pilot.AttachToActor(this,FAttachmentTransformRules::SnapToTargetNotIncludingScale);
     PC->Possess(this);
+    StartRotorSound();
+    BoardingTime=.5f;
+    Orbit=0;
+    Elevation=-14;
+    return true;
+}
+
+void APryorsHelicopter::StartRotorSound()
+{
     if (PryorsSfx::CanPlay(GetWorld()) && !FindComponentByClass<UAudioComponent>() &&
         FPackageName::DoesPackageExist(TEXT("/Game/Pryors/Audio/HelicopterRotor")))
     {
@@ -114,10 +214,6 @@ bool APryorsHelicopter::Board(APryorsCharacter& Pilot)
             Loop->Play();
         }
     }
-    BoardingTime=.5f;
-    Orbit=0;
-    Elevation=-14;
-    return true;
 }
 
 void APryorsHelicopter::Disembark(bool Forced)
@@ -149,6 +245,8 @@ void APryorsHelicopter::Disembark(bool Forced)
     Pilot->SetActorLocationAndRotation(Exit,GetActorRotation());
     Pilot->SetActorHiddenInGame(false);
     Pilot->SetActorEnableCollision(true);
+    Pilot->bAlwaysRelevant=bPreviousRelevance;
+    Pilot->ForceNetUpdate();
     Pilot->GetCharacterMovement()->SetMovementMode(MOVE_Walking);
     if (PC) PC->Possess(Pilot);
     BoardingTime=.5f;
@@ -156,7 +254,7 @@ void APryorsHelicopter::Disembark(bool Forced)
 
 void APryorsHelicopter::EndPlay(const EEndPlayReason::Type Reason)
 {
-    if (Reason==EEndPlayReason::Destroyed) Disembark(true);
+    if (HasAuthority() && Reason==EEndPlayReason::Destroyed) Disembark(true);
     Super::EndPlay(Reason);
 }
 
@@ -411,6 +509,7 @@ void APryorsHelicopter::MoveFlight(PryorsFlight::Controls Command,double Step)
 void APryorsHelicopter::Throw(UStaticMesh* Mesh,const FTransform& At,const FVector& Velocity,const FVector& Axis,double Spin)
 {
     if (!Mesh) return;
+    if (HasAuthority() && GetNetMode()!=NM_Standalone) MulticastPiece(Mesh,At,Velocity,Axis,Spin);
     auto* Part=NewObject<UStaticMeshComponent>(this);
     Part->SetStaticMesh(Mesh);
     Part->SetCollisionEnabled(ECollisionEnabled::NoCollision);
@@ -424,6 +523,11 @@ void APryorsHelicopter::Throw(UStaticMesh* Mesh,const FTransform& At,const FVect
     Move.Velocity=Velocity;
     Move.Axis=Axis.GetSafeNormal();
     Move.Spin=Spin;
+}
+
+void APryorsHelicopter::MulticastPiece_Implementation(UStaticMesh* Mesh,const FTransform& At,const FVector& Velocity,const FVector& Axis,double Spin)
+{
+    if (!HasAuthority()) Throw(Mesh,At,Velocity,Axis,Spin);
 }
 
 void APryorsHelicopter::ShowDamage(float DeltaSeconds)
@@ -511,22 +615,66 @@ void APryorsHelicopter::ShowDamage(float DeltaSeconds)
     }
 }
 
+void APryorsHelicopter::GetLifetimeReplicatedProps(TArray<FLifetimeProperty>& OutLifetimeProps) const
+{
+    Super::GetLifetimeReplicatedProps(OutLifetimeProps);
+    DOREPLIFETIME(APryorsHelicopter,Rider);
+    DOREPLIFETIME(APryorsHelicopter,RotorSpeed);
+    // Standard movement skips the autonomous pilot. Only the server simulates flight.
+    DOREPLIFETIME_CONDITION(APryorsHelicopter,PilotMovement,COND_OwnerOnly);
+}
+
+void APryorsHelicopter::OnRep_PilotMovement()
+{
+    bPilotTarget=true;
+}
+
+void APryorsPlayerController::ServerAdminBoard_Implementation(APryorsHelicopter* Aircraft)
+{
+    auto* Pilot=Cast<APryorsCharacter>(GetPawn());
+    if (AdminMode() && Pilot && IsValid(Aircraft) && Aircraft->GetWorld()==GetWorld() &&
+        FVector::DistSquared(Pilot->GetActorLocation(),Aircraft->GetActorLocation())<FMath::Square(285.))
+        Aircraft->Board(*Pilot);
+}
+
+void APryorsHelicopter::ServerControls_Implementation(float Lift,float Forward,float Right,float Turn)
+{
+    const auto* PC=Cast<APryorsPlayerController>(GetController());
+    if (!Rider || !PC || !PC->AdminMode() || !FMath::IsFinite(Lift) || !FMath::IsFinite(Forward) ||
+        !FMath::IsFinite(Right) || !FMath::IsFinite(Turn)) return;
+    Remote={PryorsFlight::Axis(Lift),PryorsFlight::Axis(Forward),PryorsFlight::Axis(Right),PryorsFlight::Axis(Turn)};
+    InputAge=0;
+}
+
+void APryorsHelicopter::ServerLeave_Implementation()
+{
+    if (Rider && GetController() && BoardingTime<=0) Disembark(false);
+}
+
 void APryorsHelicopter::Tick(float DeltaSeconds)
 {
+#if UE_BUILD_DEVELOPMENT
+    static const bool Measure=FParse::Param(FCommandLine::Get(),TEXT("PryorsAdminMapTest"));
+    const double Started=Measure ? FPlatformTime::Seconds() : 0.;
+#endif
     Super::Tick(DeltaSeconds);
     BoardingTime-=DeltaSeconds;
     auto* PC=GetWorld()->GetFirstPlayerController();
     using A=EPryorsAction;
     if (!PC) return;
-    if (BoardingTime<=0 && !PC->bShowMouseCursor && PryorsKeys::Pressed(PC,A::Car))
+    if (PC->IsLocalController() && BoardingTime<=0 && !PC->bShowMouseCursor && PryorsKeys::Pressed(PC,A::Car))
     {
-        if (Rider && GetController()==PC) Disembark(false);
-        else if (auto* Pilot=Cast<APryorsCharacter>(PC->GetPawn()); Pilot && Flight.Grounded &&
+        if (GetController()==PC) ServerLeave();
+        else if (auto* Pilot=Cast<APryorsCharacter>(PC->GetPawn()); Pilot && (!HasAuthority() || Flight.Grounded) &&
             FVector::DistSquared(Pilot->GetActorLocation(),GetActorLocation())<FMath::Square(285.))
-            Board(*Pilot);
+        {
+            if (GetNetMode()==NM_Standalone) Board(*Pilot);
+            else if (auto* User=Cast<APryorsPlayerController>(PC); User && User->AdminMode()) User->ServerAdminBoard(this);
+        }
     }
     PryorsFlight::Controls Command;
-    if (Rider && PC==GetController() && !PC->bShowMouseCursor)
+    uint16 HeldKeys=0;
+    if (PC->IsLocalController() && PC==GetController() && !PC->bShowMouseCursor)
     {
         auto Held=[PC](A Action){return PryorsKeys::Down(PC,Action);};
         float X=0,Y=0;
@@ -534,32 +682,92 @@ void APryorsHelicopter::Tick(float DeltaSeconds)
         const bool Classic=FlightLayout.GetValueOnGameThread()!=0;
         const bool Free=Held(A::Aim);
         const double Scale=1./FMath::Max(.001,DeltaSeconds*420.);
-        Command=PryorsFlight::Read({Held(A::Forward),Held(A::Backward),Held(A::Left),Held(A::Right),
+        const PryorsFlight::Keys Keys{Held(A::Forward),Held(A::Backward),Held(A::Left),Held(A::Right),
             Held(A::Jump),Held(A::Crouch),PC->IsInputKeyDown(EKeys::NumPadEight),PC->IsInputKeyDown(EKeys::NumPadFive),
-            PC->IsInputKeyDown(EKeys::NumPadFour),PC->IsInputKeyDown(EKeys::NumPadSix),Free,X*Scale,Y*Scale},Classic);
+            PC->IsInputKeyDown(EKeys::NumPadFour),PC->IsInputKeyDown(EKeys::NumPadSix),Free,X*Scale,Y*Scale};
+        Command=PryorsFlight::Read(Keys,Classic);
+        for (bool Pressed : {Keys.W,Keys.S,Keys.A,Keys.D,Keys.Space,Keys.Ctrl,Keys.Eight,Keys.Five,Keys.Four,Keys.Six,Free,Classic})
+            HeldKeys=uint16((HeldKeys<<1)|int32(Pressed));
         Orbit=Free ? FRotator::NormalizeAxis(Orbit+X*.18) : Orbit*std::exp(-5.*DeltaSeconds);
         if (Free || !Classic) Elevation=FMath::Clamp(Elevation+Y*.15,-70.,25.);
     }
+    if (!HasAuthority())
+    {
+        if (PC==GetController())
+        {
+            const double Now=FPlatformTime::Seconds();
+            if (HeldKeys!=PreviousKeys || Now>=NextInput)
+            {
+                ServerControls(Command.Lift,Command.Forward,Command.Right,Command.Turn);
+                PreviousKeys=HeldKeys;
+                NextInput=Now+1./30.;
+#if UE_BUILD_DEVELOPMENT
+                if (Measure) ++ProbeInputs;
+#endif
+            }
+            if (bPilotTarget)
+            {
+                const FVector From=GetActorLocation();
+                const FQuat Facing=GetActorQuat();
+                const double Blend=1.-FMath::Exp(-16.*DeltaSeconds);
+                SetActorLocationAndRotation(FMath::Lerp(From,PilotMovement.Location,Blend),
+                    FQuat::Slerp(Facing,PilotMovement.Rotation.Quaternion(),Blend),false,nullptr,ETeleportType::TeleportPhysics);
+#if UE_BUILD_DEVELOPMENT
+                if (Measure)
+                {
+                    ProbeMaxStep=FMath::Max(ProbeMaxStep,FVector::Distance(From,GetActorLocation()));
+                    ProbeMaxYaw=FMath::Max(ProbeMaxYaw,FMath::RadiansToDegrees(Facing.AngularDistance(GetActorQuat())));
+                    ++ProbeFrames;
+                }
+#endif
+            }
+        }
+        else if (!Rider) bPilotTarget=false;
+        if (RotorSpeed && !FindComponentByClass<UAudioComponent>()) StartRotorSound();
+        UpdateRotorSound(PC,RotorSpeed/255.);
+        if (Pieces.Num()) ShowDamage(DeltaSeconds);
+        return;
+    }
+    InputAge+=DeltaSeconds;
+    if (Rider && GetController() && !GetController()->IsLocalController() && InputAge<.25f) Command=Remote;
     const double Dt=FMath::Clamp(double(DeltaSeconds),0.,.1);
     const int32 Steps=FMath::Max(1,FMath::CeilToInt(Dt*120));
     for (int32 I=0;I<Steps;++I) MoveFlight(Command,Dt/Steps);
+    if (Rider && GetController() && !GetController()->IsLocalController())
+    {
+        PilotMovement.Location=GetActorLocation();
+        PilotMovement.Rotation=GetActorRotation();
+    }
     const FQuat Attitude=AppliedTilt;
     Body->SetRelativeLocationAndRotation(Attitude.RotateVector(FVector(0,0,-CentreHeight-100*Flight.Compression))-FVector(0,0,Sag),Attitude);
     MainRotor->SetRelativeRotation(FRotator(0,Phase,0));
     TailRotor->SetRelativeRotation(FRotator(Phase*5,0,0));
     ShowDamage(DeltaSeconds);
     HurtPilot();
+    RotorSpeed=uint8(FMath::RoundToInt(Flight.Rotor*255.));
+    UpdateRotorSound(PC,Flight.Rotor);
+#if UE_BUILD_DEVELOPMENT
+    if (Measure)
+    {
+        ProbeSeconds+=FPlatformTime::Seconds()-Started;
+        ++ProbeFrames;
+    }
+#endif
+}
+
+void APryorsHelicopter::UpdateRotorSound(APlayerController* PC,double Speed)
+{
     if (auto* Loop=FindComponentByClass<UAudioComponent>())
     {
-        if (!Rider && Flight.Rotor<=0) Loop->Stop();
+        if (!Rider && Speed<=0) Loop->Stop();
         else
         {
             const auto* Camera=PC->PlayerCameraManager.Get();
             const double Distance=Camera ? FVector::Dist(Camera->GetCameraLocation(),GetActorLocation()) : 0.;
             const double Falloff=FMath::Clamp((15500.-Distance)/14000.,0.,1.);
-            Loop->SetVolumeMultiplier(float(.18*Flight.Rotor*Flight.Rotor*Falloff*Falloff));
-            Loop->SetPitchMultiplier(float(.45+.55*Flight.Rotor));
-            PryorsSfx::SetInside(Loop,IsValid(Rider) && PC==GetController());
+            Loop->SetVolumeMultiplier(float(.18*Speed*Speed*Falloff*Falloff));
+            Loop->SetPitchMultiplier(float(.45+.55*Speed));
+            PryorsSfx::SetInside(Loop,PC==GetController());
         }
     }
 }
@@ -567,7 +775,7 @@ void APryorsHelicopter::Tick(float DeltaSeconds)
 void APryorsHelicopter::CalcCamera(float DeltaTime,FMinimalViewInfo& View)
 {
     View.FOV=94;
-    View.Rotation=FRotator(Elevation,Flight.Heading+Orbit,0);
+    View.Rotation=FRotator(Elevation,(HasAuthority() ? Flight.Heading : GetActorRotation().Yaw)+Orbit,0);
     const FVector Pivot=GetActorLocation()+FVector(0,0,115);
     const FVector End=Pivot-View.Rotation.Vector()*1090;
     FHitResult Hit;

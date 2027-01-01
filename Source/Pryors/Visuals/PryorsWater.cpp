@@ -75,7 +75,7 @@ namespace
 void UPryorsWater::OnWorldBeginPlay(UWorld& World)
 {
     Super::OnWorldBeginPlay(World);
-    if (!World.IsGameWorld() || World.GetNetMode()==NM_DedicatedServer || !PryorsMaps::IsCity(&World)) return;
+    if (!World.IsGameWorld() || !PryorsMaps::IsCity(&World)) return;
     if (!FPackageName::DoesPackageExist(FPackageName::ObjectPathToPackageName(FString(WaterPath))))
     {
         UE_LOG(LogTemp,Display,TEXT("PRYORS_WATER material unavailable, keeping original sheet"));
@@ -85,7 +85,10 @@ void UPryorsWater::OnWorldBeginPlay(UWorld& World)
     {
         auto* Parts=It->Pieces.Get();
         const auto* Original=Parts ? Parts->GetMaterial(0) : nullptr;
-        if (!Original || Original->GetFName()!=TEXT("M_wave") || !Sheet(*Parts,Bounds)) continue;
+        FBox SheetBounds(ForceInit);
+        if (!Original || Original->GetFName()!=TEXT("M_wave") || !Sheet(*Parts,SheetBounds)) continue;
+        Bounds=SheetBounds;
+        if (World.GetNetMode()==NM_DedicatedServer) return;
         auto* Base=LoadObject<UMaterialInterface>(nullptr,WaterPath);
         if (!Base) break;
         Surface=UMaterialInstanceDynamic::Create(Base,Parts);

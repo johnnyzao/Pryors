@@ -89,6 +89,8 @@ void APryorsGameMode::ClearJob(APryorsCharacter* Player,bool bArrest,bool bSold)
     }
     if (auto* PC=Cast<APryorsPlayerController>(Player->GetController()))
     {
+        // Seizure clears the backpack but preserves the worn rifle and its magazine.
+        if (bArrest && !Player->Out()) PC->ExpireAdminWeapons(*Player);
         // Respawn still resets job flags. Inventory was already settled at elimination.
         if (!Player->Out()) PC->LoseGoods(Player,false,bArrest,bSold);
         PC->bCard=PC->bParcel=false;

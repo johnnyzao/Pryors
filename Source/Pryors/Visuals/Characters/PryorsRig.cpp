@@ -29,6 +29,7 @@
 #include "PryorsCity.h"
 #include "PryorsWeaponDesigns.h"
 #include "PryorsWeaponBank.h"
+#include "Sound/SoundBase.h"
 #include "PryorsTrialFit.h"
 #include "PryorsCylinderReload.h"
 #include "PryorsPlateMotion.h"
@@ -87,6 +88,7 @@ void APryorsCharacter::GetLifetimeReplicatedProps(TArray<FLifetimeProperty>& Out
     DOREPLIFETIME(APryorsCharacter,SidearmDesign);
     DOREPLIFETIME(APryorsCharacter,PrimaryLevel);
     DOREPLIFETIME(APryorsCharacter,SecondaryLevel);
+    DOREPLIFETIME(APryorsCharacter,AdminWeaponSlots);
     DOREPLIFETIME(APryorsCharacter,Pendant);
     DOREPLIFETIME(APryorsCharacter,AccessorySet);
     DOREPLIFETIME(APryorsCharacter,Utility);
@@ -278,7 +280,8 @@ void APryorsCharacter::ServerDesign_Implementation(uint8 Choice,bool bToggle)
     // Trial equipment must already have been granted to the field inventory by K.
     if (WeaponDesigns::IsTrial(Choice) && (!OwnerPC || !OwnerPC->FieldReady())) return;
     if (OwnerPC && !OwnerPC->FieldOwnsDesign(Choice)) return;
-    if (const auto* S=FPryorsBlockShop::For(*this); S && !S->bLab && !S->Slots.Contains(Choice)) return;
+    if (const auto* S=FPryorsBlockShop::For(*this); S && !S->bLab && !S->Slots.Contains(Choice) &&
+        !(OwnerPC && OwnerPC->AdminMode() && OwnerPC->FieldReady())) return;
     // Inside a hiding place only select the carried weapon. The exit owns the draw.
     if (bInLocker)
     {
@@ -785,11 +788,14 @@ void APryorsCharacter::UpdateRig(float Dt)
     const uint8 WorldLevel=WorldDesign==Design ? WeaponLevel() : bCompact ? PrimaryLevel : SecondaryLevel;
     const int32 LevelShown=PryorsWeaponLevels::Index(WorldDesign,PryorsWeaponLevels::Shown(GetWorld(),WorldDesign,WorldLevel,
         PryorsWeaponLevels::KeepsModel(WorldDesign,Local ? PryorsZingut::Selected() : Identity && Identity->bZingut,
-            Local ? PryorsGetaway::Selected() : Identity && Identity->bGetaway)));
+            Local ? PryorsGetaway::Selected() : Identity && Identity->bGetaway),AdminWeapon(WorldDesign)));
     if (DisplayId!=LastModel || Pendant!=LastPendant || LastKit!=Kit || Gesture.Shown!=WorldDesign || LastLevelShown!=LevelShown)
     {
         Gesture.Shown=WorldDesign;
         LastLevelShown=LevelShown;
+        if (LevelShown>=0 && !LevelModels.IsValidIndex(LevelShown)) LevelModels.SetNum(LevelShown+1);
+        if (LevelShown>=0 && !LevelModels[LevelShown])
+            LevelModels[LevelShown]=LoadObject<UStaticMesh>(nullptr,*PryorsWeaponLevels::Path(WorldDesign,WorldLevel));
         OuterProp->SetStaticMesh(LevelModels.IsValidIndex(LevelShown) && LevelModels[LevelShown] ? LevelModels[LevelShown] : Models[WorldDesign]);
         PryorsSCView::Dress(*OuterProp,Held || Releasing ? INDEX_NONE : WorldDesign,Local);
         WeaponDesigns::AttachModel(OuterProp,WorldDesign,true);
@@ -1415,10 +1421,14 @@ void APryorsCharacter::EmitPulse()
     KickSpeed+=63.f*Design.Motion*(.17f/Design.Recovery)*FMath::Lerp(1.f,RecoilControl[Index],float(WeaponLevel()>=1))*(1-.46f*Aim)*PryorsFps::VisualKick(Motion);
     const float Gain=PryorsAccessories::Gain(ActiveKit());
     using PryorsWeaponBank::ECue;
-    const ECue Kind=Gain<1.f || PryorsWeaponLevels::Silencer(GetWorld(),Index,WeaponLevel()) ? ECue::Silenced : ECue::Shot;
+    const ECue Kind=Gain<1.f || PryorsWeaponLevels::Silencer(GetWorld(),Index,WeaponLevel(),AdminWeapon(Index)) ? ECue::Silenced : ECue::Shot;
     if (auto* Cue=PryorsWeaponBank::Take(WeaponTakes,Index,Kind))
     {
         UGameplayStatics::PlaySound2D(this,Cue,PryorsWeaponBank::Gain(Index,Kind),1.f,0.f,PryorsWeaponBank::Tails(true),this,false);
+#if UE_BUILD_DEVELOPMENT
+        if (FParse::Param(FCommandLine::Get(),TEXT("PryorsAdminMapTest")))
+            UE_LOG(LogTemp,Display,TEXT("ADMIN_PLAY design=%d level=%d silenced=%d cue=%s"),Index,int32(WeaponLevel()),int32(Kind==ECue::Silenced),*Cue->GetPathName());
+#endif
         // Called before the round leaves the magazine.
         if (Ammo()==1)
             if (auto* Last=PryorsWeaponBank::Take(WeaponTakes,Index,ECue::Last))
@@ -1500,7 +1510,7 @@ void APryorsCharacter::RemotePulse_Implementation(const TArray<FVector_NetQuanti
     if (!Listener) return;
     const float Distance=FVector::Distance(Listener->GetActorLocation(),GetActorLocation());
     const float Muzzle=PryorsAccessories::Gain(ActiveKit());
-    const bool bSilencer=PryorsWeaponLevels::Silencer(GetWorld(),DesignIndex(),WeaponLevel());
+    const bool bSilencer=PryorsWeaponLevels::Silencer(GetWorld(),DesignIndex(),WeaponLevel(),AdminWeapon(DesignIndex()));
     const float Reach=bSilencer ? PryorsWeaponLevels::SilencerReach : Muzzle<1.f ? PryorsWeaponAudio::SilencedReach : PryorsWeaponAudio::ShotReach;
     if (Distance>=Reach) return;
     FPryorsArc::Emit(*this,EPryorsCue::Gunfire,GetActorLocation(),Reach);

@@ -33,6 +33,7 @@
 #include "PryorsConnection.h"
 #include "../Commerce/PryorsPryorsBundle.h"
 #include "PryorsCar.h"
+#include "PryorsHelicopter.h"
 #include "PryorsSfx.h"
 #include "Kismet/GameplayStatics.h"
 #include "Sound/SoundWave.h"
@@ -1172,6 +1173,8 @@ void APryorsGameMode::ResolveGarageVisit(APryorsPlayerController& PC)
 
 void APryorsGameMode::LeavePlay(AController* Exiting)
 {
+    // Restore the courier before the case check and the engine's pawn destruction.
+    if (auto* Aircraft=Cast<APryorsHelicopter>(Exiting->GetPawn())) Aircraft->Disembark(true);
     // Includes TestZone deliveries and borrowed vehicles parked away from the player.
     for (TActorIterator<APryorsCar> It(GetWorld());It;++It) It->PlayerLeaving(Exiting);
     if (auto* P=Cast<APryorsCharacter>(Exiting->GetPawn()); P && P->Ride) P->Dismount(true);

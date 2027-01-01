@@ -8,7 +8,7 @@
 
 // Parts that show the level of a weapon: 0 Standard, 1 Enhanced, 2 Masterwork.
 // Damage, magazine and handling of each level live in PryorsFpsRules.h. Here is only what is seen and heard.
-// Only in the TestZone. The cities keep the approved models. How to add a weapon: the levels guide of pryors-weapons.
+// Replicated levels also reach spectators outside the lab.
 namespace PryorsWeaponLevels
 {
     inline constexpr int32 Count=3;
@@ -52,9 +52,9 @@ namespace PryorsWeaponLevels
     }
 
     // The level to draw, or INDEX_NONE for the approved model.
-    inline int32 Shown(const UWorld* World,int32 Weapon,uint8 Level,bool bKeepsModel)
+    inline int32 Shown(const UWorld* World,int32 Weapon,uint8 Level,bool bKeepsModel,bool bAdminSample=false)
     {
-        return Has(Weapon) && !bKeepsModel && Open(World) ? FMath::Min<int32>(Level,Count-1) : INDEX_NONE;
+        return Has(Weapon) && !bKeepsModel && (bAdminSample || Open(World)) ? FMath::Min<int32>(Level,Count-1) : INDEX_NONE;
     }
 
     inline FString Path(int32 Weapon,int32 Level) { return WeaponDesigns::Designs[Weapon].MeshPath()+FString::Printf(TEXT("_L%d"),Level); }
@@ -80,7 +80,7 @@ namespace PryorsWeaponLevels
 
     // The silencer follows the level and never the finish, so every copy is heard the same.
     inline constexpr bool Silenced(int32 Weapon,int32 Level) { return Has(Weapon) && Parts[Weapon].bSilencer && Level>=2; }
-    inline bool Silencer(const UWorld* World,int32 Weapon,uint8 Level) { return Silenced(Weapon,Level) && Open(World); }
+    inline bool Silencer(const UWorld* World,int32 Weapon,uint8 Level,bool bAdminSample=false) { return (bAdminSample || Open(World)) && Silenced(Weapon,Level); }
 
     // Its shot carries a tenth less than the open one, not the half of PryorsWeaponAudio::SilencedReach.
     inline constexpr float SilencerReach=13500.f;

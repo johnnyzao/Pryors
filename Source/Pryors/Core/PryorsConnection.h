@@ -205,6 +205,7 @@ public:
     bool Trading() const { return bShop || bBagMenu; }
     bool FieldOpen() const { return FieldLocalMode!=0; }
     bool CanSelectUtility(uint8 Slot) const;
+    void ExpireAdminWeapons(APryorsCharacter& Runner);
     bool FieldReady() const { return bFieldReady; }
     void SelectFieldItem(int32 Id);
     bool FieldInput(const FInputKeyEventArgs& Args,APryorsCharacter& Runner);
@@ -224,7 +225,7 @@ public:
     void TakeKitBack(APryorsCharacter& Runner);
     bool ChooseCombatKit(APryorsCharacter& Runner,int32 Choice);
     // Rarity is PryorsFieldGrid::ERarity; INDEX_NONE keeps the weapon's own rarity.
-    bool EquipTestZoneItem(APryorsCharacter& Runner,int32 Design,int32 Rarity=INDEX_NONE,int32 Level=0);
+    bool EquipTestZoneItem(APryorsCharacter& Runner,int32 Design,int32 Rarity=INDEX_NONE,int32 Level=0,bool bCatalogue=false);
     // Full kit of an Alpha-Tester room, on arrival and after every knockout.
     void EquipAlpha(APryorsCharacter& Runner,bool bRoomRespawn=false);
     // bDeath also takes the supplies of the player. Only the pouch worn and what is inside it stay.
@@ -382,6 +383,8 @@ public:
     UFUNCTION(Server,Reliable) void ServerAdminClear();
     // Editor. The server checks the reach and that the object belongs to this player's list.
     UPROPERTY(Replicated) TArray<FPryorsAdminPlaced> AdminPlaced;
+    UFUNCTION(Server,Reliable) void ServerAdminSite(int32 Model,FVector AimPoint,float Yaw,int32 Serial);
+    UFUNCTION(Client,Reliable) void ClientAdminSite(int32 Serial,FTransform Pose,float Distance);
     UFUNCTION(Server,Reliable) void ServerAdminPlace(uint8 Kind,int32 Index,const FString& Path,const FString& Name,FVector At,float Yaw);
     UFUNCTION(Server,Reliable) void ServerAdminEdit(AActor* Actor,uint8 Action,FVector At,float Yaw);
     UFUNCTION(Server,Unreliable) void ServerAdminDrag(AActor* Actor,FVector At,float Yaw);
@@ -393,6 +396,7 @@ public:
     UFUNCTION(Server,Reliable) void ServerAdminSpeed(uint8 Step);
     UFUNCTION(Client,Reliable) void ClientAdminStatus(const FString& Status,int32 Spawned);
     // Purchases at the TestZone desks of a shared room run on the server.
+    UFUNCTION(Server,Reliable) void ServerAdminBoard(class APryorsHelicopter* Aircraft);
     UFUNCTION(Server,Reliable) void ServerTestZoneEquip(int32 Design,int32 Rarity,int32 Level);
     UFUNCTION(Server,Reliable) void ServerTestZoneAmmo(int32 Ammo);
     UFUNCTION(Server,Reliable) void ServerTestZoneGrenades(int32 Type);
@@ -409,6 +413,7 @@ public:
     void SettingsPoint(FVector2D MenuPosition,bool bClick);
     void SettingsRelease();
 private:
+    friend struct FPryorsAdminMenu;
     friend struct FPryorsAlphaNet;
     friend struct FPryorsDamageTest;
     friend struct FPryorsFieldProbeAccess;

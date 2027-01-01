@@ -224,15 +224,15 @@ void FPryorsBlockShop::DeliverCar(APryorsPlayerController& PC,int32 Model,int32 
 {
     auto* World=PC.GetWorld();
     // Cars of a shared TestZone last one session, so they never wait for a verified account.
-    if (!PC.HasAuthority() || APryorsHomeMode::Raiding(World) || (PC.bAwaitingGarage && !PryorsAlpha::Active(World)) || !PC.AdminMode() || !bLab || !APryorsCar::IsGarageCar(Model) || (!APryorsCar::IsCivilianCar(Model) && !bAdminCatalogue) ||
+    if (!PC.HasAuthority() || (!bAdminCatalogue && APryorsHomeMode::Raiding(World)) || (PC.bAwaitingGarage && !PryorsAlpha::Active(World)) || !PC.AdminMode() || !bLab || !APryorsCar::IsGarageCar(Model) || (!APryorsCar::IsCivilianCar(Model) && !bAdminCatalogue) ||
         (bStartDriving && !APryorsCar::IsFourWheeled(Model))) return;
     // In Pipas a car only comes from the machine by the snack bar.
-    if (const auto* State=World->GetGameState<APryorsGameState>(); State && State->bLobby) return;
+    if (const auto* State=World->GetGameState<APryorsGameState>(); State && State->bLobby && !bAdminCatalogue) return;
     // A cold order waits for render buffers without blocking play. Revalidate
     // the controller, world and request on every retry, including after restart or car cleanup.
     PendingCars.Remove(&PC);
     auto* Runner=Cast<APryorsCharacter>(PC.GetPawn());
-    if (!Runner || !Available(*Runner)) return;
+    if (!Runner || (bAdminCatalogue ? (!Runner->OnFootNow() || Runner->HasCase()) : !Available(*Runner))) return;
     if (!PryorsFleetMeshes::PrepareGarageCar(Model))
     {
         const auto Token=++NextOrder;

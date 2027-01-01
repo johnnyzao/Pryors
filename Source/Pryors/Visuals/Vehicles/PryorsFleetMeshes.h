@@ -56,7 +56,7 @@ namespace PryorsFleetMeshes
     bool Prepare(int32 Variant,const TCHAR* Slug,const TCHAR* Paint);
     UStaticMesh* BuildSteering(int32 Variant,const TArray<FPart>& Parts);
     bool LoadRaised(int32 Variant,const TCHAR* Slug,const TCHAR* Paint,TArray<FPart>& Parts);
-    UStaticMesh* BuildDentable(const FGeometry& Geometry,FName Skin=NAME_None);
+    UStaticMesh* BuildDentable(const FGeometry& Geometry,FName Skin=NAME_None,bool bFromPrepared=false);
     // Intact meshes are shared by every car of a model: never write to them.
     UStaticMesh* Build(const FGeometry& Geometry,const TArray<FVector3f>& Points,FName Skin=NAME_None);
     // Brings the places of <Slug>.fvs to the parts from LoadRaised. False leaves the car in its paint.

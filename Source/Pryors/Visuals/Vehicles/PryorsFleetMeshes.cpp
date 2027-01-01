@@ -581,9 +581,13 @@ namespace
         return true;
     }
 }
-UStaticMesh* PryorsFleetMeshes::BuildDentable(const FGeometry& Geometry,FName Skin)
+UStaticMesh* PryorsFleetMeshes::BuildDentable(const FGeometry& Geometry,FName Skin,bool bFromPrepared)
 {
-    if (!Geometry.LowerLODs.IsEmpty())
+    // K has already built the intact levels asynchronously. Copy the buffers
+    // into independent runtime meshes instead of rebuilding each description.
+    const auto* Ready=bFromPrepared && Skin.IsNone() ? IntactParts.Find(&Geometry) : nullptr;
+    auto* PreparedMesh=Ready ? Ready->Get() : nullptr;
+    if (!Geometry.LowerLODs.IsEmpty() && !PreparedMesh)
     {
         // Keep all LODs and give each car its own deformable vertex buffers.
         FPreparedPart Prepared;
@@ -591,16 +595,16 @@ UStaticMesh* PryorsFleetMeshes::BuildDentable(const FGeometry& Geometry,FName Sk
         auto* Unique=MakePart(Geometry,Prepared,Skin);
         return Unique && BuildPart(Unique,Prepared) ? Unique : nullptr;
     }
-    auto* Source=Build(Geometry,Geometry.Points);
+    auto* Source=PreparedMesh ? PreparedMesh : Build(Geometry,Geometry.Points);
     if (!Source) return nullptr;
-    // Fleet parts are single-LOD transient meshes with CPU buffers. Preserve
-    // their exact vertex order so the first fold can be uploaded directly.
     const auto* Original=Source->GetRenderData();
-    if (!Original || Original->LODResources.Num()!=1) return nullptr;
-    const auto& Src=Original->LODResources[0];
-    const auto& Attributes=Src.VertexBuffers.StaticMeshVertexBuffer;
-    const auto& Colors=Src.VertexBuffers.ColorVertexBuffer;
-    if (Attributes.GetNumVertices()!=Src.VertexBuffers.PositionVertexBuffer.GetNumVertices() || !Src.IndexBuffer.GetAllowCPUAccess()) return nullptr;
+    if (!Original || Original->LODResources.IsEmpty()) return nullptr;
+    for (const auto& Level:Original->LODResources)
+    {
+        if (Level.VertexBuffers.StaticMeshVertexBuffer.GetNumVertices()!=Level.VertexBuffers.PositionVertexBuffer.GetNumVertices() ||
+            !Level.IndexBuffer.GetAllowCPUAccess())
+            return PreparedMesh ? BuildDentable(Geometry,Skin,false) : nullptr;
+    }
 
     auto* Mesh=NewObject<UStaticMesh>(GetTransientPackage(),NAME_None,RF_Transient);
     Mesh->GetStaticMaterials()=Source->GetStaticMaterials();
@@ -610,28 +614,37 @@ UStaticMesh* PryorsFleetMeshes::BuildDentable(const FGeometry& Geometry,FName Sk
     Mesh->CreateBodySetup();
     Mesh->SetRenderData(MakeUnique<FStaticMeshRenderData>());
     auto* Data=Mesh->GetRenderData();
-    Data->AllocateLODResources(1);
+    Data->AllocateLODResources(Original->LODResources.Num());
     Data->Bounds=Original->Bounds;
-    Data->ScreenSize[0]=Original->ScreenSize[0];
-    auto& Dst=Data->LODResources[0];
-    Dst.Sections=Src.Sections;
-    Dst.VertexBuffers.PositionVertexBuffer.Init(Src.VertexBuffers.PositionVertexBuffer);
-    auto& Copy=Dst.VertexBuffers.StaticMeshVertexBuffer;
-    Copy.SetUseFullPrecisionUVs(Attributes.GetUseFullPrecisionUVs());
-    Copy.SetUseHighPrecisionTangentBasis(Attributes.GetUseHighPrecisionTangentBasis());
-    Copy.Init(Attributes.GetNumVertices(),Attributes.GetNumTexCoords(),true);
-    FMemory::Memcpy(Copy.GetTangentData(),Attributes.GetTangentData(),Copy.GetTangentSize());
-    FMemory::Memcpy(Copy.GetTexCoordData(),Attributes.GetTexCoordData(),Copy.GetTexCoordSize());
-    if (Colors.GetNumVertices())
+#if WITH_EDITOR
+    Mesh->GetSectionInfoMap()=Source->GetSectionInfoMap();
+#endif
+    for (int32 Level=0;Level<Original->LODResources.Num();++Level)
     {
-        Dst.VertexBuffers.ColorVertexBuffer.InitFromColorArray(&Colors.VertexColor(0),Colors.GetNumVertices(),Colors.GetStride());
-        Dst.bHasColorVertexData=Src.bHasColorVertexData;
+        Data->ScreenSize[Level]=Original->ScreenSize[Level];
+        const auto& Src=Original->LODResources[Level];
+        const auto& Attributes=Src.VertexBuffers.StaticMeshVertexBuffer;
+        const auto& Colors=Src.VertexBuffers.ColorVertexBuffer;
+        auto& Dst=Data->LODResources[Level];
+        Dst.Sections=Src.Sections;
+        Dst.VertexBuffers.PositionVertexBuffer.Init(Src.VertexBuffers.PositionVertexBuffer);
+        auto& Copy=Dst.VertexBuffers.StaticMeshVertexBuffer;
+        Copy.SetUseFullPrecisionUVs(Attributes.GetUseFullPrecisionUVs());
+        Copy.SetUseHighPrecisionTangentBasis(Attributes.GetUseHighPrecisionTangentBasis());
+        Copy.Init(Attributes.GetNumVertices(),Attributes.GetNumTexCoords(),true);
+        FMemory::Memcpy(Copy.GetTangentData(),Attributes.GetTangentData(),Copy.GetTangentSize());
+        FMemory::Memcpy(Copy.GetTexCoordData(),Attributes.GetTexCoordData(),Copy.GetTexCoordSize());
+        if (Colors.GetNumVertices())
+        {
+            Dst.VertexBuffers.ColorVertexBuffer.InitFromColorArray(&Colors.VertexColor(0),Colors.GetNumVertices(),Colors.GetStride());
+            Dst.bHasColorVertexData=Src.bHasColorVertexData;
+        }
+        // Standard indices also serve depth and reverse-culling passes.
+        TArray<uint32> Indices;
+        Src.IndexBuffer.GetCopy(Indices);
+        Dst.IndexBuffer.TrySetAllowCPUAccess(true);
+        Dst.IndexBuffer.SetIndices(Indices,EIndexBufferStride::AutoDetect);
     }
-    // Standard indices also serve depth and reverse-culling passes.
-    TArray<uint32> Indices;
-    Src.IndexBuffer.GetCopy(Indices);
-    Dst.IndexBuffer.TrySetAllowCPUAccess(true);
-    Dst.IndexBuffer.SetIndices(Indices,EIndexBufferStride::AutoDetect);
     if (Mesh->bSupportRayTracing && (WITH_EDITOR || IsRayTracingAllowed()))
         Data->InitializeRayTracingRepresentationFromRenderingLODs();
     Mesh->CalculateExtendedBounds();

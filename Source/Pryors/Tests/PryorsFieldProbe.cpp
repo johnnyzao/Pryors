@@ -15,6 +15,17 @@
 #include "PryorsPlayerState.h"
 #include "PryorsCity.h"
 #include "PryorsAdminMenu.h"
+#include "PryorsHelicopter.h"
+#include "Components/CapsuleComponent.h"
+#include "GameFramework/CharacterMovementComponent.h"
+#include "Engine/Engine.h"
+#include "Engine/NetConnection.h"
+#include "Components/AudioComponent.h"
+#include "HAL/IConsoleManager.h"
+#include "Templates/Greater.h"
+#include "PryorsNeighbourhood.h"
+#include "PryorsKeys.h"
+#include "Plantation/PryorsPlantationStore.h"
 #include "PryorsStudio.h"
 #include "Engine/StaticMesh.h"
 #include "PryorsAlpha.h"
@@ -44,6 +55,37 @@
 
 struct FPryorsFieldProbeAccess
 {
+#if UE_BUILD_DEVELOPMENT
+    // Sample both rotors and actual skid support independently of possession.
+    static void CheckLanding(const APryorsHelicopter& Craft)
+    {
+        const auto& F=Craft.Flight;
+        UE_LOG(LogTemp,Display,TEXT("ADMIN_LANDING intact=%d settled=%d ground=%d position=%s rotation=%s"),
+            int32(!F.MainLost && !F.TailLost && !F.Down),int32(PryorsFlight::Settled(F)),int32(F.Grounded),
+            *Craft.GetActorLocation().ToString(),*Craft.GetActorRotation().ToString());
+    }
+    static void FlightStats(APryorsHelicopter& Craft,APryorsPlayerController& User,bool Reset)
+    {
+        if (Reset)
+        {
+            Craft.ProbeFrames=Craft.ProbeInputs=0;
+            Craft.ProbeSeconds=Craft.ProbeMaxStep=Craft.ProbeMaxYaw=0.;
+        }
+        UE_LOG(LogTemp,Display,TEXT("K_WRECK hub=%s tail=%d debris=%d"),
+            *GetNameSafe(Craft.MainRotor->GetStaticMesh()),int32(Craft.TailRotor->IsVisible()),Craft.Pieces.Num());
+        const auto* Link=User.GetNetConnection();
+        const auto* Audio=Craft.FindComponentByClass<UAudioComponent>();
+        UE_LOG(LogTemp,Display,TEXT("ADMIN_COST at=%.6f in=%d out=%d frames=%d ticks_us=%.2f sends=%d step_cm=%.3f step_deg=%.3f rider=%d sound=%d parts=%d yaw=%.2f"),
+            FPlatformTime::Seconds(),Link ? Link->InTotalBytes : 0,Link ? Link->OutTotalBytes : 0,
+            Craft.ProbeFrames,Craft.ProbeSeconds*1.e6,Craft.ProbeInputs,Craft.ProbeMaxStep,Craft.ProbeMaxYaw,
+            int32(IsValid(Craft.Rider.Get())),int32(Audio && Audio->IsPlaying()),Craft.Pieces.Num(),Craft.GetActorRotation().Yaw);
+    }
+    static void Shed(APryorsHelicopter& Craft)
+    {
+        PryorsFlight::StrikeDisc(Craft.Flight,0.,1.,0.);
+        PryorsFlight::BreakTail(Craft.Flight);
+    }
+#endif
     static void EnsureField(APryorsPlayerController& PC,APryorsCharacter& Runner)
     {
         if (!PC.FieldReady()) PC.BeginField(Runner);
@@ -60,6 +102,10 @@ struct FPryorsFieldProbeAccess
         return PC.FieldRequest;
     }
     static int32 Ticket(const APryorsPlayerController& PC) { return PC.FieldRequest; }
+    static bool Accessed(const APryorsPlayerController& PC,int32 Ticket)
+    {
+        return PC.FieldAuthorityRequest==Ticket && PC.FieldAuthorityMode==uint8(PryorsFieldInventoryUI::EMode::Loot);
+    }
     static int32 NextRequest(APryorsPlayerController& PC) { return ++PC.FieldRequest; }
     static TArray<FPryorsFieldItem>& Pack(APryorsPlayerController& PC) { return PC.FieldPack; }
     static TArray<FPryorsFieldItem>& Equipment(APryorsPlayerController& PC) { return PC.FieldEquipment; }
@@ -423,12 +469,466 @@ void PryorsFieldProbe::Run(APryorsPlayerController& Controller,const FString& Co
     if (!World || !FParse::Param(FCommandLine::Get(),TEXT("PryorsFieldTest"))) return;
     auto* Runner=Cast<APryorsCharacter>(Controller.GetPawn());
     auto* Client=World->GetGameViewport();
-    if (!Runner || !Client || !Client->Viewport) return;
+    if (!Client || !Client->Viewport) return;
     TArray<FString> Parts;
     Command.ParseIntoArrayWS(Parts);
     if (Parts.Num()<2) return;
 
     const FString& Verb=Parts[1];
+#if UE_BUILD_DEVELOPMENT
+    if (Verb==TEXT("adminLife") && Parts.Num()==3 && Controller.IsLocalController() &&
+        FParse::Param(FCommandLine::Get(),TEXT("PryorsAdminMapTest")))
+    {
+        FString Address;
+        const bool Local=World->GetNetMode()==NM_Standalone;
+        if (!Local && !(World->GetNetMode()==NM_Client ? World->URL.Host==TEXT("127.0.0.1") :
+            World->GetNetMode()==NM_ListenServer && FParse::Value(FCommandLine::Get(),TEXT("MULTIHOME="),Address) && Address==TEXT("127.0.0.1"))) return;
+        FString Op=Parts[2];
+        const bool TargetHost=Op.RemoveFromStart(TEXT("host-"));
+        auto* User=&Controller;
+        if (!TargetHost && World->GetNetMode()==NM_ListenServer)
+            for (TActorIterator<APryorsPlayerController> It(World);It;++It)
+                if (!It->IsLocalController()) { User=*It; break; }
+        auto* Body=Cast<APryorsCharacter>(User->GetPawn());
+        auto* Craft=Cast<APryorsHelicopter>(User->GetPawn());
+        if (!Craft) for (TActorIterator<APryorsHelicopter> It(World);It;++It) { Craft=*It; break; }
+        bool Ok=false;
+        if (Op==TEXT("car") && Body && User->AdminMode())
+        {
+            User->ServerAdminPlace(FPryorsAdminMenu::DrivableCar,APryorsCar::DefaultCar+1,{},APryorsCar::FleetName(APryorsCar::DefaultCar),
+                Body->GetActorLocation()-FVector(0,0,Body->GetCapsuleComponent()->GetScaledCapsuleHalfHeight()),0);
+            Ok=true;
+        }
+        if (Op==TEXT("carcheck") && User->HasAuthority() && User->AdminMode())
+        {
+            for (const auto& Ref:User->AdminMenu().Spawned)
+                if (auto* Vehicle=Cast<APryorsCar>(Ref.Get()); Vehicle && Vehicle->GetOwner()==User)
+                {
+                    UE_LOG(LogTemp,Display,TEXT("ADMIN_CAR model=%d position=%s rotation=%s driver=%d"),
+                        Vehicle->FleetIndex(),*Vehicle->GetActorLocation().ToString(),*Vehicle->GetActorRotation().ToString(),
+                        int32(Body && Vehicle->Driver==Body));
+                    Ok=true;
+                }
+        }
+        if (Op==TEXT("landing") && Craft && User->HasAuthority())
+        {
+            FPryorsFieldProbeAccess::CheckLanding(*Craft);
+            Ok=true;
+        }
+        if (Body && User->AdminMode() && User->HasAuthority() && Op==TEXT("approach") && Craft)
+        {
+            // Only relocate the test runner. Use the same clear ground as a normal exit.
+            FCollisionQueryParams Query(SCENE_QUERY_STAT(AdminApproach),false,Craft);
+            Query.AddIgnoredActor(Body);
+            const auto* Capsule=Body->GetCapsuleComponent();
+            for (double Side:{-1.,1.})
+            {
+                const FVector At=Craft->GetActorLocation()+Craft->GetActorRightVector()*(Side*195.);
+                FHitResult Floor;
+                if (!World->LineTraceSingleByChannel(Floor,At,At-FVector(0,0,215),ECC_Pawn,Query) || Floor.ImpactNormal.Z<.75) continue;
+                const FVector Stand=Floor.ImpactPoint+FVector(0,0,Capsule->GetScaledCapsuleHalfHeight()+3);
+                const FRotator Face=(Craft->GetActorLocation()-Stand).GetSafeNormal2D().Rotation();
+                if (!Body->TeleportTo(Stand,Face)) continue;
+                Body->GetCharacterMovement()->StopMovementImmediately();
+                User->SetControlRotation(Face);
+                Ok=true;
+                break;
+            }
+        }
+        if (Local && Body && User->AdminMode() && Op==TEXT("hatch"))
+        {
+            Ok=Body->TeleportTo(PryorsNeighbourhood::Hatch()+FVector(0,0,112),FRotator(0,90,0));
+            User->SetControlRotation(FRotator(-5,90,0));
+            UE_LOG(LogTemp,Display,TEXT("ADMIN_HATCH choice=%d position=%s"),PryorsNeighbourhood::Chosen(),*Body->GetActorLocation().ToString());
+        }
+        if (Local && Body && User->AdminMode() && Op==TEXT("reserve"))
+        {
+            // Exercise the map fallback without moving the test character.
+            // This isolated probe calls the solver directly, never a remote aim.
+            FPryorsAdminMenu::FEntry Entry;
+            Entry.Kind=FPryorsAdminMenu::Helicopter;
+            Entry.Name=TEXT("Helicopter");
+            User->AdminMenu().Place(*User,Entry,FVector(900000,900000,0),0);
+            Ok=true;
+        }
+        if (Local && Body && User->AdminMode() && Op==TEXT("clear"))
+        {
+            User->ServerAdminClear();
+            Ok=!User->AdminMenu().SpawnedCount();
+        }
+        if (Local && Body && User->AdminMode() && Op.StartsWith(TEXT("site,")))
+        {
+            // World coordinates in centimetres. The trace starts on the requested storey.
+            TArray<FString> Args;
+            Op.ParseIntoArray(Args,TEXT(","));
+            if (Args.Num()==6)
+            {
+                const FVector From(FCString::Atod(*Args[2]),FCString::Atod(*Args[3]),FCString::Atod(*Args[4]));
+                const float Yaw=FCString::Atof(*Args[5]);
+                FCollisionQueryParams Query(SCENE_QUERY_STAT(AdminSite),false,Body);
+                FHitResult Floor,Roof;
+                if (Args[1]==TEXT("water") || Args[1]==TEXT("watercar"))
+                {
+                    if (Args[1]==TEXT("water"))
+                        User->ServerAdminPlace(FPryorsAdminMenu::Helicopter,0,{},TEXT("Helicopter"),From,Yaw);
+                    else
+                        User->ServerAdminPlace(FPryorsAdminMenu::DrivableCar,APryorsCar::DefaultCar+1,{},APryorsCar::FleetName(APryorsCar::DefaultCar),From,Yaw);
+                    Ok=true;
+                }
+                else if (World->LineTraceSingleByChannel(Floor,From,From-FVector(0,0,60000),ECC_Pawn,Query))
+                {
+                    const FVector Point=Floor.ImpactPoint;
+                    const bool Covered=World->LineTraceSingleByChannel(Roof,Point+FVector(0,0,10),Point+FVector(0,0,30000),ECC_Pawn,Query);
+                    Ok=true;
+                    if (Args[1]==TEXT("go"))
+                    {
+                        Body->GetCharacterMovement()->StopMovementImmediately();
+                        Ok=Body->TeleportTo(Point+FVector(0,0,Body->GetCapsuleComponent()->GetScaledCapsuleHalfHeight()+4),FRotator(0,Yaw,0));
+                        User->SetControlRotation(FRotator(-10,Yaw,0));
+                    }
+                    else if (Args[1]==TEXT("air"))
+                        User->ServerAdminPlace(FPryorsAdminMenu::Helicopter,0,{},TEXT("Helicopter"),Point,Yaw);
+                    else if (Args[1]==TEXT("car") || Args[1]==TEXT("bike"))
+                    {
+                        const int32 Model=Args[1]==TEXT("car") ? APryorsCar::DefaultCar : 8;
+                        User->ServerAdminPlace(FPryorsAdminMenu::DrivableCar,Model+1,{},APryorsCar::FleetName(Model),Point,Yaw);
+                    }
+                    UE_LOG(LogTemp,Display,TEXT("ADMIN_SITE z=%.2f nz=%.5f cover=%.1f hit=%s actor=%s player=%s status=%s"),
+                        Point.Z,Floor.ImpactNormal.Z,Covered ? double(Roof.Distance) : -1.,*GetNameSafe(Floor.GetComponent()),
+                        *GetNameSafe(Floor.GetActor()),*Body->GetActorLocation().ToString(),*User->AdminMenu().Status);
+                }
+            }
+        }
+        static TWeakObjectPtr<APryorsCharacter> CourierProbe;
+        auto* RoomState=World->GetGameState<APryorsGameState>();
+        if (Op==TEXT("case") && Body && RoomState && User->HasAuthority())
+        {
+            if (auto* Identity=User->GetPlayerState<APryorsPlayerState>()) Identity->Profile=PryorsCity::Thief;
+            RoomState->bLocked=false;
+            RoomState->Bag=Body->GetActorLocation();
+            World->GetAuthGameMode<APryorsGameMode>()->Interact(Body,RoomState->Revision,false,RoomState);
+            CourierProbe=Body;
+            Ok=Body->HasCase();
+        }
+        if (Op==TEXT("leave") && Craft && User->HasAuthority() && Craft==User->GetPawn() && RoomState)
+        {
+            World->GetAuthGameMode<APryorsGameMode>()->LeavePlay(User);
+            Body=Cast<APryorsCharacter>(User->GetPawn());
+            Ok=Body && Body==CourierProbe.Get() && !Body->IsHidden() && Body->GetActorEnableCollision() &&
+                !Craft->Ridden() && !RoomState->Courier;
+        }
+        if (Op==TEXT("gone") && User->HasAuthority() && RoomState)
+        {
+            Ok=Craft && !Craft->Ridden() && !Craft->GetController() && !RoomState->Courier && !CourierProbe.IsValid();
+        }
+        // The guest requests a preview and the host claims its spot before
+        // confirmation. Exercise the normal admin and reach checks on both.
+        if (Op.StartsWith(TEXT("race")) && Body && User->HasAuthority() && User->AdminMode())
+        {
+            static FVector Requested=FVector::ZeroVector;
+            if (Op==TEXT("racepreview"))
+            {
+                Requested=Body->GetActorLocation()+FVector(1000,0,-95);
+                User->ServerAdminSite(INDEX_NONE,Requested,0,2345);
+                Ok=true;
+            }
+            if (Op==TEXT("raceblock") || Op==TEXT("raceconfirm"))
+            {
+                User->ServerAdminPlace(FPryorsAdminMenu::Helicopter,0,{},TEXT("Helicopter"),Requested,0);
+                Ok=true;
+            }
+            if (Op==TEXT("racecheck"))
+            {
+                UE_LOG(LogTemp,Display,TEXT("K_RACE count=%d status=%s"),User->AdminMenu().SpawnedCount(),*User->AdminMenu().Status);
+                Ok=true;
+            }
+        }
+        if (Op==TEXT("gc") && GEngine)
+        {
+            GEngine->ForceGarbageCollection(true);
+            Ok=true;
+        }
+        if (Op==TEXT("disconnect") && World->GetNetMode()==NM_Client)
+        {
+            GEngine->DeferredCommands.Add(TEXT("disconnect"));
+            Ok=true;
+        }
+        if (Op==TEXT("turn") || Op==TEXT("straight"))
+        {
+            const bool Turn=Op==TEXT("turn");
+            if (auto* Layout=IConsoleManager::Get().FindConsoleVariable(TEXT("Pryors.FlightLayout")))
+            {
+                Layout->Set(Turn ? 1 : 0,ECVF_SetByConsole);
+                SendKey(Controller,*Client->Viewport,PryorsKeys::Get(EPryorsAction::Right),Turn);
+                Ok=true;
+            }
+        }
+        if (Craft && (Op==TEXT("measure") || Op==TEXT("stats")))
+        {
+            FPryorsFieldProbeAccess::FlightStats(*Craft,*User,Op==TEXT("measure"));
+            Ok=true;
+        }
+        if (Craft && Op==TEXT("shed") && User->HasAuthority() && !Craft->Ridden())
+        {
+            FPryorsFieldProbeAccess::Shed(*Craft);
+            Ok=true;
+        }
+        if (Op==TEXT("arrest") && Body && User->HasAuthority() && Body->AdminWeaponSlots)
+        {
+            World->GetAuthGameMode<APryorsGameMode>()->CompleteArrest(Body,nullptr);
+            for (const auto& Item:User->EquippedKit())
+                if (Item.Cell==0 && PryorsFieldGrid::IsWeapon(Item.Kind))
+                {
+                    Ok=Body->Out() && !Body->AdminWeaponSlots && !Item.bAdminSample && Item.Loaded==13;
+                    UE_LOG(LogTemp,Display,TEXT("ADMIN_ARREST id=%d kind=%d loaded=%d sample=%d"),Item.Id,int32(Item.Kind),Item.Loaded,int32(Item.bAdminSample));
+                }
+        }
+        if (Op==TEXT("space") && Body && User->HasAuthority() && User->AdminMode())
+        {
+            const FVector Origin=Body->GetActorLocation();
+            for (int32 N=1;N<=7 && !Ok;++N)
+                for (int32 J=0;J<24 && !Ok;++J)
+                {
+                    const FVector P=Origin+FRotator(0,J*15,0).Vector()*(N*950.);
+                    FHitResult Hit;
+                    if (!World->LineTraceSingleByChannel(Hit,P+FVector(0,0,350),P-FVector(0,0,700),ECC_WorldStatic) || Hit.ImpactNormal.Z<.999) continue;
+                    const FVector Ground=Hit.ImpactPoint;
+                    if (World->OverlapBlockingTestByChannel(Ground+FVector(0,0,400),FQuat::Identity,ECC_WorldDynamic,FCollisionShape::MakeBox(FVector(730,520,395)))) continue;
+                    bool Flat=true;
+                    for (int32 X:{-300,300}) for (int32 Y:{-200,200})
+                    {
+                        const FVector Q=Ground+FVector(X,Y,0);
+                        Flat &= World->LineTraceSingleByChannel(Hit,Q+FVector(0,0,8),Q-FVector(0,0,8),ECC_WorldStatic);
+                    }
+                    if (!Flat) continue;
+                    User->ServerAdminPlace(FPryorsAdminMenu::Helicopter,0,{},TEXT("Helicopter"),Ground,0);
+                    for (TActorIterator<APryorsHelicopter> It(World);It;++It) { Craft=*It; break; }
+                    // A placement may still be searching. Never duplicate the request in this loop.
+                    const FVector Door=Craft ? Craft->GetActorLocation()+Craft->GetActorRightVector()*215.-FVector(0,0,45) : Ground+FVector(0,215,100);
+                    Body->TeleportTo(Door,FRotator(0,-90,0));
+                    Ok=true;
+                    User->SetControlRotation(FRotator(0,-90,0));
+                    break;
+                }
+        }
+        if (Op==TEXT("key") || Op==TEXT("release") || Op==TEXT("up") || Op==TEXT("idle") || Op==TEXT("down") || Op==TEXT("stop"))
+        {
+            const auto Action=Op==TEXT("key") || Op==TEXT("release") ? EPryorsAction::Car :
+                Op==TEXT("up") || Op==TEXT("idle") ? EPryorsAction::Jump : EPryorsAction::Crouch;
+            SendKey(Controller,*Client->Viewport,PryorsKeys::Get(Action),Op==TEXT("key") || Op==TEXT("up") || Op==TEXT("down"));
+            Ok=true;
+        }
+        if (Op==TEXT("board") && Craft && Body && User==&Controller) { User->ServerAdminBoard(Craft); Ok=true; }
+        if ((Op==TEXT("own") || Op==TEXT("twins")) && Body && User->HasAuthority() && User->FieldReady())
+        {
+            for (auto& Item:FPryorsFieldProbeAccess::Equipment(*User))
+                if (Item.Cell==0 && PryorsFieldGrid::IsWeapon(Item.Kind) && !Item.bAdminSample)
+                {
+                    if (Op==TEXT("twins"))
+                    {
+                        auto Other=Item;
+                        Other.Id=World->GetAuthGameMode<APryorsGameMode>()->AllocateFieldItem();
+                        Other.Loaded=7;
+                        if (!PryorsFieldGrid::Insert(FPryorsFieldProbeAccess::Pack(*User),Other,INDEX_NONE,User->FieldPackCells())) continue;
+                        UE_LOG(LogTemp,Display,TEXT("ADMIN_OTHER id=%d kind=%d loaded=%d"),Other.Id,int32(Other.Kind),Other.Loaded);
+                    }
+                    Item.Loaded=Body->Charge=13;
+                    UE_LOG(LogTemp,Display,TEXT("ADMIN_OWN id=%d kind=%d loaded=%d"),Item.Id,int32(Item.Kind),Item.Loaded);
+                    Ok=true;
+                }
+        }
+        if (Op==TEXT("identity") && Body && User->HasAuthority() && Body->AdminWeaponSlots)
+        {
+            for (const auto& Worn:User->EquippedKit())
+                if (Worn.Cell==0 && Worn.bAdminSample)
+                {
+                    UE_LOG(LogTemp,Display,TEXT("ADMIN_DISPLACED id=%d"),Worn.DisplacedWeaponId);
+                    for (const auto& Item:User->SeizablePack())
+                        if (PryorsFieldGrid::IsWeapon(Item.Kind))
+                            UE_LOG(LogTemp,Display,TEXT("ADMIN_PACK id=%d kind=%d loaded=%d"),Item.Id,int32(Item.Kind),Item.Loaded);
+                    Ok=Worn.DisplacedWeaponId!=0;
+                }
+        }
+        if (Op==TEXT("death") && Body && User->HasAuthority() && Body->AdminWeaponSlots)
+        {
+            World->GetAuthGameMode<APryorsGameMode>()->Eliminate(Body);
+            Ok=!Body->AdminWeaponSlots;
+            const auto Print=[](const FPryorsFieldItem& Item)
+            {
+                if (PryorsFieldGrid::IsWeapon(Item.Kind))
+                    UE_LOG(LogTemp,Display,TEXT("ADMIN_AFTER id=%d kind=%d loaded=%d"),Item.Id,int32(Item.Kind),Item.Loaded);
+            };
+            for (const auto& Item:User->EquippedKit()) Print(Item);
+            for (const auto& Item:User->SeizablePack()) Print(Item);
+            for (TActorIterator<APryorsFieldCache> It(World);It;++It)
+                for (const auto& Item:It->Stock) Print(Item);
+            for (const auto& Item:User->EquippedKit()) Ok &= !Item.bAdminSample;
+            for (const auto& Item:User->SeizablePack()) Ok &= !Item.bAdminSample;
+            for (TActorIterator<APryorsFieldCache> It(World);It;++It)
+                for (const auto& Item:It->Stock) Ok &= !Item.bAdminSample;
+        }
+        const auto Access=[](APryorsPlayerController& PC,APryorsFieldCache* Bag)
+        {
+            const int32 Ticket=FPryorsFieldProbeAccess::NextRequest(PC);
+            PC.ServerFieldAccess(Ticket,uint8(PryorsFieldInventoryUI::EMode::Loot),Bag);
+            return Ticket;
+        };
+        if (Op==TEXT("after")) Ok=Body && !Body->Out() && !Body->AdminWeaponSlots;
+        if (Op==TEXT("observe")) Ok=Craft!=nullptr;
+        if (Op==TEXT("plain") && Body && User->HasAuthority() && !User->AdminMode())
+        {
+            FPryorsFieldItem Copy;
+            FPryorsFieldProbeAccess::EnsureField(*User,*Body);
+            Copy.Kind=PryorsFieldGrid::WeaponBase;
+            Copy.Id=World->GetAuthGameMode<APryorsGameMode>()->AllocateFieldItem();
+            Copy.bAdminSample=Copy.bPersonal=true;
+            Copy.Level=2;
+            Copy.SampleOwner=User;
+            auto* Bag=APryorsFieldCache::Create(*World,APryorsFieldCache::Person,Body->GetActorLocation()-FVector(0,0,70),TEXT("Operator"),{Copy});
+            if (Bag)
+            {
+                const int32 Ticket=Access(*User,Bag);
+                User->ServerFieldMove(Ticket,Copy.Id,uint8(PryorsInventory::EZone::Pack),INDEX_NONE);
+                User->ServerFieldMove(Ticket,Copy.Id,uint8(PryorsInventory::EZone::Equipment),0);
+                Ok=FPryorsFieldProbeAccess::Accessed(*User,Ticket) && Bag->Stock.Num()==1 && !Body->AdminWeaponSlots;
+                auto& Pack=FPryorsFieldProbeAccess::Pack(*User);
+                FPryorsFieldItem Ordinary;
+                Ordinary.Id=World->GetAuthGameMode<APryorsGameMode>()->AllocateFieldItem();
+                Ordinary.Kind=Copy.Kind;
+                if (Ok && PryorsFieldGrid::Insert(Pack,Ordinary,INDEX_NONE,User->FieldPackCells()))
+                {
+                    const auto Before=Pack;
+                    const int32 Cell=Pack.Last().Cell;
+                    User->ServerFieldMove(Ticket,Copy.Id,uint8(PryorsInventory::EZone::Pack),Cell);
+                    User->ServerFieldMove(Ticket,Ordinary.Id,uint8(PryorsInventory::EZone::External),Copy.Cell);
+                    Ok=Pack==Before && Bag->Stock.Num()==1 && Bag->Stock[0].Id==Copy.Id;
+                    UE_LOG(LogTemp,Display,TEXT("ADMIN_SWAP occupied=%d sample=%d retained=%d"),Cell,Copy.Id,int32(Ok));
+                }
+                else Ok=false;
+                User->ServerFieldAccess(Ticket,0,nullptr);
+            }
+        }
+        if (Op==TEXT("deny") && Body && Runner && User!=&Controller && User->HasAuthority())
+        {
+            const auto* Sample=User->EquippedKit().FindByPredicate([](const FPryorsFieldItem& Item){return Item.bAdminSample;});
+            if (Sample)
+            {
+                const int32 Id=Sample->Id,Cell=Sample->Cell;
+                auto* Bag=APryorsFieldCache::Create(*World,APryorsFieldCache::Person,Body->GetActorLocation()-FVector(0,0,70),TEXT("Operator"),{});
+                if (Bag)
+                {
+                    Runner->TeleportTo(Body->GetActorLocation()+FVector(100,0,0),FRotator::ZeroRotator);
+                    const int32 Request=Access(*User,Bag);
+                    User->ServerFieldMove(Request,Id,uint8(PryorsInventory::EZone::External),INDEX_NONE);
+                    User->ServerFieldAccess(Request,0,nullptr);
+                    const int32 Other=Access(Controller,Bag);
+                    Controller.ServerFieldMove(Other,Id,uint8(PryorsInventory::EZone::Equipment),Cell);
+                    Controller.ServerFieldMove(Other,Id,uint8(PryorsInventory::EZone::Pack),INDEX_NONE);
+                    Ok=Bag->Stock.Num()==1 && Bag->Stock[0].Id==Id && PryorsFieldGrid::FencePrice(Bag->Stock[0])<=0;
+                    Controller.ServerFieldAccess(Other,0,nullptr);
+                    User->ServerFieldMove(Access(*User,Bag),Id,uint8(PryorsInventory::EZone::Equipment),Cell);
+                    User->ServerFieldAccess(Request+1,0,nullptr);
+                    Ok &= Bag->Stock.IsEmpty() && Body->AdminWeaponSlots!=0;
+                }
+            }
+        }
+        if (Local && Body && User->AdminMode() && Op.IsNumeric())
+        {
+            const int32 Index=FCString::Atoi(*Op);
+            auto& Menu=User->AdminMenu();
+            Menu.SetOpen(*User,true);
+            Ok=Menu.Find(FPryorsAdminMenu::TestAction,Index);
+            if (Ok) Menu.Input(*User,EKeys::Enter,IE_Pressed);
+            UE_LOG(LogTemp,Display,TEXT("ADMIN_HOME action=%d status=%s night=%d vacant=%d choice=%d"),Index,*Menu.Status,
+                int32(PryorsNeighbourhood::IsNight(*World)),int32(PryorsNeighbourhood::Vacant(PryorsNeighbourhood::ResidentIndex())),PryorsNeighbourhood::ResidenceChoice());
+        }
+        UE_LOG(LogTemp,Display,TEXT("ADMIN_LIFE op=%s ok=%d admin=%d pilot=%d height=%.1f body=%d slots=%d level=%d ammo=%d dead=%d"),*Parts[2],int32(Ok),
+            int32(Controller.AdminMode()),int32(Craft && Craft==User->GetPawn()),Craft ? double(Craft->GetActorLocation().Z) : -99999.,
+            int32(Body!=nullptr),Body ? int32(Body->AdminWeaponSlots) : -1,Body ? int32(Body->WeaponLevel()) : -1,Body ? Body->Ammo() : -1,Body ? int32(Body->Out()) : -1);
+        return;
+    }
+#endif
+    if (!Runner) return;
+    if (Verb==TEXT("adminMap") && World->GetNetMode()==NM_Standalone && Controller.IsLocalController() &&
+        Controller.AdminMode() && Parts.Num()==4 && FParse::Param(FCommandLine::Get(),TEXT("PryorsAdminMapTest")))
+    {
+        const int32 Design=FCString::Atoi(*Parts[2]);
+        const int32 Level=Design==0 ? 2 : 0;
+        const int32 Seq=FCString::Atoi(*Parts[0]);
+        if (Design!=0 && !WeaponDesigns::IsTrial(Design)) { State(Controller,*Runner,Seq,false); return; }
+        auto& Menu=Controller.AdminMenu();
+        const auto Tap=[&](const FKey& Key)
+        {
+            SendKey(Controller,*Client->Viewport,Key,true);
+            SendKey(Controller,*Client->Viewport,Key,false);
+        };
+        bool Ok=false;
+        if (Parts[3]==TEXT("equip") || Parts[3]==TEXT("show"))
+        {
+            if (!Menu.bOpen) Tap(EKeys::K);
+            Ok=Menu.bOpen && Menu.Find(FPryorsAdminMenu::WeaponDesign,Design|(PryorsFieldGrid::LowestRarity(Design)<<8)|(Level<<16));
+            if (Ok && Parts[3]==TEXT("equip"))
+            {
+                Tap(EKeys::Enter);
+                if (Menu.bOpen) Tap(EKeys::K);
+                Ok=Runner->DesignIndex()==Design && Runner->WeaponLevel()==Level && !Runner->bHolstered;
+            }
+        }
+        else if (Parts[3]==TEXT("home") || Parts[3]==TEXT("city") || Parts[3]==TEXT("lab"))
+        {
+            const TCHAR* URL=Parts[3]==TEXT("home") ? TEXT("/Game/Pryors/Maps/Menu?game=/Script/Pryors.PryorsHomeMode?Admin") :
+                Parts[3]==TEXT("city") ? TEXT("/Game/Pryors/Maps/PortoGaia?Profile=1?Admin") :
+                TEXT("/Game/Pryors/Maps/TestZone?Admin?Parque?Profile=1?Kit");
+            Controller.ClientTravel(URL,TRAVEL_Absolute);
+            Ok=true;
+        }
+        else if (Parts[3]==TEXT("clean"))
+        {
+            Ok=Controller.FieldReady() && !Runner->AdminWeaponSlots &&
+                !FPryorsFieldProbeAccess::Equipment(Controller).ContainsByPredicate([](const FPryorsFieldItem& Item){return Item.bAdminSample;}) &&
+                !FPryorsFieldProbeAccess::Pack(Controller).ContainsByPredicate([](const FPryorsFieldItem& Item){return Item.bAdminSample;});
+            UE_LOG(LogTemp,Display,TEXT("ADMIN_CLEAN map=%s"),*World->GetMapName());
+        }
+        else if (Parts[3]==TEXT("toggle"))
+        {
+            const bool Before=Runner->bHolstered;
+            Runner->SelectDesign(Design,true);
+            Ok=Before!=Runner->bHolstered;
+        }
+        else if (Parts[3]==TEXT("drop"))
+        {
+            const auto* Worn=FPryorsFieldProbeAccess::Equipment(Controller).FindByPredicate(
+                [Design](const FPryorsFieldItem& Item){return Item.Kind==PryorsFieldGrid::WeaponBase+Design && Item.bAdminSample;});
+            if (Worn)
+            {
+                const int32 Id=Worn->Id,Slot=Worn->Cell,Loaded=Runner->Ammo();
+                auto* Bag=APryorsFieldCache::Create(*World,APryorsFieldCache::Person,
+                    Runner->GetActorLocation()+Runner->GetActorForwardVector()*85-FVector(0,0,70),TEXT("Operator"),{});
+                if (Bag)
+                {
+                    const int32 Request=FPryorsFieldProbeAccess::OpenLoot(Controller,Bag);
+                    Controller.ServerFieldMove(Request,Id,uint8(PryorsInventory::EZone::External),INDEX_NONE);
+                    Ok=Bag->Stock.ContainsByPredicate([Id](const FPryorsFieldItem& Item){return Item.Id==Id && Item.bAdminSample;});
+                    Controller.ServerFieldMove(Request,Id,uint8(PryorsInventory::EZone::Equipment),Slot);
+                    Ok=Ok && Bag->Stock.IsEmpty() && Runner->DesignIndex()==Design && Runner->WeaponLevel()==Level && Runner->Ammo()==Loaded;
+                    Controller.CloseFieldInventory();
+                }
+            }
+        }
+        else if (Parts[3]==TEXT("check"))
+        {
+            for (auto* Part:TInlineComponentArray<UStaticMeshComponent*>(Runner))
+                if (Part->GetFName()==TEXT("ShipyardRemote") && Part->GetStaticMesh())
+                {
+                    const FString Mesh=Part->GetStaticMesh()->GetPathName();
+                    Ok=Part->IsVisible() && !Runner->bHolstered && Runner->DesignIndex()==Design && Runner->WeaponLevel()==Level &&
+                        Mesh.StartsWith(WeaponDesigns::Designs[Design].MeshPath()+FString::Printf(TEXT("_L%d."),Level));
+                    UE_LOG(LogTemp,Display,TEXT("ADMIN_MAP model=%d level=%d mesh=%s"),Design,Level,*Mesh);
+                }
+        }
+        State(Controller,*Runner,Seq,Ok);
+        return;
+    }
     if (World->GetNetMode()!=NM_Standalone)
     {
         if (!Controller.IsLocalController() || !FParse::Param(FCommandLine::Get(),TEXT("CalderaTest")) ||
@@ -440,6 +940,35 @@ void PryorsFieldProbe::Run(APryorsPlayerController& Controller,const FString& Co
                 BindAddress!=TEXT("127.0.0.1")) return;
         }
         else if (World->GetNetMode()!=NM_Client || World->URL.Host!=TEXT("127.0.0.1")) return;
+        if (Verb==TEXT("adminRoom") && Parts.Num()==3 && FParse::Param(FCommandLine::Get(),TEXT("PryorsAdminMapTest")))
+        {
+            constexpr int32 Model=0;
+            const int32 Index=Model|(PryorsFieldGrid::LowestRarity(Model)<<8)|(2<<16);
+            if (Parts[2]==TEXT("request") && World->GetNetMode()==NM_Client)
+            {
+                if (Controller.AdminMode())
+                {
+                    auto& Menu=Controller.AdminMenu();
+                    Menu.SetOpen(Controller,true);
+                    if (Menu.Find(FPryorsAdminMenu::WeaponDesign,Index)) Menu.Input(Controller,EKeys::Enter,IE_Pressed);
+                    Menu.SetOpen(Controller,false);
+                }
+                else Controller.ServerAdminItem(FPryorsAdminMenu::WeaponDesign,Index,{},TEXT("MK4-A"),false);
+                UE_LOG(LogTemp,Display,TEXT("ADMIN_REQUEST admin=%d"),int32(Controller.AdminMode()));
+            }
+            if (Parts[2]==TEXT("observe") && Controller.HasAuthority())
+                for (TActorIterator<APryorsCharacter> It(World);It;++It)
+                {
+                    const auto* Other=Cast<APryorsPlayerController>(It->GetController());
+                    if (!Other || Other==&Controller) continue;
+                    for (auto* Part:TInlineComponentArray<UStaticMeshComponent*>(*It))
+                        if (Part->GetFName()==TEXT("ShipyardRemote"))
+                            UE_LOG(LogTemp,Display,TEXT("ADMIN_OBSERVE admin=%d design=%d level=%d visible=%d mesh=%s"),
+                                int32(Other->AdminMode()),It->DesignIndex(),int32(It->WeaponLevel()),int32(Part->IsVisible()),
+                                *GetPathNameSafe(Part->GetStaticMesh()));
+                }
+            return;
+        }
         if (Verb==TEXT("flightEquip") && Controller.HasAuthority() && FParse::Param(FCommandLine::Get(),TEXT("GrenadePathTest")))
         {
             for (TActorIterator<APryorsPlayerController> It(World);It;++It)
@@ -1793,7 +2322,7 @@ void PryorsFieldProbe::Run(APryorsPlayerController& Controller,const FString& Co
             if (IsPouch(Item.Kind)) continue;
             if (IsVest(Item.Kind)) Item.StoredArmor=Runner->Armor;
             if (IsWeapon(Item.Kind)) Item.Loaded=Item.Cell ? Runner->SpareCharge : Runner->Charge;
-            Item.bPersonal=false;
+            Item.bPersonal=Item.bAdminSample;
             Expected.Add(Item);
         }
         const FVector Here=Runner->GetActorLocation();
@@ -1814,7 +2343,7 @@ void PryorsFieldProbe::Run(APryorsPlayerController& Controller,const FString& Co
                 const auto* Actual=Drop->Stock.FindByPredicate([&](const auto& P){return P.Id==Entry.Id;});
                 if (!Actual) { bOk=false; break; }
                 Entry.Cell=Actual->Cell;
-                bOk &= Entry==*Actual &&
+                bOk &= Entry==*Actual && Entry.SampleOwner==Actual->SampleOwner &&
                     Units(Expected,Entry.Kind)==Units(Drop->Stock,Entry.Kind);
             }
         }

@@ -207,7 +207,7 @@ void FPryorsAdminMenu::RefreshCatalog()
     // 4. Vehicles. The playable catalogue also feeds the garage.
     for (int32 Variant:APryorsCar::GarageCars)
         Items.Add({APryorsCar::FleetName(Variant), TEXT("Drivable · Garage"), {}, Vehicles, DrivableCar, Variant+1});
-    Items.Add({TEXT("Helicopter"), TEXT("Private session only"), TEXT("/Game/Pryors/Art/Helicopter/SM_Body.SM_Body"), Vehicles, Helicopter, 0});
+    Items.Add({TEXT("Helicopter"), {}, TEXT("/Game/Pryors/Art/Helicopter/SM_Body.SM_Body"), Vehicles, Helicopter, 0});
     Items.Add({TEXT("Armored tires"), TEXT("Nearest car · Fit or remove"), {}, Vehicles, CarOption, 0});
     Items.Add({TEXT("Car workshop"), TEXT("Your parked car"), {}, Vehicles, CarOption, 1});
 
@@ -217,8 +217,8 @@ void FPryorsAdminMenu::RefreshCatalog()
     Items.Add({TEXT("Squad bot"), TEXT("TestZone · Join your squad or leave it"), {}, Testing, TestAction, 0});
     Items.Add({TEXT("Take a hit"), TEXT("60 damage to yourself · Knocks you or finishes you"), {}, Testing, TestAction, 1});
     Items.Add({TEXT("Hit vest"), TEXT("Up to 60 armor damage · No health loss"), {}, Testing, TestAction, 2});
-    Items.Add({TEXT("Restart practice"), TEXT("TestZone"), {}, Testing, TestAction, 3});
-    Items.Add({TEXT("Clear cars"), TEXT("TestZone"), {}, Testing, TestAction, 4});
+    Items.Add({TEXT("Restart practice"), {}, {}, Testing, TestAction, 3});
+    Items.Add({TEXT("Clear cars"), {}, {}, Testing, TestAction, 4});
 #if UE_BUILD_DEVELOPMENT
     Items.Add({TEXT("Advance plantation time by 1 hour"),TEXT("Weed plantation"),{},Testing,TestAction,121901});
     Items.Add({TEXT("Advance plantation time by 10 hours"),TEXT("Weed plantation"),{},Testing,TestAction,121910});
@@ -279,9 +279,6 @@ void FPryorsAdminMenu::SetOpen(APryorsPlayerController& PC, bool bEnable)
     if (bEnable && Items.IsEmpty())
     {
         RefreshCatalog();
-        // In Pipas a car only comes from the machine by the snack bar.
-        if (const auto* State = PC.GetWorld()->GetGameState<APryorsGameState>(); State && State->bLobby)
-            Items.RemoveAll([](const FEntry& Entry) { return Entry.Kind == DrivableCar || Entry.Kind == Helicopter; });
     }
     if (bEnable && !Root) BuildTree(PC);
     bOpen = bEnable;
@@ -327,13 +324,13 @@ void FPryorsAdminMenu::Execute(APryorsPlayerController& PC, APryorsCharacter& Ru
 {
     if (Placeable(Entry))
     {
-        if (Entry.Kind==Helicopter && (!PC.IsLocalController() || PC.GetNetMode()!=NM_Standalone))
-        {
-            Status=TEXT("Private session only");
-            return;
-        }
-        const float Yaw=PlaceYaw(PC,Entry);
-        Spot=AimSpot(PC,Entry.Kind==AssetMesh || Entry.Kind==TestAction ? 350 : 600,nullptr);
+        const bool Vehicle=Entry.Kind==DrivableCar || Entry.Kind==Helicopter;
+        // Confirm even during the first frame of model loading. Reuse an
+        // unfinished request when possible and let authority finish it once.
+        const bool Requested=Vehicle && (bSiteReady || bPreviewPending) &&
+            PreviewModel==(Entry.Kind==Helicopter ? INDEX_NONE : Entry.Index-1);
+        const float Yaw=Requested ? PreviewYaw : PlaceYaw(PC,Entry);
+        Spot=Requested ? PreviewAim : AimSpot(PC,Vehicle ? 600 : 350,nullptr);
         if (PC.HasAuthority()) Place(PC,Entry,Spot,Yaw);
         else PC.ServerAdminPlace(uint8(Entry.Kind),Entry.Index,Entry.AssetPath,Entry.Name,Spot,Yaw);
         PryorsSfx::Menu(&PC,PryorsSfx::EMenu::Place);
@@ -341,11 +338,13 @@ void FPryorsAdminMenu::Execute(APryorsPlayerController& PC, APryorsCharacter& Ru
     }
     if (Entry.Kind==SpecialFinish)
     {
-        if (!PC.IsLocalController() || PC.GetNetMode()!=NM_Standalone || !PC.AdminMode()) { Status=TEXT("Private session only"); return; }
+        if (!PC.IsLocalController() || !PC.AdminMode()) return;
         // Below zero is the original finish of the same weapon.
         const bool bWear=Entry.Index>=0;
         if ((bWear ? Entry.Index : -1-Entry.Index)==PryorsGetaway::Design) PryorsGetaway::Select(bWear);
         else PryorsZingut::Select(bWear);
+        if (PC.HasAuthority()) Apply(PC,Runner,Entry,false);
+        else PC.ServerAdminItem(uint8(Entry.Kind),Entry.Index,{},Entry.Name,false);
         Status=bWear ? Entry.Name : TEXT("Original");
         return;
     }
@@ -359,12 +358,7 @@ void FPryorsAdminMenu::Execute(APryorsPlayerController& PC, APryorsCharacter& Ru
     }
     if (Entry.Kind==TestAction && (Entry.Index==3 || Entry.Index==4))
     {
-        const auto* State=PC.GetWorld()->GetGameState<APryorsGameState>();
-        if (!PC.AdminMode() || !State || !State->Block)
-        {
-            Status=TEXT("Only available in TestZone");
-            return;
-        }
+        if (!PC.AdminMode()) return;
         const bool Restart=Entry.Index==3;
         SetOpen(PC,false);
         PC.ServerTestZonePractice(Restart ? EPryorsTestZonePractice::Restart : EPryorsTestZonePractice::ClearCars);
@@ -390,7 +384,12 @@ void FPryorsAdminMenu::Execute(APryorsPlayerController& PC, APryorsCharacter& Ru
     }
     if (Entry.Kind==TestAction && (Entry.Index==121901 || Entry.Index==121910))
     {
-        if (!PC.GetWorld()->GetAuthGameMode<APryorsHomeMode>()) return;
+        if (!PC.GetWorld()->GetAuthGameMode<APryorsHomeMode>()) { Status=TEXT("Only in My Base"); return; }
+        if (PryorsNeighbourhood::Vacant(PryorsNeighbourhood::ResidentIndex()))
+        {
+            Status=TEXT("Rent a plot first");
+            return;
+        }
         auto& Plantation=PryorsPlantation::GetStore(PryorsPlantation::LocalWallet());
         PryorsPlantation::Report Summary{};
         const auto Now=FDateTime::UtcNow().ToUnixTimestamp();
@@ -408,7 +407,30 @@ void FPryorsAdminMenu::Execute(APryorsPlayerController& PC, APryorsCharacter& Ru
 void FPryorsAdminMenu::Apply(APryorsPlayerController& PC, APryorsCharacter& Runner, const FEntry& Entry, bool bForceWorldSpawn)
 {
     UWorld* World = PC.GetWorld();
-    if (!World) return;
+    if (!World || !PC.HasAuthority() || !PC.AdminMode() || PC.GetPawn()!=&Runner) return;
+    if (Entry.Kind==SpecialFinish)
+    {
+        auto* PS=Runner.GetPlayerState<APryorsPlayerState>();
+        if (!PS) return;
+        const int32 Model=Entry.Index<0 ? -1-Entry.Index : Entry.Index;
+        if (Model==PryorsGetaway::Design) PS->bGetaway=Entry.Index>=0;
+        else if (Model==PryorsZingut::Design) PS->bZingut=Entry.Index>=0;
+        else return;
+        PS->ForceNetUpdate();
+        Status=Entry.Index>=0 ? Entry.Name : FString(TEXT("Original"));
+        return;
+    }
+    const bool Grant=Entry.Kind==WeaponDesign || Entry.Kind==CalderaUtility || Entry.Kind==TradeItem ||
+        Entry.Kind==CashStack || Entry.Kind==AmmoStack || Entry.Kind==PouchItem ||
+        (Entry.Kind==TestAction && Entry.Index>=PryorsHeistAdmin::Item && Entry.Index<PryorsHeistAdmin::Site);
+    if ((Grant || (Entry.Kind==TestAction && Entry.Index>=PryorsHeistAdmin::Site)) && PC.SavedAdminSession()) { Status=TEXT("Unavailable with saved online progress"); return; }
+    if (Grant && Runner.Out()) { Status=TEXT("You are dead"); return; }
+    if (Grant && !PC.FieldReady() && !PC.bHasBase)
+    {
+        const auto* State=World->GetGameState<APryorsGameState>();
+        if (State && !State->Block) { Status=TEXT("Backpack unavailable"); return; }
+    }
+    if (Grant && !PC.FieldReady() && (PC.bVaultRejected || !PC.BeginField(Runner))) { Status=TEXT("Backpack unavailable"); return; }
 
     switch (Entry.Kind)
     {
@@ -417,75 +439,13 @@ void FPryorsAdminMenu::Apply(APryorsPlayerController& PC, APryorsCharacter& Runn
         const int32 Design = Entry.Index & 0xff;
         const int32 Rarity = (Entry.Index >> 8)&255;
         const int32 Tier = Entry.Index >> 16;
-        if (Tier && !World->GetMapName().EndsWith(TEXT("TestZone")))
-        {
-            Status=TEXT("Only available in TestZone");
-            return;
-        }
-        if (Design >= WeaponDesigns::Count) return;
-        if (WeaponDesigns::IsTrial(Design))
-        {
-            const auto* State=World->GetGameState<APryorsGameState>();
-            if (!PC.AdminMode() || !State || !State->Block || State->bAlpha || !State->Block->Shop.bLab ||
-                State->Block->bLobby || Rarity!=PryorsFieldGrid::LowestRarity(Design) ||
-                !World->GetMapName().EndsWith(TEXT("TestZone")))
-            {
-                Status=TEXT("Only available in TestZone");
-                return;
-            }
-            if (!bForceWorldSpawn)
-            {
-                if (!Runner.OnFootNow() || Runner.HasCase()) Status=TEXT("Equip on foot without the case");
-                else if (PC.EquipTestZoneItem(Runner,Design,Rarity,Tier) && Runner.DesignIndex()==Design && !Runner.bHolstered)
-                    Status=Runner.Reserve()<Runner.Capacity() ? FString(TEXT("Equipped. No backpack space for all spare rounds.")) :
-                        FString::Printf(TEXT("Equipped: %s"),WeaponDesigns::Designs[Design].Name);
-                else Status=TEXT("Could not equip weapon. Check backpack space.");
-                return;
-            }
-        }
-        if (bForceWorldSpawn)
-        {
-            SpawnMeshInFront(PC, Runner, Entry.AssetPath, Entry.Name);
-        }
-        else if (PryorsAlpha::Active(World))
-        {
-            // The room's weapons live in the field inventory, the same path as the TestZone shop.
-            Status = PC.EquipTestZoneItem(Runner, Design, Rarity,Tier) ? FString::Printf(TEXT("Equipped: %s"), *Entry.Name) :
-                FString(TEXT("Backpack full"));
-        }
-        else
-        {
-            auto* Shop = FPryorsBlockShop::For(Runner);
-            if (Shop && Shop->bLab)
-            {
-                if (!Runner.OnFootNow() || Runner.HasCase())
-                {
-                    Status = TEXT("Equip on foot without the case");
-                    return;
-                }
-                if (!PC.EquipTestZoneItem(Runner, Design, Rarity,Tier) || Runner.DesignIndex() != Design || Runner.bHolstered)
-                {
-                    Status = TEXT("Could not equip weapon. Check backpack space.");
-                    return;
-                }
-            }
-            else
-            {
-                if (Runner.Utility) Runner.ServerUtility(0);
-                Runner.bHolstered = false;
-                Runner.bCompact = WeaponDesigns::IsPistol(Design);
-                (Runner.bCompact ? Runner.SidearmDesign : Runner.PrimaryDesign) = uint8(Design);
-            }
-            if (Shop)
-            {
-                Shop->Slots.AddUnique(Design);
-                Shop->Selected = Design;
-            }
-            (Runner.bCompact ? Runner.SpareCharge : Runner.Charge) = Runner.Capacity();
-            Runner.ReloadUntil = 0;
-            Runner.EquipUntil = 0;
-            Status = FString::Printf(TEXT("Equipped: %s"), *Entry.Name);
-        }
+        if (Design>=WeaponDesigns::Count || Tier<0 || Tier>2) return;
+        if (bForceWorldSpawn) SpawnMeshInFront(PC,Runner,Entry.AssetPath,Entry.Name);
+        else if (!Runner.OnFootNow() || Runner.HasCase()) Status=TEXT("Equip on foot without the case");
+        else if (!PC.EquipTestZoneItem(Runner,Design,Rarity,Tier,true) || Runner.DesignIndex()!=Design || Runner.bHolstered)
+            Status=TEXT("Could not equip weapon. Check backpack space.");
+        else Status=Runner.Reserve()<Runner.Capacity() ? FString(TEXT("Equipped. No backpack space for all spare rounds.")) :
+            FString::Printf(TEXT("Equipped: %s"),WeaponDesigns::Designs[Design].Name);
         break;
     }
 
@@ -504,9 +464,7 @@ void FPryorsAdminMenu::Apply(APryorsPlayerController& PC, APryorsCharacter& Runn
     {
         if (PryorsTrade::FieldSupply(Entry.Index))
         {
-            if (!PC.FieldReady() || !APryorsHomeMode::Practice(PC.GetWorld()))
-                Status = TEXT("Drink this in TestZone");
-            else Status = PC.GrantHeistItem(uint8(Entry.Index)) ? FString::Printf(TEXT("Added to the backpack: %s"), *Entry.Name) :
+            Status = PC.GrantHeistItem(uint8(Entry.Index)) ? FString::Printf(TEXT("Added to the backpack: %s"), *Entry.Name) :
                 TEXT("Backpack full");
             break;
         }
@@ -554,7 +512,7 @@ void FPryorsAdminMenu::Apply(APryorsPlayerController& PC, APryorsCharacter& Runn
         {
             if (Entry.Index<=0 || !APryorsCar::IsGarageCar(Entry.Index-1))
                 Status=TEXT("Model unavailable");
-            else if (!PC.AdminMode() || !FPryorsBlockShop::Available(Runner))
+            else if (!Runner.OnFootNow() || Runner.HasCase())
                 Status=TEXT("Car delivery unavailable");
             else
             {
@@ -614,15 +572,13 @@ void FPryorsAdminMenu::Apply(APryorsPlayerController& PC, APryorsCharacter& Runn
 
     case AmmoStack:
         if (Entry.Index < 0 || Entry.Index >= PryorsFieldGrid::AmmoCount) return;
-        if (!PC.FieldReady()) Status = TEXT("Ammunition needs the backpack of the city or TestZone.");
-        else Status = PC.GrantFieldAmmo(Entry.Index) ? FString::Printf(TEXT("Added to the backpack: %s"), *Entry.Name) :
+        Status = PC.GrantFieldAmmo(Entry.Index) ? FString::Printf(TEXT("Added to the backpack: %s"), *Entry.Name) :
             FString(TEXT("Backpack full"));
         break;
 
     case PouchItem:
         if (Entry.Index < 0 || Entry.Index >= PryorsFieldGrid::PouchCount) return;
-        if (!PC.FieldReady()) Status = TEXT("The pouch needs the backpack of the city or TestZone.");
-        else Status = PC.GrantFieldPouch(Entry.Index) ? FString::Printf(TEXT("Added to the backpack: %s"), *Entry.Name) :
+        Status = PC.GrantFieldPouch(Entry.Index) ? FString::Printf(TEXT("Added to the backpack: %s"), *Entry.Name) :
             FString(TEXT("Backpack full"));
         break;
 
@@ -657,7 +613,7 @@ UTexture* FPryorsAdminMenu::Picture(const FEntry& Entry)
     const auto Load=[](const TCHAR* Path) { return LoadObject<UTexture2D>(nullptr,Path,nullptr,LOAD_NoWarn|LOAD_Quiet); };
     switch (Entry.Kind)
     {
-    case WeaponDesign: return HotbarCutout(Entry.Index&255);
+    case WeaponDesign: return HotbarCutout(Entry.Index&255,Entry.Index>>16);
     case SpecialFinish: return HotbarCutout(Entry.Index<0 ? -1-Entry.Index : Entry.Index);
     case CalderaUtility: return GrenadePicture(Entry.Index);
     case AmmoStack: return AmmoPicture(Entry.Index);

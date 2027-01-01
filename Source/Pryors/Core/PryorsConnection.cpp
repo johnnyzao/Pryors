@@ -13,6 +13,7 @@
 #include "PryorsAlphaNet.h"
 #include "PryorsBlock.h"
 #include "PryorsCar.h"
+#include "PryorsHelicopter.h"
 #include "Components/CapsuleComponent.h"
 #include "GameFramework/CharacterMovementComponent.h"
 #include "PryorsNotice.h"
@@ -191,7 +192,7 @@ void APryorsPlayerController::ServerAdminItem_Implementation(uint8 Kind,int32 In
 {
     auto* Runner=Cast<APryorsCharacter>(GetPawn());
     // Only the project's own assets, the same ones the catalogue lists.
-    if (!AdminMode() || !Runner || Kind>FPryorsAdminMenu::TestAction ||
+    if (!AdminMode() || !Runner || Kind>FPryorsAdminMenu::SpecialFinish ||
         (!Path.IsEmpty() && !Path.StartsWith(TEXT("/Game/Pryors/")))) return;
     FPryorsAdminMenu::FEntry Entry;
     Entry.Kind=FPryorsAdminMenu::EKind(Kind);
@@ -201,6 +202,18 @@ void APryorsPlayerController::ServerAdminItem_Implementation(uint8 Kind,int32 In
     auto& Menu=AdminMenu();
     Menu.Apply(*this,*Runner,Entry,bGround);
     ClientAdminStatus(Menu.Status,Menu.SpawnedCount());
+}
+
+void APryorsPlayerController::ServerAdminSite_Implementation(int32 Model,FVector AimPoint,float Yaw,int32 Serial)
+{
+    if (!AdminMode() || !GetPawn() || Serial<=0 || AimPoint.ContainsNaN() || !FMath::IsFinite(Yaw) ||
+        FVector::Dist(AimPoint,GetPawn()->GetActorLocation())>8000) return;
+    AdminMenu().PreviewVehicle(*this,Model,AimPoint,Yaw,Serial);
+}
+
+void APryorsPlayerController::ClientAdminSite_Implementation(int32 Serial,FTransform Pose,float Distance)
+{
+    AdminMenu().ReceiveSite(Serial,Pose,Distance);
 }
 
 void APryorsPlayerController::ServerAdminPlace_Implementation(uint8 Kind,int32 Index,const FString& Path,const FString& Name,FVector At,float Yaw)
@@ -222,8 +235,10 @@ void APryorsPlayerController::ServerAdminEdit_Implementation(AActor* Actor,uint8
 {
     const APawn* Runner=GetPawn();
     if (!AdminMode() || !Runner || !Actor || At.ContainsNaN() || !FMath::IsFinite(Yaw)) return;
-    // Only taking an object away works from afar, from the list of placed ones.
-    if (Action!=FPryorsAdminMenu::Remove && FVector::Dist(At,Runner->GetActorLocation())>8000) return;
+    // A fallback site can be beyond aim range. Only rotate or duplicate at
+    // the existing vehicle there. Edit still checks membership and occupancy.
+    if (Action!=FPryorsAdminMenu::Remove && FVector::Dist(At,Runner->GetActorLocation())>8000 &&
+        !((Cast<APryorsCar>(Actor) || Cast<APryorsHelicopter>(Actor)) && FVector::Dist(At,Actor->GetActorLocation())<200)) return;
     auto& Menu=AdminMenu();
     Menu.Status.Reset();
     Menu.Edit(*this,Actor,Action,At,Yaw);
@@ -275,6 +290,7 @@ void APryorsPlayerController::ClientAdminStatus_Implementation(const FString& St
     auto& Menu=AdminMenu();
     Menu.Status=Status;
     Menu.RemoteSpawned=Spawned;
+    if (Status.StartsWith(TEXT("Open spot ")) || Status.StartsWith(TEXT("Placed:"))) Menu.PlacedUntil=FPlatformTime::Seconds()+2;
 }
 
 void APryorsPlayerController::ServerTestZoneEquip_Implementation(int32 Design,int32 Rarity,int32 Level)
@@ -312,28 +328,33 @@ void APryorsPlayerController::ServerTestZonePractice_Implementation(EPryorsTestZ
     auto* World=GetWorld();
     auto* State=World->GetGameState<APryorsGameState>();
     auto* Runner=Cast<APryorsCharacter>(GetPawn());
-    if (!AdminMode() || !State || !State->Block || !Runner) return;
+    if (!AdminMode() || !State || !Runner) return;
     const bool Solo=GetNetMode()==NM_Standalone && !PryorsAlpha::Active(World);
-    if (!Solo && !PryorsAlpha::Active(World)) return;
-    auto& TestZone=*State->Block;
+    if (Action!=EPryorsTestZonePractice::ClearCars && (!State->Block || State->bLobby ||
+        (Action!=EPryorsTestZonePractice::Restart && !Solo && !PryorsAlpha::Active(World))))
+    {
+        CityNotice(TEXT("No practice here"),true);
+        return;
+    }
     switch (Action)
     {
     case EPryorsTestZonePractice::Restart:
         if (auto* Game=World->GetAuthGameMode<APryorsGameMode>())
         {
             if (Runner->GetCharacterMovement()->IsFlying()) ApplyAdminFlight(*Runner,false);
-            if (Solo) { TestZone.Reset(*Game,false); return; }
+            if (!State->Block->Shop.bLab) { CityNotice(TEXT("No practice here"),true); return; }
+            if (Solo && !State->Block->bHome) { State->Block->Reset(*Game,false); return; }
             Game->ResetRunner(Runner,true);
             ResetTestZoneInventory(*Runner);
-            TestZone.Shop.ClearDeliveredCars(*this);
-            CityNotice(TEXT("TestZone   /   Free practice"));
+            State->Block->Shop.ClearDeliveredCars(*this);
+            CityNotice(TEXT("Restart practice"));
         }
         break;
     case EPryorsTestZonePractice::ClearCars:
-        if (Runner->Ride) CityNotice(TEXT("Exit the car before clearing the TestZone"),true);
+        if (Runner->Ride) CityNotice(TEXT("Exit the car first"),true);
         else
         {
-            int32 Cleared=TestZone.Shop.ClearDeliveredCars(*this);
+            int32 Cleared=State->Block ? State->Block->Shop.ClearDeliveredCars(*this) : 0;
             if (Admin)
             {
                 for (auto& Ref:Admin->Spawned)
@@ -345,7 +366,7 @@ void APryorsPlayerController::ServerTestZonePractice_Implementation(EPryorsTestZ
         }
         break;
     case EPryorsTestZonePractice::Targets:
-        TestZone.GoToTargets(*this);
+        State->Block->GoToTargets(*this);
         break;
     }
 }

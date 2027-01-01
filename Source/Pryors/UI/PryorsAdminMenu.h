@@ -104,6 +104,8 @@ struct FPryorsAdminMenu
     void Place(APryorsPlayerController& PC, const FEntry& Entry, const FVector& Ground, float Yaw);
     void Edit(APryorsPlayerController& PC, AActor* Actor, uint8 Action, const FVector& Ground, float Yaw);
     void Track(APryorsPlayerController& PC, AActor& Actor, const FEntry& Entry, float Lift);
+    void PreviewVehicle(APryorsPlayerController& PC,int32 Model,FVector AimPoint,float Yaw,int32 Serial);
+    void ReceiveSite(int32 Serial,const FTransform& Pose,float Distance);
     void ClearSpawned(APryorsPlayerController& PC);
 
     // PryorsAdminPanel.cpp. True when it takes the screen from the match HUD.
@@ -168,7 +170,20 @@ private:
     void Drop(APryorsPlayerController& PC);
     void Aim(APryorsPlayerController& PC, AActor& Actor);
     void Go(APryorsPlayerController& PC, const FVector& At, float Yaw);
-    void PlaceCar(APryorsPlayerController& PC, const FEntry& Entry, const FVector& Ground, float Yaw, int32 Try);
+    TArray<TSharedPtr<struct FPryorsSiteSearch>> SiteQueue;
+    TSharedPtr<struct FPryorsSiteSearch> LastPreview;
+    void QueueSite(APryorsPlayerController& PC,const FEntry& Entry,FVector At,float Yaw,AActor* Moving=nullptr,int32 Serial=0);
+    void SearchSites(APryorsPlayerController& PC);
+    bool FinishSite(APryorsPlayerController& PC,const FPryorsSiteSearch& Site);
+    int32 PreviewSerial=0,PreviewModel=INDEX_NONE;
+    FVector PreviewAim=FVector::ZeroVector;
+    float PreviewYaw=0,SiteDistance=0;
+    FTransform PreviewPose=FTransform::Identity;
+    bool bSiteReady=false,bPreviewPending=false;
+    friend class APryorsPlayerController;
+    double PlacedUntil=0;
+    double NextPreview=0;
+    void PlaceCar(APryorsPlayerController& PC, const FEntry& Entry, const FVector& Ground, float Yaw);
 
     // Panel: how far it is open and since when the row is painted.
     float Blend = 0;

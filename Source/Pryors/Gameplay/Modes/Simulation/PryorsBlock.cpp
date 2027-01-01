@@ -735,7 +735,7 @@ void FPryorsBlock::Roam(APryorsCharacter& Bot)
 void FPryorsBlock::GoToTargets(APryorsPlayerController& PC)
 {
     if (!PC.HasAuthority() || !bReady || !Shop.bLab) return;
-    if (bHome) { Announce(PC.GetWorld(),TEXT("Only available in TestZone")); return; }
+    if (bHome) { Announce(PC.GetWorld(),TEXT("No practice targets here")); return; }
     auto* P=Cast<APryorsCharacter>(PC.GetPawn());
     const auto Say=[&](const FString& Line)
     {

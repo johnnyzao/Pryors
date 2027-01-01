@@ -147,7 +147,7 @@ namespace PryorsHeistAdmin
         else if (Index < Piece && IsItem(Index - Item))
         {
             const uint8 Kind = uint8(Index - Item);
-            if (!PC.FieldReady()) Menu.Status = TEXT("Enter a city or TestZone to use the backpack.");
+            if (!PC.FieldReady()) Menu.Status = TEXT("Backpack unavailable");
             // Online the only police files are those of the station.
             else if (Kind == Grid::PoliceFile && UPryorsProgress::Of(World)) return;
             else if (Kind == Grid::PoliceFile ? PC.GrantPoliceFile() != 0 : PC.GrantHeistItem(Kind))

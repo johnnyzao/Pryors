@@ -964,6 +964,8 @@ void APryorsPlayerController::Probe()
             }
     }
 
+    // A pilot still receives probe commands, but character telemetry requires an on-foot pawn.
+    if (!Cast<APryorsCharacter>(GetPawn())) return;
     if (FParse::Param(FCommandLine::Get(),TEXT("PryorsHUDProbe")))
     {
         const auto* Runner=CastChecked<APryorsCharacter>(GetPawn());

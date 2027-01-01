@@ -27,7 +27,11 @@ APryorsHomeMode::APryorsHomeMode() {}
 bool APryorsHomeMode::Fell(APryorsCharacter& Body)
 {
     auto* Home=Body.GetWorld()->GetAuthGameMode<APryorsHomeMode>();
-    if (Home) Home->Raid.Fell(Body);
+    if (Home)
+    {
+        if (auto* PC=Cast<APryorsPlayerController>(Body.GetController())) PC->ExpireAdminWeapons(Body);
+        Home->Raid.Fell(Body);
+    }
     return Home!=nullptr;
 }
 

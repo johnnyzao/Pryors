@@ -2,6 +2,13 @@
 #include "PryorsAdminProp.h"
 #include "PryorsAlpha.h"
 #include "PryorsCar.h"
+#include "PryorsWater.h"
+#include "PryorsMaps.h"
+#include "PryorsNeighbourhood.h"
+#include "Engine/Level.h"
+#include "Engine/AssetManager.h"
+#include "Engine/StreamableManager.h"
+#include "GameFramework/WorldSettings.h"
 #include "PryorsFleetMeshes.h"
 #include "PryorsCharacter.h"
 #include "PryorsConnection.h"
@@ -21,6 +28,7 @@
 #include "Engine/SkeletalMesh.h"
 #include "Engine/StaticMesh.h"
 #include "Engine/World.h"
+#include "Engine/OverlapResult.h"
 #include "GameFramework/CharacterMovementComponent.h"
 #include "TimerManager.h"
 
@@ -62,6 +70,11 @@ namespace
     }
 }
 
+// Fail closed if collision disappears (for example during map teardown).
+static FString AdminSiteUnavailable() { return TEXT("All spots occupied"); }
+
+#include "PryorsAdminSite.inl"
+
 bool FPryorsAdminMenu::Flying(const APryorsPlayerController& PC)
 {
     const auto* Runner=Cast<APryorsCharacter>(PC.GetPawn());
@@ -94,8 +107,21 @@ FVector FPryorsAdminMenu::AimSpot(const APryorsPlayerController& PC,float Near,c
     const float Far=bFly ? 4000.f : 1200.f;
     FHitResult Hit;
     FVector Out;
-    if (World.LineTraceSingleByChannel(Hit,Eye,Eye+Look.Vector()*(Far+300),ECC_WorldStatic,Trace) &&
-        FVector::Dist(From,Hit.ImpactPoint)<=Far+100)
+    const bool bFoundSurface=World.LineTraceSingleByChannel(Hit,Eye,Eye+Look.Vector()*(Far+300),ECC_WorldStatic,Trace);
+    if (Near==600 && Look.Vector().Z<-.001)
+    {
+        // The river is a visual sheet. Stop the vehicle ray at the water
+        // before it reaches the opposite bank or the submerged bed.
+        FVector Surface=Eye;
+        const auto* Water=World.GetSubsystem<UPryorsWater>();
+        if (Water && Water->SurfacePoint(Surface))
+        {
+            const double T=(Surface.Z-Eye.Z)/Look.Vector().Z;
+            const FVector At=Eye+Look.Vector()*T;
+            if (T>0 && (!bFoundSurface || T<Hit.Distance) && FVector::Dist(From,At)<=Far+100 && Water->Covers(At)) return At;
+        }
+    }
+    if (bFoundSurface && FVector::Dist(From,Hit.ImpactPoint)<=Far+100)
     {
         if (Hit.ImpactNormal.Z>.6) return Hit.ImpactPoint;
         // Against a wall it stands on the ground in front of it.
@@ -126,6 +152,8 @@ void FPryorsAdminMenu::ClearSpawned(APryorsPlayerController& PC)
 {
     Selected.Reset();
     Grabbed.Reset();
+    SiteQueue.Reset();
+    LastPreview.Reset();
     if (!PC.HasAuthority())
     {
         PC.ServerAdminClear();
@@ -146,9 +174,9 @@ void FPryorsAdminMenu::Place(APryorsPlayerController& PC,const FEntry& Entry,con
     if (SpawnedCount()>=MostObjects) { Status=TEXT("Too many objects. Clear some first."); return; }
     const FRotator Facing(0,Yaw,0);
     AActor* Actor=nullptr;
-    if (Entry.Kind==DrivableCar)
+    if (Entry.Kind==DrivableCar || Entry.Kind==Helicopter)
     {
-        PlaceCar(PC,Entry,At,Yaw,0);
+        QueueSite(PC,Entry,At,Yaw);
         return;
     }
     if (Entry.Kind==AssetMesh)
@@ -157,58 +185,41 @@ void FPryorsAdminMenu::Place(APryorsPlayerController& PC,const FEntry& Entry,con
         const auto* Mesh=LoadObject<UObject>(nullptr,*Entry.AssetPath,nullptr,LOAD_NoWarn|LOAD_Quiet);
         if (Mesh && (Mesh->IsA<UStaticMesh>() || Mesh->IsA<USkeletalMesh>())) Actor=APryorsAdminProp::Create(*World,At,Facing,Entry.AssetPath);
     }
-    else if (Entry.Kind==Helicopter) Actor=APryorsHelicopter::Create(*World,At,Yaw);
-    else if (const int32 Model=PieceModel(Entry); Model!=INDEX_NONE) Actor=PryorsHeistAdmin::Spawn(*World,Model,At,Facing);
+    else if (const int32 Model=PieceModel(Entry); Model!=INDEX_NONE && !PC.SavedAdminSession()) Actor=PryorsHeistAdmin::Spawn(*World,Model,At,Facing);
     if (!Actor)
     {
-        Status=Entry.Kind==Helicopter ? TEXT("No room here") : TEXT("Model unavailable");
+        Status=TEXT("Model unavailable");
         return;
     }
     Track(PC,*Actor,Entry,0);
     Status=FString::Printf(TEXT("Placed: %s"),*Entry.Name);
 }
 
-void FPryorsAdminMenu::PlaceCar(APryorsPlayerController& PC,const FEntry& Entry,const FVector& At,float Yaw,int32 Try)
+void FPryorsAdminMenu::PlaceCar(APryorsPlayerController& PC,const FEntry& Entry,const FVector& Spot0,float Yaw)
 {
     UWorld* World=PC.GetWorld();
     const int32 Model=Entry.Index-1;
-    const auto* State=World->GetGameState<APryorsGameState>();
-    if ((State && State->bLobby) || APryorsHomeMode::Raiding(World)) { Status=TEXT("Car delivery unavailable"); return; }
+    if (!PC.HasAuthority() || !PC.AdminMode()) return;
     if (!APryorsCar::IsGarageCar(Model)) { Status=TEXT("Model unavailable"); return; }
     int32 Cars=0;
     for (const auto& Each : Spawned) Cars+=Cast<APryorsCar>(Each.Get())!=nullptr;
     if (Cars>=MostCars) { Status=TEXT("Too many cars. Clear some first."); return; }
-    if (!PryorsFleetMeshes::PrepareGarageCar(Model))
-    {
-        // The model still loads. The order waits a few frames without stopping the game.
-        if (Try>=600) { Status=TEXT("Model unavailable"); return; }
-        World->GetTimerManager().SetTimerForNextTick(FTimerDelegate::CreateWeakLambda(&PC,[&PC,World,Entry,At,Yaw,Try]
-        {
-            if (PC.GetWorld()!=World || !PC.AdminMode()) return;
-            PC.AdminMenu().PlaceCar(PC,Entry,At,Yaw,Try+1);
-            if (!PC.IsLocalController()) PC.ClientAdminStatus(PC.AdminMenu().Status,PC.AdminMenu().SpawnedCount());
-        }));
-        return;
-    }
     const FRotator Facing(0,Yaw,0);
     const float Lift=LiftOf(Entry);
-    FCollisionQueryParams Trace(SCENE_QUERY_STAT(PryorsAdminCar),false);
-    // A little higher on a slope. The springs bring it down.
-    float Step=0;
-    while (Step<=60 && APryorsCar::IsParkingBlocked(*World,Model,At+FVector(0,0,Lift+Step),Trace,Facing.Quaternion())) Step+=20;
-    if (Step>60) { Status=TEXT("No room here"); return; }
-    const FVector Spot0=At+FVector(0,0,Lift+Step);
     FActorSpawnParameters Spawn;
     Spawn.Owner=&PC;
     Spawn.SpawnCollisionHandlingOverride=ESpawnActorCollisionHandlingMethod::AlwaysSpawn;
+    Spawn.bDeferConstruction=true;
     auto* Car=World->SpawnActor<APryorsCar>(Spot0,Facing,Spawn);
     if (!Car) return;
+    Car->Tags.Add(TEXT("AdminPlacement"));
     if (!Car->SelectFleetCar(Model))
     {
         Car->Destroy();
         Status=TEXT("Model unavailable");
         return;
     }
+    Car->FinishSpawning(FTransform(Facing,Spot0));
     Car->SetCoat(Cars%APryorsCar::Coats().Num());
     Car->SetSkin(PC.IsLocalController() ? PryorsSC::WearableSkin(UPryorsConnection::CarSkin(Model),Model,true) : 0);
     Car->SetGarageHome(Spot0);
@@ -228,21 +239,16 @@ void FPryorsAdminMenu::Edit(APryorsPlayerController& PC,AActor* Actor,uint8 Acti
     switch (Action)
     {
     case Move:
-        if (auto* Car=Cast<APryorsCar>(Actor))
+        if (Cast<APryorsCar>(Actor) || Cast<APryorsHelicopter>(Actor))
         {
-            const FVector Spot0=At+FVector(0,0,Placed->Lift);
-            Car->SetGarageHome(Spot0);
-            Car->Stand(Spot0,Yaw);
+            if (const auto* Source=Sources.Find(Actor)) QueueSite(PC,*Source,At,Yaw,Actor);
         }
-        else if (auto* Flight=Cast<APryorsHelicopter>(Actor)) Flight->Stand(At,Yaw);
         else Actor->SetActorLocationAndRotation(At,FRotator(0,Yaw,0),false,nullptr,ETeleportType::TeleportPhysics);
         break;
     case Copy:
         if (const FEntry* Source=Sources.Find(Actor))
         {
-            // Two cars never share the same place.
-            const bool bWide=Source->Kind==DrivableCar || Source->Kind==Helicopter;
-            Place(PC,FEntry(*Source),At+(bWide ? FRotator(0,Yaw,0).RotateVector(FVector(0,Source->Kind==Helicopter ? 1000 : 320,0)) : FVector::ZeroVector),Yaw);
+            Place(PC,FEntry(*Source),At,Yaw);
         }
         break;
     case Remove:
@@ -283,7 +289,8 @@ void FPryorsAdminMenu::Drop(APryorsPlayerController& PC)
 void FPryorsAdminMenu::Click(APryorsPlayerController& PC)
 {
     if (Grabbed.IsValid()) Drop(PC);
-    else if (Ghost.IsValid()) Use(PC);
+    else if (Ghost.IsValid() || (bOpen && Current() && Current()->Entry() &&
+        (Current()->Entry()->Kind==Helicopter || Current()->Entry()->Kind==DrivableCar))) Use(PC);
     else
     {
         Selected=Hovered;
@@ -392,6 +399,11 @@ void FPryorsAdminMenu::DropGhost()
     if (AActor* Actor=Ghost.Get()) Actor->Destroy();
     Ghost.Reset();
     GhostKey.Reset();
+    ++PreviewSerial;
+    NextPreview=0;
+    bPreviewPending=false;
+    bSiteReady=false;
+    SiteDistance=0;
 }
 
 void FPryorsAdminMenu::ShowGhost(APryorsPlayerController& PC)
@@ -408,11 +420,34 @@ void FPryorsAdminMenu::ShowGhost(APryorsPlayerController& PC)
         GhostAt=FPlatformTime::Seconds();
     }
     Spot=AimSpot(PC,Entry->Kind==AssetMesh || Entry->Kind==TestAction ? 350 : 600,nullptr);
+    const bool Vehicle=Entry->Kind==DrivableCar || Entry->Kind==Helicopter;
+    if (Vehicle && !bPreviewPending && FPlatformTime::Seconds()>=NextPreview && FPlatformTime::Seconds()-GhostAt>=.12)
+    {
+        const float Yaw=PlaceYaw(PC,*Entry);
+        const bool Changed=NextPreview==0 || !PreviewAim.Equals(Spot,5.) || !FMath::IsNearlyEqual(Yaw,PreviewYaw,.5f);
+        if (Changed || bSiteReady)
+        {
+            if (Changed)
+            {
+                bSiteReady=false;
+                SiteDistance=0;
+                PreviewAim=Spot;
+                PreviewYaw=Yaw;
+                PreviewModel=Entry->Kind==Helicopter ? INDEX_NONE : Entry->Index-1;
+            }
+            NextPreview=FPlatformTime::Seconds()+(Changed ? .12 : .8);
+            ++PreviewSerial;
+            bPreviewPending=true;
+            if (PC.HasAuthority()) PreviewVehicle(PC,PreviewModel,PreviewAim,PreviewYaw,PreviewSerial);
+            else PC.ServerAdminSite(PreviewModel,PreviewAim,PreviewYaw,PreviewSerial);
+        }
+    }
     if (!Ghost.IsValid())
     {
         // Running down the list does not load every model on the way.
         if (GhostAt<0 || FPlatformTime::Seconds()-GhostAt<.12) return;
         const int32 Car=Entry->Index-1;
+        if (Vehicle && bPreviewPending) return;
         if (Entry->Kind==DrivableCar && !PryorsFleetMeshes::PrepareGarageCar(Car)) return;
         GhostAt=-1;
         static TWeakObjectPtr<UMaterialInterface> Look;
@@ -453,7 +488,13 @@ void FPryorsAdminMenu::ShowGhost(APryorsPlayerController& PC)
         if (Entry->Kind==AssetMesh || Entry->Kind==Helicopter)
         {
             const FString Path=Entry->Kind==Helicopter ? FString(TEXT("/Game/Pryors/Art/Helicopter/SM_Body.SM_Body")) : Entry->AssetPath;
-            if (auto* Part=Add(LoadObject<UObject>(nullptr,*Path,nullptr,LOAD_NoWarn|LOAD_Quiet),FTransform::Identity))
+            if (Entry->Kind==Helicopter)
+            {
+                Add(LoadObject<UObject>(nullptr,*Path),FTransform(FVector(0,0,-145)));
+                Add(LoadObject<UObject>(nullptr,TEXT("/Game/Pryors/Art/Helicopter/SM_MainRotor.SM_MainRotor")),FTransform(FVector(0,0,160)));
+                Add(LoadObject<UObject>(nullptr,TEXT("/Game/Pryors/Art/Helicopter/SM_TailRotor.SM_TailRotor")),FTransform(FVector(-569.166667,-31,43.333333)));
+            }
+            else if (auto* Part=Add(LoadObject<UObject>(nullptr,*Path,nullptr,LOAD_NoWarn|LOAD_Quiet),FTransform::Identity))
                 Part->AddWorldOffset(FVector(0,0,-Part->Bounds.GetBox().Min.Z));
         }
         else
@@ -463,8 +504,11 @@ void FPryorsAdminMenu::ShowGhost(APryorsPlayerController& PC)
             AActor* Real=nullptr;
             if (Entry->Kind==DrivableCar)
             {
+                Spawn.bDeferConstruction=true;
                 auto* Model=World->SpawnActor<APryorsCar>(Away,FRotator::ZeroRotator,Spawn);
+                if (Model) Model->Tags.Add(TEXT("AdminPlacement"));
                 if (Model && !Model->SelectFleetCar(Car)) { Model->Destroy(); Model=nullptr; }
+                if (Model) Model->FinishSpawning(FTransform(Away));
                 Real=Model;
             }
             else Real=PryorsHeistAdmin::Spawn(*World,PieceModel(*Entry),Away,FRotator::ZeroRotator);
@@ -484,6 +528,12 @@ void FPryorsAdminMenu::ShowGhost(APryorsPlayerController& PC)
         }
         Ghost=Actor;
     }
+    if (Vehicle)
+    {
+        Ghost->SetActorHiddenInGame(!bSiteReady);
+        if (bSiteReady) Ghost->SetActorTransform(PreviewPose);
+        return;
+    }
     Ghost->SetActorLocationAndRotation(Spot+FVector(0,0,LiftOf(*Entry)),FRotator(0,PlaceYaw(PC,*Entry),0));
 }
 
@@ -501,9 +551,18 @@ void FPryorsAdminMenu::Frame(APryorsPlayerController& PC)
     }
     if (AActor* Actor=Grabbed.Get())
     {
-        Spot=AimSpot(PC,Cast<APryorsCar>(Actor) ? 600 : 350,Actor);
+        Spot=AimSpot(PC,Cast<APryorsCar>(Actor) || Cast<APryorsHelicopter>(Actor) ? 600 : 350,Actor);
         const double Now=FPlatformTime::Seconds();
-        if (PC.HasAuthority()) Edit(PC,Actor,Move,Spot,GrabYaw);
+        if (Cast<APryorsCar>(Actor) || Cast<APryorsHelicopter>(Actor))
+        {
+            if (Now-SentMove>.1)
+            {
+                SentMove=Now;
+                if (PC.HasAuthority()) Edit(PC,Actor,Move,Spot,GrabYaw);
+                else PC.ServerAdminDrag(Actor,Spot,GrabYaw);
+            }
+        }
+        else if (PC.HasAuthority()) Edit(PC,Actor,Move,Spot,GrabYaw);
         else
         {
             const auto* Placed=PC.AdminPlaced.FindByPredicate([&](const FPryorsAdminPlaced& Each) { return Each.Actor==Actor; });

@@ -1,6 +1,7 @@
 #pragma once
 #include "CoreMinimal.h"
 #include "GameFramework/Pawn.h"
+#include "Engine/HitResult.h"
 #include "PryorsFlight.h"
 #include "PryorsHelicopter.generated.h"
 
@@ -17,6 +18,7 @@ public:
     virtual void Tick(float DeltaSeconds) override;
     virtual void CalcCamera(float DeltaTime, FMinimalViewInfo& View) override;
     virtual void EndPlay(const EEndPlayReason::Type Reason) override;
+    static bool LandingSite(UWorld& World,FVector Ground,float Heading,const FCollisionQueryParams& Query,FTransform& Out);
     static APryorsHelicopter* Create(UWorld& World, FVector Ground, float Heading);
     bool Board(APryorsCharacter& Pilot);
     bool Ridden() const { return Rider!=nullptr; }
@@ -24,10 +26,30 @@ public:
     void Stand(const FVector& Ground,float Heading);
 private:
     friend struct FPryorsFlightContactTest;
+    friend class APryorsGameMode;
+    friend struct FPryorsFieldProbeAccess;
+    bool bPreviousRelevance=false;
+    bool bPilotTarget=false;
+    uint16 PreviousKeys=0;
+    double NextInput=0;
+    UPROPERTY(Replicated) uint8 RotorSpeed=0;
+    void StartRotorSound();
+    void UpdateRotorSound(APlayerController* PC,double Speed);
+    UFUNCTION(NetMulticast,Reliable) void MulticastPiece(UStaticMesh* Mesh,const FTransform& At,const FVector& Velocity,const FVector& Axis,double Spin);
+#if UE_BUILD_DEVELOPMENT
+    double ProbeSeconds=0, ProbeMaxStep=0, ProbeMaxYaw=0;
+    int32 ProbeFrames=0, ProbeInputs=0;
+#endif
     UPROPERTY() TObjectPtr<UStaticMeshComponent> Body;
     UPROPERTY() TObjectPtr<UStaticMeshComponent> MainRotor;
     UPROPERTY() TObjectPtr<UStaticMeshComponent> TailRotor;
-    UPROPERTY() TObjectPtr<APryorsCharacter> Rider;
+    UPROPERTY(Replicated) TObjectPtr<APryorsCharacter> Rider;
+    UPROPERTY(ReplicatedUsing=OnRep_PilotMovement) FRepMovement PilotMovement;
+    UFUNCTION() void OnRep_PilotMovement();
+    UFUNCTION(Server,Unreliable) void ServerControls(float Lift,float Forward,float Right,float Turn);
+    UFUNCTION(Server,Reliable) void ServerLeave();
+    PryorsFlight::Controls Remote;
+    float InputAge=1;
     PryorsFlight::State Flight;
     double Clearance=1000;
     double SupportCheck=0;
