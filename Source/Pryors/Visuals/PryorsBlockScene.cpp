@@ -30,6 +30,8 @@ void PryorsBlockScene::Build(UWorld* World, FVector Origin,bool bLab)
     // Hide its decoration in this standalone world only. Keep the sky and lighting.
     for (TActorIterator<APryorsScenery> It(World); It; ++It)
     {
+        // R2 contains its own interior batches, not the harbour skyline.
+        if (World->GetMapName()==TEXT("R2PortoLocalTestZone")) continue;
         It->SetActorHiddenInGame(true);
         // Some authored batches override the CDO with visibility-only
         // collision. Hidden harbour pieces must not intercept Doca contacts.

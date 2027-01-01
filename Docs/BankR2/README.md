@@ -40,3 +40,5 @@ python -B Tools/RunTest.py -n 3 -- Tests/BankR2/run.py $copy 90 15 5
 
 4. Review network-review.json in the printed directory. A missing close sample is reported separately from the order reversal and arrival checks. To analyse an existing run, pass its directory and the same three network values to check.py.
 5. Close the Bulk session and release the copy with `python -B Tools/Copies.py release $copy`.
+
+See [four- and eight-client results and instructions](GroupCrossings.md) for the group tests.

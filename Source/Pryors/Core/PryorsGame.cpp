@@ -900,6 +900,30 @@ AActor* APryorsGameMode::ChoosePlayerStart_Implementation(AController* Player)
     // Non-Alpha TestZone has one entrance. Reserve a free position for each live visitor.
     if (const auto* GS=GetGameState<APryorsGameState>(); GS && GS->Block)
     {
+        // Bank starts are authored in the square. Check the actual transform,
+        // not the procedural TestZone fallback at the shop origin.
+        if (GetWorld()->GetMapName()==TEXT("R2PortoLocalTestZone"))
+        {
+            for (int32 Index=0;Index<32;++Index)
+            {
+                const FName SlotTag(*FString::Printf(TEXT("TestZone_%d"),Index));
+                for (TActorIterator<APlayerStart> Slot(GetWorld());Slot;++Slot)
+                {
+                    if (Slot->PlayerStartTag!=SlotTag) continue;
+                    const FVector Position=Slot->GetActorLocation();
+                    bool Occupied=GetWorld()->OverlapBlockingTestByChannel(Position,FQuat::Identity,ECC_Pawn,
+                        FCollisionShape::MakeCapsule(42.f,92.f),FCollisionQueryParams(SCENE_QUERY_STAT(BankEntry),false,Player->GetPawn()));
+                    for (TActorIterator<APryorsCharacter> Visitor(GetWorld());Visitor && !Occupied;++Visitor)
+                        Occupied=*Visitor!=Player->GetPawn() && FVector::DistSquared2D(Visitor->GetActorLocation(),Position)<14400.;
+                    if (!Occupied)
+                    {
+                        UE_LOG(LogTemp,Display,TEXT("BANK_SQUARE slot=%d %s"),Index,*Position.ToString());
+                        return *Slot;
+                    }
+                }
+            }
+            return nullptr;
+        }
         const FVector Origin=GS->Block->Spawn(0);
         for (int32 I=0;I<32;++I)
         {
