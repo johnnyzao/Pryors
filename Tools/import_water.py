@@ -35,22 +35,27 @@ def save(asset):
     raise RuntimeError(f"Unable to save {asset.get_path_name()}")
 
 
-def build():
+def build(rim=False):
     if "-nullrhi" in ue.SystemLibrary.get_command_line().lower():
         raise RuntimeError("Water needs -AllowCommandletRendering -RenderOffscreen")
+    folder = "/Game/Pryors/Art/PortoGaia/CoastRim" if rim else FOLDER
+    source = ROOT/("Assets/Maps/PortoGaia/Districts/Shore/T_ShoreRim.png" if rim else
+                   "Assets/Maps/PortoGaia/River/T_Shore.png")
     task = ue.AssetImportTask()
-    for key, value in dict(filename=str(ROOT/"Assets/Maps/PortoGaia/River/T_Shore.png"),
-                           destination_path=FOLDER, automated=True, save=False, replace_existing=True).items():
+    for key, value in dict(filename=str(source),
+                           destination_path=folder, automated=True, save=False, replace_existing=True).items():
         task.set_editor_property(key, value)
     tools.import_asset_tasks([task])
     if not task.get_editor_property("imported_object_paths"):
         raise RuntimeError("Shore import returned no assets")
-    coast = assets.load_asset(FOLDER+"/T_Shore")
+    coast = assets.load_asset(folder+"/"+source.stem)
     if not coast or (coast.blueprint_get_size_x(), coast.blueprint_get_size_y()) != (4096, 4096):
         raise RuntimeError("Expected the 4096 px shore atlas")
     coast.set_editor_property("srgb", False)
     coast.set_editor_property("compression_settings", ue.TextureCompressionSettings.TC_MASKS)
     save(coast)
+    if rim:
+        return
     noise = assets.load_asset("/Game/Pryors/Environments/Ground/T_GroundNoise")
     if not noise:
         raise RuntimeError("Missing T_GroundNoise")

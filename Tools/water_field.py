@@ -47,6 +47,17 @@ def piers(plan):
             yield cv2.boxPoints((tuple(start + offset*axis), (3,14), float(yaw)))
 
 
+
+
+def rim_field(survey, additions):
+    """Previous foreshore is unchanged. Add only the intersections of new shelves."""
+    lines=crossings(additions,-.05)
+    mask=np.ones(survey.shape[:2],np.uint8)
+    cv2.polylines(mask,list(pixels(lines)),False,0)
+    result=survey.copy()
+    result[:,:,0]=np.maximum(survey[:,:,0],proximity(mask))
+    return result
+
 def has_beach():
     return (ROOT/"Tools/porto_coast.py").is_file() and (RIVER/"ledges.json").is_file()
 

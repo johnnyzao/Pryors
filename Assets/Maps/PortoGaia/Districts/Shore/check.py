@@ -85,7 +85,7 @@ def check():
     shared = np.asarray(Image.open(coast.ROOT/'Assets/Maps/PortoGaia/River/T_Shore.png'))
     assert atlas.shape==(4096,4096,3)
     assert np.array_equal(atlas[:,:,1],shared[:,:,1])
-    assert np.array_equal(atlas[:,:,0],atlas[:,:,2])
+    assert np.all(atlas[:,:,2]>=atlas[:,:,0])  # Extra foam at outer shelves.
     sample = np.array(json.loads((HERE/'shorelines.json').read_bytes()))
     pixels = np.rint(sample.reshape(-1,2)*2+2047.5).astype(int)
     assert atlas[pixels[:,1],pixels[:,0],2].min()>=220
