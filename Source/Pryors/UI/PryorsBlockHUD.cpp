@@ -113,6 +113,14 @@ void FPryorsBlock::Draw(const PryorsHUDCanvas::FHUDText& B,const APryorsPlayerCo
     const uint8 Job=PS->Profile;
     const float Mid=W*.5f;
     const double Now=P.GetWorld()->GetTimeSeconds();
+#if !UE_BUILD_SHIPPING
+    extern bool PortoLocalHint(UWorld*,FVector&,FString&,float&);
+    FVector PortoAt;
+    FString PortoText;
+    float PortoHold=0;
+    if (PortoLocalHint(P.GetWorld(),PortoAt,PortoText,PortoHold))
+        PryorsPrompt::Action(B,PC,PortoAt,PortoText,PortoHold);
+#endif
     const auto Light=Paint(0xFFFDF8),Gold=Paint(0xFFFFFF),Red=Paint(0xFF8065),Black=Paint(0x101C29,.90f);
     // White arrow with a dark edge for the player, the same as on the city minimap.
     const auto Arrow=[&](const FVector2D& At)

@@ -32,6 +32,10 @@ void PryorsBlockScene::Build(UWorld* World, FVector Origin,bool bLab)
     {
         // R2 contains its own interior batches, not the harbour skyline.
         if (World->GetMapName()==TEXT("R2PortoLocalTestZone")) continue;
+#if !UE_BUILD_SHIPPING
+        // This isolated map contains only local interior batches, no harbour.
+        if (World->GetNetMode()==NM_Standalone && World->GetMapName().EndsWith(TEXT("PortoLocalTestZone"))) continue;
+#endif
         It->SetActorHiddenInGame(true);
         // Some authored batches override the CDO with visibility-only
         // collision. Hidden harbour pieces must not intercept Doca contacts.

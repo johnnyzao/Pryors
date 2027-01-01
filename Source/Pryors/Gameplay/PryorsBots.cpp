@@ -8,6 +8,9 @@
 
 void APryorsCharacter::Think(float Dt)
 {
+#if !UE_BUILD_SHIPPING
+    if ((BotNumber==220 || BotNumber==221) && ActorHasTag(TEXT("PortoLocalGuard"))) return;
+#endif
     if (BlindUntil>Clock()) { Rival.Reset(); return; }
     const auto* GS=GetWorld()->GetGameState<APryorsGameState>();
     if (!GS || !GS->Block) return;

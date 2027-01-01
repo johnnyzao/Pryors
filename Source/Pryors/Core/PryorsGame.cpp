@@ -57,6 +57,11 @@
 #include "Materials/MaterialInterface.h"
 #include "Net/UnrealNetwork.h"
 #include "TimerManager.h"
+#if !UE_BUILD_SHIPPING
+#include "PryorsKeys.h"
+#include "Heists/PortoGuards.h"
+#include "Heists/PortoLocal.h"
+#endif
 
 namespace
 {
@@ -1231,6 +1236,7 @@ void APryorsGameMode::Tick(float DeltaSeconds)
     Super::Tick(DeltaSeconds);
 #if !UE_BUILD_SHIPPING
     if (FPryorsDownTest::Enabled()) FPryorsDownTest::Tick(*this);
+    TickPortoLocal(GetWorld(),DeltaSeconds);
 #endif
     auto* GS = GetGameState<APryorsGameState>();
     if (!GS || GS->StartSeconds<0) return;
