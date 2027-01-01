@@ -1,0 +1,29 @@
+{
+ "LOD0": {
+  "SM_LobsterPot_Body_LOD0": 247,
+  "total": 247,
+  "size_cm": [
+   100.0,
+   65.0,
+   48.0
+  ]
+ },
+ "LOD1": {
+  "SM_LobsterPot_Body_LOD1": 69,
+  "total": 69,
+  "size_cm": [
+   100.0,
+   65.0,
+   48.0
+  ]
+ },
+ "LOD2": {
+  "SM_LobsterPot_Body_LOD2": 38,
+  "total": 38,
+  "size_cm": [
+   100.0,
+   65.0,
+   48.0
+  ]
+ }
+}

@@ -1,0 +1,22 @@
+{
+  "id": "Footpath",
+  "content": "Beach/Full4",
+  "size_cm": [
+    114.99999999999999,
+    300,
+    1.6
+  ],
+  "budget": 100,
+  "family": "Tide",
+  "atlas": 2048,
+  "sheet": "..",
+  "tile": "x",
+  "meshes": {
+    "": {
+      "collision": []
+    }
+  },
+  "rows": [
+    15
+  ]
+}

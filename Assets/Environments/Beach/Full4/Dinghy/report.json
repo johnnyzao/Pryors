@@ -1,0 +1,29 @@
+{
+ "LOD0": {
+  "SM_Dinghy_Body_LOD0": 1494,
+  "total": 1494,
+  "size_cm": [
+   400.0,
+   180.0,
+   115.0
+  ]
+ },
+ "LOD1": {
+  "SM_Dinghy_Body_LOD1": 614,
+  "total": 614,
+  "size_cm": [
+   400.0,
+   180.0,
+   115.0
+  ]
+ },
+ "LOD2": {
+  "SM_Dinghy_Body_LOD2": 198,
+  "total": 198,
+  "size_cm": [
+   400.0,
+   180.0,
+   115.0
+  ]
+ }
+}

@@ -1,0 +1,29 @@
+{
+ "LOD0": {
+  "SM_SeaFig_Body_LOD0": 180,
+  "total": 180,
+  "size_cm": [
+   125.0,
+   100.0,
+   21.0
+  ]
+ },
+ "LOD1": {
+  "SM_SeaFig_Body_LOD1": 90,
+  "total": 90,
+  "size_cm": [
+   125.0,
+   100.0,
+   21.0
+  ]
+ },
+ "LOD2": {
+  "SM_SeaFig_Body_LOD2": 36,
+  "total": 36,
+  "size_cm": [
+   125.0,
+   100.0,
+   21.0
+  ]
+ }
+}

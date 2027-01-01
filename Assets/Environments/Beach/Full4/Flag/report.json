@@ -1,0 +1,29 @@
+{
+ "LOD0": {
+  "SM_Flag_Body_LOD0": 194,
+  "total": 194,
+  "size_cm": [
+   100.0,
+   25.0,
+   400.0
+  ]
+ },
+ "LOD1": {
+  "SM_Flag_Body_LOD1": 72,
+  "total": 72,
+  "size_cm": [
+   100.0,
+   25.0,
+   400.0
+  ]
+ },
+ "LOD2": {
+  "SM_Flag_Body_LOD2": 42,
+  "total": 42,
+  "size_cm": [
+   100.0,
+   25.0,
+   400.0
+  ]
+ }
+}

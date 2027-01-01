@@ -1,0 +1,29 @@
+{
+ "LOD0": {
+  "SM_Belongings_Body_LOD0": 550,
+  "total": 550,
+  "size_cm": [
+   160.0,
+   115.0,
+   33.0
+  ]
+ },
+ "LOD1": {
+  "SM_Belongings_Body_LOD1": 294,
+  "total": 294,
+  "size_cm": [
+   160.0,
+   115.0,
+   33.0
+  ]
+ },
+ "LOD2": {
+  "SM_Belongings_Body_LOD2": 164,
+  "total": 164,
+  "size_cm": [
+   160.0,
+   115.0,
+   33.0
+  ]
+ }
+}

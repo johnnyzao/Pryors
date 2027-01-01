@@ -1,0 +1,29 @@
+{
+ "LOD0": {
+  "SM_Shower_Body_LOD0": 410,
+  "total": 410,
+  "size_cm": [
+   120.0,
+   120.0,
+   235.0
+  ]
+ },
+ "LOD1": {
+  "SM_Shower_Body_LOD1": 204,
+  "total": 204,
+  "size_cm": [
+   120.0,
+   120.0,
+   235.0
+  ]
+ },
+ "LOD2": {
+  "SM_Shower_Body_LOD2": 94,
+  "total": 94,
+  "size_cm": [
+   120.0,
+   120.0,
+   235.0
+  ]
+ }
+}

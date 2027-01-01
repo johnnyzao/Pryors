@@ -1,0 +1,29 @@
+{
+ "LOD0": {
+  "SM_Wreck_Body_LOD0": 1800,
+  "total": 1800,
+  "size_cm": [
+   900.0,
+   300.0,
+   240.0
+  ]
+ },
+ "LOD1": {
+  "SM_Wreck_Body_LOD1": 728,
+  "total": 728,
+  "size_cm": [
+   900.0,
+   300.0,
+   240.0
+  ]
+ },
+ "LOD2": {
+  "SM_Wreck_Body_LOD2": 332,
+  "total": 332,
+  "size_cm": [
+   900.0,
+   300.0,
+   240.0
+  ]
+ }
+}

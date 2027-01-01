@@ -1,0 +1,29 @@
+{
+ "LOD0": {
+  "SM_Direction_Body_LOD0": 100,
+  "total": 100,
+  "size_cm": [
+   84.0,
+   16.0,
+   200.0
+  ]
+ },
+ "LOD1": {
+  "SM_Direction_Body_LOD1": 54,
+  "total": 54,
+  "size_cm": [
+   84.0,
+   16.0,
+   200.0
+  ]
+ },
+ "LOD2": {
+  "SM_Direction_Body_LOD2": 34,
+  "total": 34,
+  "size_cm": [
+   84.0,
+   16.0,
+   200.0
+  ]
+ }
+}

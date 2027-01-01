@@ -1,0 +1,24 @@
+{
+  "id": "Strand",
+  "content": "Beach/Full4",
+  "size_cm": [
+    52.0,
+    300,
+    9.5
+  ],
+  "budget": 210,
+  "family": "Tide",
+  "atlas": 2048,
+  "sheet": "..",
+  "tile": "x",
+  "meshes": {
+    "": {
+      "collision": []
+    }
+  },
+  "rows": [
+    4,
+    12,
+    15
+  ]
+}

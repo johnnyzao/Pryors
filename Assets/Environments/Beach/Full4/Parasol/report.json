@@ -1,0 +1,29 @@
+{
+ "LOD0": {
+  "SM_Parasol_Body_LOD0": 396,
+  "total": 396,
+  "size_cm": [
+   220.0,
+   220.0,
+   230.0
+  ]
+ },
+ "LOD1": {
+  "SM_Parasol_Body_LOD1": 164,
+  "total": 164,
+  "size_cm": [
+   220.0,
+   220.0,
+   230.0
+  ]
+ },
+ "LOD2": {
+  "SM_Parasol_Body_LOD2": 64,
+  "total": 64,
+  "size_cm": [
+   220.0,
+   220.0,
+   230.0
+  ]
+ }
+}

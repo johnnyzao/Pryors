@@ -1,0 +1,29 @@
+{
+ "LOD0": {
+  "SM_BeachBar_Body_LOD0": 1588,
+  "total": 1588,
+  "size_cm": [
+   500.0,
+   300.0,
+   300.0
+  ]
+ },
+ "LOD1": {
+  "SM_BeachBar_Body_LOD1": 776,
+  "total": 776,
+  "size_cm": [
+   500.0,
+   300.0,
+   300.0
+  ]
+ },
+ "LOD2": {
+  "SM_BeachBar_Body_LOD2": 388,
+  "total": 388,
+  "size_cm": [
+   500.0,
+   300.0,
+   300.0
+  ]
+ }
+}

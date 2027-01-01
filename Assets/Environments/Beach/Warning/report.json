@@ -1,0 +1,29 @@
+{
+ "LOD0": {
+  "SM_Warning_Body_LOD0": 114,
+  "total": 114,
+  "size_cm": [
+   72.0,
+   15.0,
+   200.0
+  ]
+ },
+ "LOD1": {
+  "SM_Warning_Body_LOD1": 62,
+  "total": 62,
+  "size_cm": [
+   72.0,
+   15.0,
+   200.0
+  ]
+ },
+ "LOD2": {
+  "SM_Warning_Body_LOD2": 28,
+  "total": 28,
+  "size_cm": [
+   72.0,
+   15.0,
+   200.0
+  ]
+ }
+}

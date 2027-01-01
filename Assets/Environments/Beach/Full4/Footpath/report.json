@@ -1,0 +1,29 @@
+{
+ "LOD0": {
+  "SM_Footpath_Body_LOD0": 100,
+  "total": 100,
+  "size_cm": [
+   300.0,
+   115.0,
+   1.6
+  ]
+ },
+ "LOD1": {
+  "SM_Footpath_Body_LOD1": 48,
+  "total": 48,
+  "size_cm": [
+   300.0,
+   115.0,
+   1.6
+  ]
+ },
+ "LOD2": {
+  "SM_Footpath_Body_LOD2": 16,
+  "total": 16,
+  "size_cm": [
+   300.0,
+   115.0,
+   1.6
+  ]
+ }
+}

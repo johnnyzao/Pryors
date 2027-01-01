@@ -1,0 +1,29 @@
+{
+ "LOD0": {
+  "SM_WasteDrum_Body_LOD0": 198,
+  "total": 198,
+  "size_cm": [
+   61.0,
+   61.0,
+   89.0
+  ]
+ },
+ "LOD1": {
+  "SM_WasteDrum_Body_LOD1": 112,
+  "total": 112,
+  "size_cm": [
+   61.0,
+   61.0,
+   89.0
+  ]
+ },
+ "LOD2": {
+  "SM_WasteDrum_Body_LOD2": 58,
+  "total": 58,
+  "size_cm": [
+   61.0,
+   61.0,
+   89.0
+  ]
+ }
+}

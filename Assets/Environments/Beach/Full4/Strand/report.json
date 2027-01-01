@@ -1,0 +1,29 @@
+{
+ "LOD0": {
+  "SM_Strand_Body_LOD0": 197,
+  "total": 197,
+  "size_cm": [
+   300.0,
+   52.0,
+   9.5
+  ]
+ },
+ "LOD1": {
+  "SM_Strand_Body_LOD1": 78,
+  "total": 78,
+  "size_cm": [
+   300.0,
+   52.0,
+   9.5
+  ]
+ },
+ "LOD2": {
+  "SM_Strand_Body_LOD2": 28,
+  "total": 28,
+  "size_cm": [
+   300.0,
+   52.0,
+   9.5
+  ]
+ }
+}

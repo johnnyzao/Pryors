@@ -1,0 +1,29 @@
+{
+ "LOD0": {
+  "SM_FishingBoat_Body_LOD0": 1644,
+  "total": 1644,
+  "size_cm": [
+   600.0,
+   190.0,
+   130.0
+  ]
+ },
+ "LOD1": {
+  "SM_FishingBoat_Body_LOD1": 540,
+  "total": 540,
+  "size_cm": [
+   600.0,
+   190.0,
+   130.0
+  ]
+ },
+ "LOD2": {
+  "SM_FishingBoat_Body_LOD2": 324,
+  "total": 324,
+  "size_cm": [
+   600.0,
+   190.0,
+   130.0
+  ]
+ }
+}

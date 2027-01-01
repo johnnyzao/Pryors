@@ -1,0 +1,29 @@
+{
+ "LOD0": {
+  "SM_Branches_Body_LOD0": 346,
+  "total": 346,
+  "size_cm": [
+   220.0,
+   110.0,
+   55.0
+  ]
+ },
+ "LOD1": {
+  "SM_Branches_Body_LOD1": 165,
+  "total": 165,
+  "size_cm": [
+   220.0,
+   110.0,
+   55.0
+  ]
+ },
+ "LOD2": {
+  "SM_Branches_Body_LOD2": 101,
+  "total": 101,
+  "size_cm": [
+   220.0,
+   110.0,
+   55.0
+  ]
+ }
+}

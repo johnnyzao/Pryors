@@ -1,0 +1,43 @@
+{
+  "id": "Flag",
+  "content": "Beach/Full4",
+  "size_cm": [
+    25.0,
+    100,
+    400
+  ],
+  "budget": 200,
+  "family": "Tide",
+  "atlas": 2048,
+  "sheet": "..",
+  "tile": "x",
+  "meshes": {
+    "": {
+      "collision": [
+        {
+          "centre_cm": [
+            -37.5,
+            0.0,
+            200.0
+          ],
+          "size_cm": [
+            8.4,
+            8.4,
+            400.0
+          ],
+          "yaw": 0,
+          "pitch": 0,
+          "roll": 0
+        }
+      ]
+    }
+  },
+  "rows": [
+    5,
+    6,
+    7,
+    9,
+    10,
+    11
+  ]
+}

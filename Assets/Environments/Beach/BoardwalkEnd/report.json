@@ -1,0 +1,29 @@
+{
+ "LOD0": {
+  "SM_BoardwalkEnd_Body_LOD0": 294,
+  "total": 294,
+  "size_cm": [
+   400.0,
+   165.0,
+   58.0
+  ]
+ },
+ "LOD1": {
+  "SM_BoardwalkEnd_Body_LOD1": 128,
+  "total": 128,
+  "size_cm": [
+   400.0,
+   165.0,
+   58.0
+  ]
+ },
+ "LOD2": {
+  "SM_BoardwalkEnd_Body_LOD2": 86,
+  "total": 86,
+  "size_cm": [
+   400.0,
+   165.0,
+   58.0
+  ]
+ }
+}

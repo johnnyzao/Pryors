@@ -1,0 +1,23 @@
+{
+  "id": "SeaFig",
+  "content": "Beach/Full4",
+  "size_cm": [
+    100,
+    125.0,
+    21.0
+  ],
+  "budget": 180,
+  "family": "Tide",
+  "atlas": 2048,
+  "sheet": "..",
+  "tile": "x",
+  "meshes": {
+    "": {
+      "collision": []
+    }
+  },
+  "rows": [
+    1,
+    12
+  ]
+}

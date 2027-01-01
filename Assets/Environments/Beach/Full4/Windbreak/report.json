@@ -1,0 +1,29 @@
+{
+ "LOD0": {
+  "SM_Windbreak_Body_LOD0": 376,
+  "total": 376,
+  "size_cm": [
+   500.0,
+   80.0,
+   145.0
+  ]
+ },
+ "LOD1": {
+  "SM_Windbreak_Body_LOD1": 160,
+  "total": 160,
+  "size_cm": [
+   500.0,
+   80.0,
+   145.0
+  ]
+ },
+ "LOD2": {
+  "SM_Windbreak_Body_LOD2": 72,
+  "total": 72,
+  "size_cm": [
+   500.0,
+   80.0,
+   145.0
+  ]
+ }
+}

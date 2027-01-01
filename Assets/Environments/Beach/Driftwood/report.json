@@ -1,0 +1,29 @@
+{
+ "LOD0": {
+  "SM_Driftwood_Body_LOD0": 342,
+  "total": 342,
+  "size_cm": [
+   400.0,
+   100.0,
+   65.0
+  ]
+ },
+ "LOD1": {
+  "SM_Driftwood_Body_LOD1": 155,
+  "total": 155,
+  "size_cm": [
+   400.0,
+   100.0,
+   65.0
+  ]
+ },
+ "LOD2": {
+  "SM_Driftwood_Body_LOD2": 83,
+  "total": 83,
+  "size_cm": [
+   400.0,
+   100.0,
+   65.0
+  ]
+ }
+}

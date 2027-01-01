@@ -1,0 +1,29 @@
+{
+ "LOD0": {
+  "SM_OpenLounger_Body_LOD0": 340,
+  "total": 340,
+  "size_cm": [
+   160.0,
+   68.0,
+   94.0
+  ]
+ },
+ "LOD1": {
+  "SM_OpenLounger_Body_LOD1": 112,
+  "total": 112,
+  "size_cm": [
+   160.0,
+   68.0,
+   94.0
+  ]
+ },
+ "LOD2": {
+  "SM_OpenLounger_Body_LOD2": 78,
+  "total": 78,
+  "size_cm": [
+   160.0,
+   68.0,
+   94.0
+  ]
+ }
+}

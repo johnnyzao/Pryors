@@ -1,0 +1,29 @@
+{
+ "LOD0": {
+  "SM_FishingHut_Body_LOD0": 1428,
+  "total": 1428,
+  "size_cm": [
+   400.0,
+   300.0,
+   300.0
+  ]
+ },
+ "LOD1": {
+  "SM_FishingHut_Body_LOD1": 696,
+  "total": 696,
+  "size_cm": [
+   400.0,
+   300.0,
+   300.0
+  ]
+ },
+ "LOD2": {
+  "SM_FishingHut_Body_LOD2": 328,
+  "total": 328,
+  "size_cm": [
+   400.0,
+   300.0,
+   300.0
+  ]
+ }
+}
