@@ -1,6 +1,7 @@
 #pragma once
 
 #include "PryorsTyres.h"
+#include "PryorsTransmission.h"
 
 #ifndef PRYORS_NO_CRT
 #include <cmath>
@@ -335,92 +336,16 @@ namespace PryorsDriving
         const Tune trial=PreviewProfile(type);
         if (trial.SingleTrack) return balanceTrial ? trial : Profile(type);
         Tune car=balanceTrial || variant==7 ? trial : Profile(type);
-        // Garage order from the Sturm. Preserve the existing reverse gearing and damage curves.
-        // Net m/s² after mass and traction. Keep brake sizing independent of engine tuning.
-        // Breakaway is the extra rear grip loss under power at full lock.
-        struct Performance { float Kmh, Launch, Falloff, BrakeSizing, Breakaway; };
-        constexpr Performance road[]={
-            {150,11.8f,.254f,9.65f,.14f}, // Sturm
-            {}, {}, // Motorcycles keep their class.
-            {110,8.8f,.245f,7.5f,.12f}, // Auroch: AWD launch, steeper SUV falloff.
-            {105,7.6f,.215f,6.9f,.05f}, // Tartan: hot hatch, the slowest of the small cars.
-            {120,8.35f,.205f,7.2f,.10f}, // Stern: rear drive, stronger rolling pull.
-            {125,9.15f,.2185f,7.8f,.03f}, // Nightline: all-wheel drive, a harder launch than the Sopra.
-            {115,8.2f,.21f,7.2f,.08f}, // Kouki: rear drive, between the Tartan and the Stern.
-            {125,8.9f,.212f,7.8f,.10f}, // Sopra: rear drive, the pace of the Nightline with a softer launch.
-            {140,10.7f,.24f,8.9f,.04f}, // Rennard: all-wheel drive with the engine behind, just under the Sturm.
-            {75,4.45f,.129f,4.45f,.14f}, // Proxity
-            {90,5.95f,.188f,5.95f,.235f}, // Ironhorn
-            {105,7.6f,.215f,6.9f,.05f}, // Karsen
-            {120,8.35f,.205f,7.2f,.10f}, // Adler
-            {135,9.8f,.220f,8.3f,.06f} // Stahl
-        };
-        if (variant==11)
+        if (variant==7 || (variant>=10 && variant<=21))
         {
-            // The compact class on a longer and heavier chassis.
-            car.Wheelbase=262.5f;
-            car.Mass=.92f;
-            car.YawInertia=1.25f;
-        }
-        if (variant==12) car.Wheelbase=310.6f;
-        if (variant==13)
-        {
-            car.Wheelbase=266.5f;
-            car.Mass=1560.f/1500.f;
-        }
-        if (variant==14)
-        {
-            car.Wheelbase=252.5f;
-            car.Mass=.86f;
-        }
-        if (variant==15)
-        {
-            car.Wheelbase=255.f;
-            car.Mass=1585.f/1500.f;
-        }
-        if (variant==16)
-        {
-            car.Wheelbase=245.f;
-            car.Mass=1640.f/1500.f;
-            car.FrontDrive=.3f; // The class only drives the rear.
-        }
-        if (variant==17)
-        {
-            car.Wheelbase=297.5f;
-            car.FrontDrive=1.f; // The class drives the rear.
-        }
-        if (variant==18)
-        {
-            // Two axles instead of the three of the class, and lighter.
-            car.Wheelbase=379.1f;
-            car.Mass=2.1f;
-        }
-        if (variant==19)
-        {
-            car.Wheelbase=268.6f;
-            car.Mass=.98f;
-            car.YawInertia=1.25f;
-        }
-        if (variant==20)
-        {
-            car.Wheelbase=285.f;
-            car.Mass=1.16f;
-        }
-        if (variant==21)
-        {
-            car.Wheelbase=293.f;
-            car.Mass=1.4f;
-            car.FrontDrive=.40f;
-        }
-        if (variant==7 || (variant>=10 && variant<7+int(sizeof(road)/sizeof(road[0]))))
-        {
-            const auto spec=road[variant-7];
-            if (!car.GearSpeed) car.GearSpeed=car.ForwardSpeed;
-            car.ForwardSpeed=spec.Kmh/.036f;
-            car.Launch=spec.Launch;
-            car.BrakeSizing=spec.BrakeSizing;
-            car.Falloff=spec.Falloff;
-            car.RearBreakaway=spec.Breakaway;
+            const auto& spec=RoadCar(variant);
+            car.ForwardSpeed=spec.Top*100.f;
+            car.ReverseSpeed=spec.Reverse*100.f;
+            car.Mass=spec.Kg/1500.f;
+            car.Wheelbase=spec.Base*100.f;
+            car.FrontDrive=spec.FrontDrive;
+            car.Launch=spec.Engine*spec.Gears[0].Pull;
+            if (variant==11 || variant==19) car.YawInertia=1.25f;
         }
         car.SmoothDrift=true;
         // Longer wheelbases and heavier bodies take longer to load the rear.

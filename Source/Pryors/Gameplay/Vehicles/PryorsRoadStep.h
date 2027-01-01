@@ -10,7 +10,7 @@ namespace PryorsRoad
         const Profile car=Chassis(id);
         const bool bike=tune.SingleTrack, tandem=id==3;
         const float base=tune.Wheelbase*.01f, track=car.Track;
-        const float power=id==7 ? 1.f : tune.Launch/11.8f;
+        const auto& box=RoadCar(id);
         const float gripScale=car.Grip;
         const float yawInertia=bike ? base*base*.23f*car.Inertia : car.Inertia;
         const float top=tune.ForwardSpeed*.01f*(1.f+.04f*lift);
@@ -21,7 +21,9 @@ namespace PryorsRoad
         {
             for (float& w:q.WheelSpeed) w=u;
             q.Lock=rack*.3f;
-            q.Gear= u>top*.64f ? 2 : u>top*.32f ? 1 : 0;
+            q.Gear=0;
+            if (bike) q.Gear=u>top*.64f ? 2 : u>top*.32f ? 1 : 0;
+            else while (q.Gear+1<box.Count && u>=top*box.Gears[q.Gear].Up) ++q.Gear;
             q.Rolling=true;
         }
         while (dt>1.e-7f)
@@ -30,7 +32,7 @@ namespace PryorsRoad
             dt-=h;
             const float ratio=Cap(Abs(u)/(u<0 ? tune.ReverseSpeed*.01f : top),0.f,1.f);
             const float limit=LockLimit(u,ratio,car);
-            const float rate=Degree*(154.f-76.f*ratio)*car.Steering;
+            const float rate=bike ? Degree*(154.f-76.f*ratio)*car.Steering : box.Rate;
             // A hit on the tail takes the wheel for a moment, past the high-speed lock limit.
             const bool forced=q.Pit>PryorsPit::Recover;
             const float pit=PryorsPit::Weight(q.Pit,q.Shove);
@@ -55,7 +57,25 @@ namespace PryorsRoad
 
             q.Shift=Approach(q.Shift,0,h);
             q.Cooldown=Approach(q.Cooldown,0,h);
-            if (q.Cooldown==0)
+            if (!bike)
+            {
+                if (q.Gear<0 || q.Gear>=box.Count) q.Gear=0;
+                if (q.Cooldown==0)
+                {
+                    const auto& gear=box.Gears[q.Gear];
+                    int next=q.Gear;
+                    if (u<=0) next=0;
+                    else if (ratio>=gear.Up && next+1<box.Count) ++next;
+                    else if (ratio<=gear.Down && next>0) --next;
+                    if (next!=q.Gear)
+                    {
+                        q.Gear=next;
+                        q.Shift=box.Shift;
+                        q.Cooldown=box.Cooldown;
+                    }
+                }
+            }
+            else if (q.Cooldown==0)
             {
                 const int next=u<=0 ? 0 : ratio>.66f ? 2 : ratio<.20f ? 0 :
                     ratio>.32f && q.Gear==0 ? 1 : ratio<.51f && q.Gear==2 ? 1 : q.Gear;
@@ -70,14 +90,15 @@ namespace PryorsRoad
             const float slide=hand && pedal>0 && !bike && !q.Burnout && pit==0 && q.Load[2]+q.Load[3]>0 ?
                 Cap((u-2.f)/4.f,0.f,1.f)*Cap(Abs(rack)*3.f+Abs(v)*.5f,0.f,1.f) : 0.f;
             const float gears[]={12.4f,9.3f,6.1f};
-            const float drive=braking || q.Shift>0 ? 0 : pedal*(pedal<0 ? (bike ? 1.6f : 8.f) : gears[q.Gear]*power*(1.f+.08f*lift))*
+            const float pull=bike ? gears[q.Gear]*(tune.Launch/11.8f)*(1.f+.08f*lift) : box.Engine*box.Gears[q.Gear].Pull;
+            const float drive=braking || q.Shift>0 ? 0 : pedal*(pedal<0 ? (bike ? 1.6f : box.Back) : pull)*
                 Cap(((pedal<0 ? tune.ReverseSpeed*.01f : top)*Abs(pedal)-Abs(u))*1.6f,0.f,1.f);
             // Transfer is a share of the total normal load, including aerodynamic load.
             const float normal=bike ? Gravity+.0025f*u*u : 10.f+car.Downforce*Abs(u);
             const float support=bike ? Gravity : normal;
             const float front=Cap(car.Front-car.Height*q.Ax/(base*support),.24f,.72f)*(1.f-lift);
             const float left=bike ? 1.f : Cap(.5f+car.Height*q.Ay/(track*support),.14f,.86f);
-            float ax=-.0021f*u*Abs(u), ay=0, torque=0;
+            float ax=bike ? -.0021f*u*Abs(u) : 0.f, ay=0, torque=0;
             for (int i=0;i<(tandem ? 6 : 4);i+=bike ? 2 : 1)
             {
                 const bool nose=i<2;
@@ -94,9 +115,13 @@ namespace PryorsRoad
                 const float across=(v+x*spin)*c-(u-y*spin)*s;
                 const bool locked=hand && !nose && !q.Burnout;
                 const float share=(bike ? 1.f : .5f)*pair;
-                const float brake=share*(braking ? (nose ? 13.4f : 8.2f)*gripScale : pedal==0 ? .86f : 0.f);
+                const float service=bike ? (nose ? 13.4f : 8.2f)*gripScale :
+                    box.Brake*(nose ? box.FrontBrake : 1.f-box.FrontBrake);
+                const float brake=share*(braking ? service : pedal==0 ? .86f : 0.f);
                 const float request=share*(q.Burnout ? (nose ? 0.f : 16.f) : drive*(nose ? car.Drive : 1.f-car.Drive));
-                const float grip=load*(bike ? gripScale : (nose ? car.FrontGrip : car.RearGrip))*(1-.64f*damage[i>=4 ? i-2 : i]);
+                const float friction=nose ? car.FrontGrip : car.RearGrip;
+                const float limitGrip=nose ? box.LockedFront : box.LockedRear;
+                const float grip=load*(bike ? gripScale : (locked || (brake>0 && brake>=load*friction)) ? limitGrip : friction)*(1-.64f*damage[i>=4 ? i-2 : i]);
                 const float mx=bike ? grip*1.86f : grip;
                 const float my=bike ? grip*(nose ? 1.73f : 1.84f) : nose ? grip : grip*(1.f-PryorsPit::RearLoss*pit);
                 float& w=q.WheelSpeed[i];

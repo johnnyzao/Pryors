@@ -1,3 +1,4 @@
+#include "../Source/Pryors/Gameplay/Vehicles/PryorsRoadStep.h"
 #include "../Source/Pryors/Gameplay/Vehicles/PryorsDriving.h"
 #include "../Source/Pryors/Gameplay/Vehicles/PryorsBike.h"
 #include "../Source/Pryors/Core/PryorsPlayTimeCounter.h"
@@ -79,26 +80,49 @@ extern "C" int RunTests()
     // What sets each garage car apart. Paces are measured further down.
     {
         using namespace PryorsDriving;
-        constexpr auto lambo=GarageProfile(7), auroch=GarageProfile(10), tartan=GarageProfile(11), stern=GarageProfile(12),
-            nightline=GarageProfile(13), kouki=GarageProfile(14), sopra=GarageProfile(15), rennard=GarageProfile(16),
-            proxity=GarageProfile(17), ironhorn=GarageProfile(18);
-        CHECK(auroch.Wheelbase==305.8f && auroch.Mass==1.4f);
-        CHECK(tartan.Wheelbase==262.5f && tartan.Mass>Profile(VehicleClass::Compact).Mass);
-        CHECK(stern.Wheelbase==310.6f && stern.FrontDrive==0.f);
-        CHECK(nightline.Wheelbase==266.5f && nightline.Launch>stern.Launch && nightline.Launch<rennard.Launch);
-        CHECK(kouki.Wheelbase==252.5f && kouki.Mass<1.f && kouki.Launch>tartan.Launch && kouki.Launch<stern.Launch);
-        CHECK(sopra.Wheelbase==255.f && sopra.Launch>stern.Launch && sopra.Launch<nightline.Launch && sopra.ForwardSpeed==nightline.ForwardSpeed);
-        CHECK(rennard.Wheelbase==245.f && rennard.Launch<lambo.Launch && rennard.ForwardSpeed<lambo.ForwardSpeed);
-        CHECK(rennard.FrontDrive>0.f && rennard.FrontDrive<.5f);
-        CHECK(proxity.Wheelbase==297.5f && proxity.FrontDrive==1.f);
-        constexpr auto karsen=FleetProfile(VehicleClass::Compact,19);
-        constexpr auto adler=FleetProfile(VehicleClass::SportSedan,20);
-        constexpr auto stahl=FleetProfile(VehicleClass::SportSedan,21);
-        CHECK(karsen.Wheelbase==268.6f && karsen.FrontDrive==tartan.FrontDrive);
-        CHECK(adler.Wheelbase==285.f && adler.FrontDrive==stern.FrontDrive);
-        CHECK(stahl.Wheelbase==293.f && stahl.FrontDrive==.40f);
-        CHECK(karsen.ForwardSpeed<adler.ForwardSpeed && adler.ForwardSpeed<stahl.ForwardSpeed);
-        CHECK(ironhorn.Wheelbase==379.1f && ironhorn.Mass==2.1f && ironhorn.Mass<Profile(VehicleClass::OffRoad).Mass);
+        constexpr float targets[][6]={
+            // ID, m/s, kg, front torque, braking, gear count
+            {7,32,1500,.4f,28,3},{10,24.9f,2100,.4f,24,3},{11,21,1000,1,20,4},
+            {12,25.4f,1900,.37f,25,4},{13,29.4f,1700,0,24,3},{14,23.25f,1350,1,21,3},
+            {15,29.4f,1700,0,24,3},{16,32,1500,.4f,28,3},{17,21,2450,.16f,18,4},
+            {18,24.5f,2200,.44f,20,5},{19,28.05f,1400,.4f,24,4},
+            {20,28.5f,2300,.52f,23,5},{21,32,1700,0,24,3}
+        };
+        for (const auto& target : targets)
+        {
+            const int id=int(target[0]);
+            const auto type=id<GarageEnd ? GarageClass(id) : id==19 ? VehicleClass::Compact : VehicleClass::SportSedan;
+            const auto tune=FleetProfile(type,id);
+            const auto& box=RoadCar(id);
+            const auto shell=PryorsRoad::Chassis(id);
+            CHECK(tune.ForwardSpeed==100*target[1] && tune.ReverseSpeed==1000);
+            CHECK(Abs(tune.Kilograms()-target[2])<.01f);
+            CHECK(tune.FrontDrive==target[3] && shell.Drive==target[3]);
+            CHECK(box.Brake==target[4] && box.Count==int(target[5]));
+            CHECK(shell.FrontGrip==box.FrontGrip && shell.RearGrip==box.RearGrip);
+            for (int hz=30;hz<=240;hz*=2)
+            {
+                PryorsRoad::State state{};
+                Motion m{};
+                float v=0,r=0,s=0;
+                int changes=0;
+                for (int frame=0;frame<14*hz;++frame)
+                {
+                    const int previous=state.Gear;
+                    PryorsRoad::Advance(state,1.f/hz,1,0,false,v,r,s,tune,m,{},id);
+                    if (state.Gear!=previous)
+                    {
+                        CHECK(state.Gear==previous+1 && state.Shift>0 && state.Shift<=box.Shift);
+                        CHECK(Abs(v/tune.ForwardSpeed-box.Gears[previous].Up)<.01f);
+                        ++changes;
+                    }
+                }
+                CHECK(changes==box.Count-1 && Abs(v-tune.ForwardSpeed)<1);
+                for (int frame=0;frame<8*hz;++frame)
+                    PryorsRoad::Advance(state,1.f/hz,-1,0,false,v,r,s,tune,m,{},id);
+                CHECK(Abs(v+tune.ReverseSpeed)<1 && state.Gear==0);
+            }
+        }
     }
     // Same 75 km/h entry: compare yaw build-up and sustained pace across the fleet.
     {
@@ -140,7 +164,7 @@ extern "C" int RunTests()
                 y+=Advance(1.f/hz,1,float(sign),true,v,r,s,car,m);
                 if (!high && j==3*hz/10) entry[variant]=y*sign;
             }
-            if (high) CHECK(-s*sign>(variant==7 ? 17 : 19) && -s*sign<29);
+            if (high) CHECK(-s*sign>16 && -s*sign<34);
             int steps=0;
             while (s*sign<0 && steps<hz)
             {
@@ -150,7 +174,7 @@ extern "C" int RunTests()
             CHECK(steps<hz && steps>hz/3);
             if (!high) cross[variant]=steps;
         }
-        CHECK(entry[7]>entry[11] && entry[11]>1.5f*entry[10] && entry[10]>entry[17] && entry[17]>entry[18]);
+        CHECK(entry[7]>entry[10] && entry[11]>entry[10] && entry[10]>entry[18] && entry[18]>entry[17]);
         CHECK(cross[18]-cross[7]>hz/6 && cross[10]>=cross[11] && cross[10]-cross[11]<hz/7);
         for (int model=int(VehicleClass::TouringBike);model<=int(VehicleClass::StreetBike);++model)
         for (int turn=0;turn<=1;++turn)
@@ -234,70 +258,39 @@ extern "C" int RunTests()
             }
             CHECK(float(swaps)/hz<=(i==6 ? .23f : .20f));
         }
-        // Top speed, seconds to reach it and seconds to 100 km/h, in Roads order.
-        constexpr float paces[][3]={
-            {150,8.94f,3.59f}, {110,7.77f,6.06f}, {105,8.11f,7.17f}, {120,8.32f,5.59f}, {125,8.09f,4.98f},
-            {115,8.12f,5.92f}, {125,8.28f,5.12f}, {140,8.57f,4.07f}, {75,7.18f,0}, {90,8.30f,0}
-        };
-        static_assert(sizeof(paces)/sizeof(paces[0])==sizeof(Roads)/sizeof(int));
-        for (int i=0;i<int(sizeof(Roads)/sizeof(int));++i)
-        {
-            const auto [maximum,toMax,to100]=paces[i];
-            const auto car=GarageProfile(Roads[i]);
-            Motion m;
-            float v=0,r=0,s=0;
-            int first80=0,firstMax=0,first100=0;
-            for (int j=1;j<=20*hz;++j)
-            {
-                Advance(1.f/hz,1,0,false,v,r,s,car,m);
-                if (!first80 && v>=.8f*car.ForwardSpeed) first80=j;
-                if (!first100 && v*.036f>=100.f) first100=j;
-                if (!firstMax && v>=car.ForwardSpeed-.02f) firstMax=j;
-            }
-            CHECK(Abs(float(firstMax)/hz-toMax)<.08f);
-            CHECK(Abs(float(first100)/hz-to100)<.08f);
-            CHECK(first80>0 && (maximum<110 || firstMax-first80>3*hz));
-            CHECK(Abs(v*.036f-maximum)<.1f);
-            if (maximum<140) continue;
-            for (int gas=0;gas<=1;++gas)
-            {
-                m={}; v=car.ForwardSpeed; r=s=0;
-                float y=0;
-                for (int j=0;j<4*hz && y*sign<90;++j)
-                    y+=Advance(1.f/hz,float(gas),float(sign),true,v,r,s,car,m);
-                CHECK(y*sign>=90 && v>0 && v<car.ForwardSpeed*.5f);
-            }
-        }
     }
     // S from a common speed and from each vehicle's limit, in garage order, with both steering signs.
     for (int i=0;i<GarageEnd-GarageFirst;++i)
     for (int hz=30;hz<=240;hz*=2)
     {
         using namespace PryorsDriving;
-        constexpr float at60[]={7.4f,11.2f,11.8f,9.2f,9.f,9.f,8.3f,8.6f,8.3f,7.8f,11.7f,11.4f};
-        constexpr float atMax[]={46.2f,56.9f,36.1f,30.8f,27.4f,36.f,36.2f,31.5f,36.3f,42.5f,18.3f,25.6f};
+        constexpr float at60[]={5.48f,11.24f,11.79f,6.18f,6.97f,6.15f,6.51f,6.62f,6.51f,5.48f,8.51f,7.23f};
+        constexpr float atMax[]={19.68f,56.89f,36.11f,13.66f,11.05f,14.16f,20.02f,12.88f,20.02f,19.68f,13.47f,15.49f};
+        constexpr float turning[]={22.96f,66.73f,42.09f,17.44f,13.44f,17.37f,23.99f,16.22f,23.99f,22.96f,16.43f,19.93f};
         const auto tune=GarageProfile(GarageFirst+i);
         for (int test=0;test<4;++test)
         {
             Motion motion;
+            PryorsRoad::State state{};
             float v=test ? tune.ForwardSpeed : 60/.036f,r=0,s=0,distance=0;
             const float turn=test<2 ? 0.f : test==2 ? -1.f : 1.f;
             const auto brake=[&](bool hold)
             {
                 if (tune.SingleTrack) PryorsBike::AdvanceBike(1.f/hz,-1,turn,hold,v,r,s,tune,motion,{});
-                else Advance(1.f/hz,-1,turn,hold,v,r,s,tune,motion);
+                else PryorsRoad::Advance(state,1.f/hz,-1,turn,hold,v,r,s,tune,motion,{},GarageFirst+i);
             };
             for (int j=0;j<5*hz && v>0;++j)
             {
                 const float before=v;
                 brake(false);
+                if (!tune.SingleTrack && v<0) { CHECK(v>-50); distance+=before*.005f/hz; break; }
                 CHECK(v>=0 && v<before && !motion.Lean);
                 distance+=(before+v)*.005f/hz;
             }
-            CHECK(v==0);
+            CHECK(v<=0);
             if (!turn) CHECK(Abs(distance-(test ? atMax[i] : at60[i]))<.15f);
-            else CHECK(distance>atMax[i] && distance<1.22f*atMax[i]);
-            brake(true);
+            else CHECK(distance>atMax[i] && Abs(distance-turning[i])<.25f);
+            for (int j=0;j<hz && v!=0;++j) brake(true);
             CHECK(v==0);
             brake(false);
             CHECK(v<0);
@@ -440,17 +433,18 @@ extern "C" int RunTests()
         for (int mode=0;mode<3;++mode)
         {
             Motion m;
+            PryorsRoad::State state{};
             float speed=95/.036f,rack=0,slip=0,yaw=0,peak=0;
             for (int i=0;i<hz;++i)
             {
                 const int steer=id==12 && mode==0 && i>=hz/3 ? -sign : sign;
-                yaw+=Advance(1.f/hz,mode==2 ? 0.f : 1.f,float(steer),mode>0,speed,rack,slip,car,m);
+                yaw+=PryorsRoad::Advance(state,1.f/hz,mode==2 ? 0.f : 1.f,float(steer),mode>0,speed,rack,slip,car,m,{},id);
                 if (Abs(slip)>peak) peak=Abs(slip);
-                if (mode==1 && i+1==hz*2/5 && id!=12) CHECK(-sign*slip>(id==10 ? 5 : 9));
+                if (mode==1 && i+1==hz) CHECK(-sign*slip>30 && -sign*slip<36);
             }
-            if (sport && !mode) CHECK(peak<35 && speed*.036f>65);
-            if (id==10 && mode==2) CHECK(peak>34 && peak<39);
-            if (id==10 && !mode) CHECK(sign*(yaw+slip)>28 && sign*(yaw+slip)<32);
+            if (sport && !mode) CHECK(peak<5 && speed*.036f>65);
+            if (mode==2) CHECK(peak>75 && peak<=90);
+            if (id==10 && !mode) CHECK(sign*(yaw+slip)>42 && sign*(yaw+slip)<46);
             if (id==12 && !mode) CHECK(peak<14);
             if (id==7 && !mode) CHECK(sign*(yaw+slip)>36);
         }
@@ -467,23 +461,24 @@ extern "C" int RunTests()
         for (int brake=0;brake<2;++brake)
         {
             Motion motion;
+            PryorsRoad::State state{};
             float speed=car.ForwardSpeed,rack=0,slip=0,yaw=0,distance=0,peakSlip=0;
             for (int i=0;brake && i<4*hz && speed*.036f>55;++i)
-                Advance(1.f/hz,-1,0,false,speed,rack,slip,car,motion);
+                PryorsRoad::Advance(state,1.f/hz,-1,0,false,speed,rack,slip,car,motion,{},id);
             if (brake) CHECK(speed*.036f<=55 && speed*.036f>49);
             for (int i=0;i<hz;++i)
             {
-                yaw+=Advance(1.f/hz,1,float(sign),false,speed,rack,slip,car,motion);
+                yaw+=PryorsRoad::Advance(state,1.f/hz,1,float(sign),false,speed,rack,slip,car,motion,{},id);
                 distance+=speed*.01f/hz;
                 if (Abs(slip)>peakSlip) peakSlip=Abs(slip);
             }
-            if (!brake) CHECK(peakSlip>(id==11 ? 14.f : 20.f) && peakSlip<65.f);
+            if (!brake) CHECK(peakSlip>1 && peakSlip<5);
             const float arc=sign*(yaw+slip)*Degree;
             CHECK(arc>0 && speed>0);
             radius[brake]=distance/arc;
         }
-        CHECK(radius[0]>2*radius[1] && radius[1]<21);
-        if (id==15) CHECK(radius[0]>90 && radius[1]<15);
+        CHECK(radius[0]>1.3f*radius[1] && radius[1]<30);
+        if (id==15) CHECK(radius[0]>41 && radius[1]<19);
     }
     // Arcade driving, every model at the frame rates the server can run.
     for (int model=0;model<int(PryorsDriving::VehicleClass::Count);++model)

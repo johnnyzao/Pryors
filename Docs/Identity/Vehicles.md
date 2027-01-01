@@ -12,6 +12,30 @@ On the neighbourhood terrain, cars spend forward momentum on uphill support and 
 
 In Development, run Pryors.TestHomeDrive in the private base. The 105 m approach starts the Kouki Touge at 100 km/h with 45 mm height and 2 degrees of camber at both axles. The control keeps the same triangles and disables only the field forces. At 30, 60 and 120 Hz, peak pivot clearance fell from 9.16-9.27 m to 3.02-3.06 m. The car landed after 76.3-76.6 m without damage. This is a comparable hill, not a reconstruction of the player's inputs. The rendered run is in output/road091402/HomeDrive-livecheck, module SHA-256 f612add0f8ba068559f6af75ab3727b2664213c997f7e7fbded6afff3d5add0a. All 108 TestZone road cases passed. The ramp suite retained its 36 existing failures in 118 cases.
 
+## Stock car driving · 31 December 2026
+
+This replaces the older car pace, mass, drivetrain and cornering notes below for cars with a driver. The two motorcycles keep their own settings. The server and local prediction use the same road step. The workshop, vehicle bodies and audio remain separate.
+
+| Car | km/h | kg | Front drive | Brake demand (m/s²) | Gears | Shift (ms) | Grip F/R |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: | --- |
+| Sturm | 115.2 | 1500 | 40% | 28 | 3 | 50 | 2.52/2.63 |
+| Koloss | 89.64 | 2100 | 40% | 24 | 3 | 110 | 2.4/2.53 |
+| Tartan | 75.6 | 1000 | 100% | 20 | 4 | 150 | 2.22/2.33 |
+| Stern | 91.44 | 1900 | 37% | 25 | 4 | 100 | 2.35/2.48 |
+| Nightline | 105.84 | 1700 | 0% | 24 | 3 | 120 | 2.31/2.38 |
+| Kouki | 83.7 | 1350 | 100% | 21 | 3 | 100 | 2.34/2.46 |
+| Sopra | 105.84 | 1700 | 0% | 24 | 3 | 120 | 2.31/2.38 |
+| Rennard | 115.2 | 1500 | 40% | 28 | 3 | 50 | 2.52/2.63 |
+| Proxity | 75.6 | 2450 | 16% | 18 | 4 | 200 | 1.84/1.93 |
+| Ironhorn | 88.2 | 2200 | 44% | 20 | 5 | 150 | 2.14/2.23 |
+| Karsen | 100.98 | 1400 | 40% | 24 | 4 | 100 | 2.35/2.44 |
+| Adler | 102.6 | 2300 | 52% | 23 | 5 | 100 | 2.42/2.52 |
+| Stahl | 115.2 | 1700 | 0% | 24 | 3 | 50 | 2.31/2.38 |
+
+All cars target 36 km/h in reverse. Use the SI values in `PryorsTransmission.h` for drive, braking, locked grip, steering, axle dimensions, downforce and the shift thresholds. The chassis still supplies its own load balance and inertia. Combined tyre forces, suspension, steering attenuation at speed and handbrake slide control remain local approximations. The same tune can give different results under different wheel loads.
+
+Use `Pryors.TestRoadDynamics` in Development TestZone for each garage ID, side and frequency. This starts from rest and measures peak slip across acceleration, steering and braking. Also compare fixed entry speeds with equal wheel loads, full throttle, one second at full steering followed by one second centred, with no handbrake. Compare the peak body slip during the first second separately from recovery. A change of top speed alone changes the speed reached in the first test.
+
 ## Fleet driving · 21 December 2026
 
 The player selected Lambo B and requested the same driving model across the garage, including motorcycles. It is the default for all twelve driven vehicles on every map. The temporary End binding and A/B speedometer suffix have been retired. Use `Tools/Pryors.ps1 Live -TestZone -DoorLineup` for the whole garage or the TestZone car catalogue for any model. `-DriveRamps` starts seated in the Lambo.
