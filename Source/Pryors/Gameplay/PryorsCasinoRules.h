@@ -26,7 +26,10 @@ namespace PryorsCasino
     {
         static constexpr Money Float=500,Smallest=50,Largest=2500;
         static constexpr int CutPercent=5;
-        struct FBet { int Who=0,Side=0; Money Stake=0; };
+        static constexpr std::array<int,5> Chips={50,100,500,1000,2500};
+        static bool Offered(Money Stake) { return std::find(Chips.begin(),Chips.end(),Stake)!=Chips.end(); }
+        static constexpr Money Limit=2000000000,Reserve=1000000;
+        struct FBet { int Who=0,Side=0; Money Stake=0,Room=0; };
         std::vector<FBet> Bets;
         bool bOpen=true;
 
@@ -41,13 +44,69 @@ namespace PryorsCasino
         // One bet each, never on both sides and never by a fighter or their people (the caller knows who they are).
         bool Place(int Who,int I,Money Stake,Money Balance,bool bInvolved)
         {
-            if (!bOpen || bInvolved || I<0 || I>1 || Stake<Smallest || Stake>Largest || Stake>Balance) return false;
+            if (!bOpen || bInvolved || I<0 || I>1 || !Offered(Stake) || Stake>Balance) return false;
             for (const auto& B : Bets) if (B.Who==Who) return false;
-            Bets.push_back({Who,I,Stake});
+            // Later stakes can raise every earlier prize. Allow for refills up to the buying ceiling.
+            Bets.push_back({Who,I,Stake,Limit-std::max(Balance,Limit-Reserve)+Stake});
+            const Money Pools[2]={Side(0),Side(1)};
+            for (const auto& Bet : Bets)
+                if ((Pools[0]+Pools[1])*(100-CutPercent)*Bet.Stake/(100*Pools[Bet.Side])>Bet.Room)
+                { Bets.pop_back(); return false; }
             return true;
         }
         // Winner -1 is a fight that did not finish: everybody gets the stake back.
         Money Return(const FBet& B,int Winner) const { return Winner<0 ? B.Stake : B.Side==Winner ? std::max(B.Stake,Pays(B.Side,B.Stake)) : 0; }
+    };
+
+    // A copy is committed as a single server snapshot. Pending is refundable until
+    // the whole book settles. A second settlement cannot spend the same holds.
+    struct FFightWallet
+    {
+        Money Notes=0,Chips=0,Pending=0;
+        int Pick=-1;
+        static constexpr Money Limit=FFightBook::Limit;
+        Money Delivered=0;
+        int Revision=0;
+        void Recover(Money Pack)
+        {
+            Notes+=std::min(Delivered,Pack);
+            Delivered=0;
+        }
+        bool Hold(int I,Money Value)
+        {
+            if (Pending || I<0 || I>1 || !FFightBook::Offered(Value) || Value>Chips) return false;
+            Chips-=Value;
+            Pending=Value;
+            Pick=I;
+            return true;
+        }
+        bool Pay(Money Value)
+        {
+            if (!Pending || Value<0 || Value>Limit-Chips) return false;
+            Chips+=Value;
+            Pending=0;
+            Pick=-1;
+            return true;
+        }
+        Money Exchangeable(Money Available) const
+        {
+            const Money Room=Limit-FFightBook::Reserve-Chips-Pending;
+            const Money Sum=std::max<Money>(0,std::min<Money>({50000,Notes+Available,Room}));
+            return Sum-Sum%50;
+        }
+        bool Change(Money Buy,Money Available,Money& Used,bool ToPack=false,int Expected=0)
+        {
+            Used=0;
+            if (Expected!=Revision || !Buy || (Buy%50 && Buy!=-Chips) || Buy>50000 || Buy< -50000 ||
+                Buy>Notes+Available || Chips+Buy<0 || (ToPack && Buy>=0) ||
+                (Buy>0 && Chips+Buy+Pending>Limit-FFightBook::Reserve) || (Buy<0 && Notes+Delivered-Buy>Limit)) return false;
+            Revision=Revision==2147483647 ? 1 : Revision+1;
+            if (ToPack) Delivered-=Buy;
+            Used=std::max<Money>(Buy-Notes,0);
+            if (!ToPack) Notes+=Used-Buy;
+            Chips+=Buy;
+            return true;
+        }
     };
 
     // Roulette with a single zero.

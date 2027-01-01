@@ -1,6 +1,7 @@
 #pragma once
 
 #include <algorithm>
+#include <vector>
 #include <cstdint>
 
 // A fist fight between two people: health, breath, guard and rounds. The numbers are starting points for the TestZone trial.
@@ -21,6 +22,45 @@ namespace PryorsBoutRules
     enum class EPhase : std::uint8_t { Open, Gather, Count, Fight, Break, Over };
     enum class EEnd : std::uint8_t { None, Down, Time, Left };
 
+    constexpr double CallSeconds=20,BetSeconds=20;
+    struct FLine
+    {
+        std::vector<int> Names;
+        double Deadline=0;
+        int Reserved=0;
+        bool Called(int Id) const { return (Reserved>0 && Names[0]==Id) || (Reserved>1 && Names[1]==Id); }
+        bool Toggle(int Id)
+        {
+            auto It=std::find(Names.begin(),Names.end(),Id);
+            if (It==Names.end()) { Names.push_back(Id); return true; }
+            if (Called(Id) && !--Reserved) Deadline=0;
+            Names.erase(It);
+            return false;
+        }
+        bool Call(double Now,bool WalkIn=false)
+        {
+            if (Names.empty() || (Names.size()<2 && !WalkIn)) return false;
+            const int Count=Names.size()>1 ? 2 : 1;
+            if (Count==Reserved) return false;
+            if (!Deadline) Deadline=Now+CallSeconds;
+            Reserved=Count;
+            return true;
+        }
+        template<class Present> void Expire(double Now,Present Here)
+        {
+            if (!Deadline || Now<Deadline) return;
+            Deadline=0;
+            for (int I=Reserved-1;I>=0;--I) if (!Here(Names[I])) Names.erase(Names.begin()+I);
+            Reserved=0;
+        }
+        void Take()
+        {
+            Names.erase(Names.begin(),Names.begin()+Reserved);
+            Reserved=0;
+            Deadline=0;
+        }
+    };
+
     struct FFighter
     {
         double HP=Health,Air=Breath,Spent=-10,Outside=0;
@@ -34,7 +74,7 @@ namespace PryorsBoutRules
         EPhase Phase=EPhase::Open;
         EEnd End=EEnd::None;
         double Left=0;
-        int Round=0,Winner=-1;
+        int Round=0,Winner=-1,Draws=0;
 
         bool Busy() const { return Phase!=EPhase::Open && Phase!=EPhase::Gather; }
         bool Fighting() const { return Phase==EPhase::Fight; }
@@ -80,7 +120,8 @@ namespace PryorsBoutRules
             End=Why;
             Winner=Who;
             if (Who>=0) ++Side[Who].Wins;
-            const bool bDone=Who>=0 && Side[Who].Wins>=RoundsToWin;
+            Draws=Who<0 ? Draws+1 : 0;
+            const bool bDone=Draws>=3 || (Who>=0 && Side[Who].Wins>=RoundsToWin);
             Phase=bDone ? EPhase::Over : EPhase::Break;
             Left=bDone ? OverSeconds : BreakSeconds;
         }
@@ -94,6 +135,13 @@ namespace PryorsBoutRules
             End=EEnd::Left;
             Phase=EPhase::Over;
             Left=OverSeconds;
+        }
+
+        void Missing(bool A,bool B)
+        {
+            if (!Busy() || Phase==EPhase::Over || (!A && !B)) return;
+            if (A && B) { Winner=-1; End=EEnd::Left; Phase=EPhase::Over; Left=OverSeconds; }
+            else Forfeit(A ? 0 : 1);
         }
 
         // Both ready: two people with free hands inside the ring. Distances are from the centre of the ring.

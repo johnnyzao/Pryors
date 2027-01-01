@@ -375,8 +375,8 @@ void FPryorsBlock::TendTown(APryorsGameMode& GM,const APryorsCharacter& Runner)
         if (TownFurniture.Num()==Pieces.Num())
         {
             UE_LOG(LogTemp,Display,TEXT("PRYORS_TESTZONE town furniture=%d"),Pieces.Num());
-            // The fist fight on trial, beside the entrance. It looks for free ground, so the town comes first.
-            APryorsBout::Place(*GM.GetWorld(),Origin+FVector(-5120,900,0));
+            // Check the whole west plot after furniture. Never relocate onto the apron.
+            APryorsBout::Place(*GM.GetWorld(),Origin+PryorsTestTown::FightPlot);
         }
         return;
     }

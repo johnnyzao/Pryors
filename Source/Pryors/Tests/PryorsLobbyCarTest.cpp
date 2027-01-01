@@ -37,7 +37,7 @@ struct FPryorsLobbyCarProbe
     TArray<TWeakObjectPtr<APryorsPlayerController>> Others;
     FString Folder,Failure;
     int32 Stage=0,Frames=0,Model=0,Long=0,Coat=0,Skin=0;
-    double Waited=0;
+    double Waited=0,ExitAt=0;
 
     // The drive.
     TArray<FVector> Parked;
@@ -182,7 +182,7 @@ struct FPryorsLobbyCarProbe
         // Somebody drives off. The bay serves whoever asks, and nobody is stacked on the way back.
         APryorsCar& Away=*Of(*Second);
         const int32 Empty=BayOf(*Second);
-        const FVector Outside=Plan(30,-1,.73);
+        const FVector Outside=Plan(PryorsMatinePlan::Hill::CarLimit-6,-1,.73);
         Away.SetActorLocationAndRotation(Outside,FRotator(0,90,0));
         Ask(*Late,Model);
         Check(Of(*Late) && BayOf(*Late)==Empty && In(*Of(*Late),Empty) && BayOf(*Second)==INDEX_NONE,TEXT("a bay whose car is out serves the next one"));
@@ -206,10 +206,47 @@ struct FPryorsLobbyCarProbe
     }
 
     bool Boarded() const { return Runner->Ride==Car.Get() && Car->Driver==Runner.Get(); }
+    bool RoadAt(FVector& At) const
+    {
+        FCollisionQueryParams Query(SCENE_QUERY_STAT(PipasDriveFloor),false,Runner.Get());
+        if (Car.IsValid()) Query.AddIgnoredActor(Car.Get());
+        FHitResult Floor;
+        if (!World->LineTraceSingleByChannel(Floor,At+FVector(0,0,120),At-FVector(0,0,500),
+            ECC_WorldStatic,Query) || Floor.ImpactNormal.Z<.75) return false;
+        At.Z=Floor.ImpactPoint.Z;
+        return true;
+    }
+    bool HillGuard()
+    {
+        namespace H=PryorsMatinePlan::Hill;
+        FCollisionQueryParams Query(SCENE_QUERY_STAT(PipasGuard),false,Runner.Get());
+        Query.AddIgnoredActor(Car.Get());
+        const auto Size=Car->CollisionExtent();
+        const auto Hull=FCollisionShape::MakeBox(FVector(Size.X,Size.Y,30));
+        const auto Facing=FRotator(0,90,0).Quaternion();
+        const auto Foot=H::Climb[1];
+        const FVector Site=Plan(H::CarLimit,Foot.Y,Foot.Z+.73);
+        const FVector Before=Site-FVector(0,Size.X+200,0);
+        FHitResult Hit;
+        if (!World->SweepSingleByChannel(Hit,Before,Site,Facing,ECC_WorldDynamic,Hull,Query) ||
+            Hit.bStartPenetrating || Hit.Normal.Y>-.9 || !Hit.GetComponent() ||
+            Hit.GetComponent()->GetCollisionResponseToChannel(ECC_Pawn)!=ECR_Ignore) return false;
+        // Reversing must immediately recover the space on the approach.
+        if (World->SweepTestByChannel(Hit.Location+Hit.Normal,Before,Facing,ECC_WorldDynamic,Hull,Query)) return false;
+        const auto Blocked=[&](double X,double Y,double Z)
+        {
+            return APryorsCar::IsParkingBlocked(*World,Car->FleetIndex(),Plan(X,Y,Z+.73),Query,Facing);
+        };
+        if (!Blocked(H::Centre.X,H::Centre.Y,H::SandZ)) return false;
+        for (auto P:H::Upper) if (!Blocked(P.X,P.Y,P.Z)) return false;
+        for (auto P:H::Lower) if (!Blocked(P.X,P.Y,P.Z)) return false;
+        return true;
+    }
     void BesideDoor() const
     {
         const FVector At=Car->GetActorTransform().TransformPosition(FVector(20,-Car->CollisionExtent().Y-75,0));
-        Stand(FVector(At.X,At.Y,0),FVector(Car->GetActorLocation().X,Car->GetActorLocation().Y,0));
+        FVector Door=At;
+        if (RoadAt(Door)) Stand(Door,Car->GetActorLocation());
     }
     bool Chosen() const { return Lap>=Laps.Num(); }
     void Fresh()
@@ -254,10 +291,14 @@ struct FPryorsLobbyCarProbe
         // The apron ends three metres inside the yard and grass goes on from there.
         const double X=Here.Y/100,Y=Here.X/100;
         using namespace PryorsMatinePlan;
-        if (X<PryorsMatinePlan::Left+3 || X>Right-3 || Y<Near+3 || Y>Far-3) Grass+=Step;
+        const bool Verge=X<PryorsMatinePlan::Left+3 || X>Right-3 || Y<Near+3 || Y>Far-3;
+        if (Hill::Pedestrian(X,Y) && Failure.IsEmpty()) Check(false,TEXT("entered the pedestrian hill"));
+        if (Verge && !Hill::Pedestrian(X,Y) && Room(X,Y)>=0) Grass+=Step;
+        FVector Floor=Here;
+        if (!RoadAt(Floor) && Failure.IsEmpty()) Check(false,TEXT("no local road under the car"));
         Fastest=FMath::Max(Fastest,double(FMath::Abs(Car->Speed)));
-        Low=FMath::Min(Low,Here.Z);
-        High=FMath::Max(High,Here.Z);
+        Low=FMath::Min(Low,Here.Z-Floor.Z);
+        High=FMath::Max(High,Here.Z-Floor.Z);
         Upright=FMath::Min(Upright,Car->GetActorUpVector().Z);
         if (!bTouched && Pushed()>=1)
         {
@@ -297,13 +338,19 @@ struct FPryorsLobbyCarProbe
     bool Edges()
     {
         struct FRun {double X,Y,Yaw;};
-        constexpr FRun Runs[]={{32,72,0},{48,29,90},{1.5,-16,180},{-32,29,-90},{48,72,45},{48,-16,135},{-32,-16,-135},{-32,72,-45}};
-        const bool Drive=EdgeRoute>=8;
-        const auto R=Runs[EdgeRoute%8];
+        namespace PlanData=PryorsMatinePlan;
+        constexpr double West=PlanData::Left-PlanData::Margin,East=PlanData::Right+PlanData::Margin,
+            South=PlanData::Near-PlanData::Margin,North=PlanData::Far+PlanData::Margin;
+        constexpr FRun Runs[]={{32,North,0},{East,29,90},{1.5,South,180},{West,29,-90},
+            {East,North,45},{PlanData::Hill::CarLimit-PlanData::Margin,South,180},{West,South,-135},{West,North,-45}};
+        const bool bHill=FParse::Param(FCommandLine::Get(),TEXT("HillCars"));
+        constexpr FRun Barriers[]={{30,-3.8,90},{30,-9.15,90},{30,-13,90},{38,13,180},{46,13,180}};
+        const bool Drive=bHill || EdgeRoute>=8;
+        const auto R=bHill ? Barriers[EdgeRoute] : Runs[EdgeRoute%8];
         const FVector Dir=FRotator(0,R.Yaw,0).Vector();
-        const FVector StartAt=Plan(R.X,R.Y)-Dir*(EdgeRoute%8<4?1250:1350);
+        FVector StartAt=Plan(R.X,R.Y)-Dir*(EdgeRoute%8<4?1250:1350);
         const auto Capture=[&](int32 Num){Shot(*FString::Printf(TEXT("route%02d_%02d.png"),EdgeRoute,Num));};
-        if (Frames>490) { UE_LOG(LogTemp,Error,TEXT("EDGE timeout route=%d stage=%d"),EdgeRoute,Stage); FPlatformMisc::RequestExit(false);return false; }
+        if (Frames>1800 || Waited>40) { UE_LOG(LogTemp,Error,TEXT("EDGE timeout route=%d stage=%d"),EdgeRoute,Stage); FPlatformMisc::RequestExit(false);return false; }
         switch (Stage){
         case 0:
             if (Frames<90) return true;
@@ -319,6 +366,7 @@ struct FPryorsLobbyCarProbe
             if (Frames>50 && Boarded()) Next();
             return true;
         case 3:
+            if (!Check(RoadAt(StartAt),TEXT("supported start for edge crossing"))) return End();
             if (Drive) { Car->Stand(StartAt+FVector(0,0,75),R.Yaw);Runner->CarLook=FPryorsCarLook();Runner->CarLook.BeginView(R.Yaw); }
             else Stand(StartAt,StartAt+Dir*500,-7);
             PC->SetControlRotation(FRotator(-7,R.Yaw,0));
@@ -331,9 +379,24 @@ struct FPryorsLobbyCarProbe
             const FVector Pos=Drive?Car->GetActorLocation():Runner->GetActorLocation();
             const double M=FVector::Dist2D(Pos,EdgeFrom)/100.;
             const double Room=PryorsMatinePlan::Room(Pos.Y/100,Pos.X/100);
+            if (bHill)
+            {
+                const double Gap=(Plan(R.X,R.Y)-Pos)|Dir;
+                if (!CheckBarrier(Gap)) return End();
+                Pedals(1,0);
+                if (Waited>4)
+                {
+                    if (!Check(Gap<420 && Boarded(),TEXT("drove to the pedestrian limit"))) return End();
+                    Pedals(-1,0);
+                    Last=Pos;
+                    Next();
+                }
+                return true;
+            }
             if (PryorsFlatMap::IsOpen()){
                 Pedals(0,0);
                 const bool Ok=Room<0 && M>9 && (!Drive || Boarded()) && Lobby->Away.Contains(FKeyOf(PC.Get()));
+                if (!Check(Ok,TEXT("crossed the real edge after the approach"))) return End();
                 UE_LOG(LogTemp,Display,TEXT("EDGE %s route=%02d metres=%.2f room=%.2f X=%.2f Y=%.2f shots=%d"),Ok?TEXT("PASS"):TEXT("FAIL"),EdgeRoute,M,Room,Pos.Y/100,Pos.X/100,EdgeShot);
                 Next();return true;
             }
@@ -343,9 +406,28 @@ struct FPryorsLobbyCarProbe
             if (Frames==240) UE_LOG(LogTemp,Display,TEXT("EDGE stalled route=%d metres=%.2f pos=%s"),EdgeRoute,M,*Pos.ToString());
             return true;}
         case 6:
+            if (bHill)
+            {
+                if (!CheckBarrier((Plan(R.X,R.Y)-Car->GetActorLocation())|Dir)) return End();
+                if (((Last-Car->GetActorLocation())|Dir)>350)
+                {
+                    Pedals(0,0);
+                    UE_LOG(LogTemp,Display,TEXT("HILL_CARS reversed route=%d"),EdgeRoute);
+                    if (++EdgeRoute==UE_ARRAY_COUNT(Barriers))
+                    {
+                        UE_LOG(LogTemp,Display,TEXT("HILL_CARS PASS"));
+                        FPlatformMisc::RequestExit(false);
+                        return false;
+                    }
+                    Stage=3; Frames=0;
+                }
+                return true;
+            }
             if (Frames==40) Capture(99);
             if (Frames==48) PryorsFlatMap::Press(EKeys::Escape);
             if (Frames>55 && !PryorsFlatMap::IsOpen() && !Lobby->Away.Contains(FKeyOf(PC.Get()))){
+                if (!Check(APryorsLobbyMode::Left(*PC)>=PryorsMatinePlan::Margin && (!Drive || Boarded()),
+                        TEXT("returned to a safe position after the crossing"))) return End();
                 ++EdgeRoute;
                 if (EdgeRoute==16){UE_LOG(LogTemp,Display,TEXT("EDGE finished")); FPlatformMisc::RequestExit(false);return false;}
                 Stage=EdgeRoute==8?0:3;Frames=0;
@@ -353,6 +435,11 @@ struct FPryorsLobbyCarProbe
             return true;
         }
         return true;
+    }
+    bool CheckBarrier(double Gap)
+    {
+        if (Gap>0 && !PryorsFlatMap::IsOpen() && Car->GetActorUpVector().Z>.9) return true;
+        return Check(false,TEXT("drove past the barrier, left the yard or overturned"));
     }
     bool Tick(float Dt)
     {
@@ -369,8 +456,8 @@ struct FPryorsLobbyCarProbe
         }
         if (World!=Now || !Runner.IsValid() || !Lobby.IsValid()) { Check(false,TEXT("the lobby went away")); return End(); }
         ++Frames;
-        if (FParse::Param(FCommandLine::Get(),TEXT("EdgeRoutes"))) return Edges();
         Waited+=Dt;
+        if (FParse::Param(FCommandLine::Get(),TEXT("EdgeRoutes")) || FParse::Param(FCommandLine::Get(),TEXT("HillCars"))) return Edges();
         const FVector Machine=Plan(PryorsMatinePlan::CarMachine.X,PryorsMatinePlan::CarMachine.Y);
         const auto Spot=PryorsMatinePlan::At(PryorsMatinePlan::Bar,PryorsMatinePlan::MachineAlong,-4.25);
         const auto Before=[](double X,double Y){ const auto P=PryorsMatinePlan::At(PryorsMatinePlan::Bar,X,Y); return Plan(P.X,P.Y,PryorsMatinePlan::BarFloor); };
@@ -392,8 +479,8 @@ struct FPryorsLobbyCarProbe
             Check(PC->AdminMode() && Cars()==0,TEXT("the shop and the admin order give no car here"));
             auto& Panel=PC->AdminMenu();
             Panel.SetOpen(*PC,true);
-            Check(Panel.Items.Num()>0 && !Panel.Items.ContainsByPredicate([](const FPryorsAdminMenu::FEntry& Item){ return Item.Kind==FPryorsAdminMenu::DrivableCar; }),
-                TEXT("the admin list offers no car here"));
+            Check(Panel.Items.Num()>0 && Panel.Items.ContainsByPredicate([](const FPryorsAdminMenu::FEntry& Item){ return Item.Kind==FPryorsAdminMenu::DrivableCar; }),
+                TEXT("the admin catalogue includes cars in the yard"));
             Panel.SetOpen(*PC,false);
             Stand(Before(3.2,-9.5),Before(4.6,-2.7),-4);
             Next();
@@ -468,6 +555,7 @@ struct FPryorsLobbyCarProbe
             if (Frames==1) Ask(*PC,Which);
             if (Car->FleetIndex()!=Which || !Lobby->PendingCars.IsEmpty()) { if (Waited<60) return true; Check(false,TEXT("a model did not load")); return End(); }
             Check(In(*Car,BayOf(*PC)) && Cars()==1+ParkedCars.Num(),*FString::Printf(TEXT("%s waits in the bay"),APryorsCar::FleetName(Which)));
+            if (!Check(HillGuard(),TEXT("hill blocks cars, clears pedestrians and allows reverse"))) return End();
             BesideDoor();
             Next();
             return true;
@@ -485,7 +573,9 @@ struct FPryorsLobbyCarProbe
         }
         case 9: // out of the bay backwards and over the grass on the near side. The chosen car goes on between two rows and to the grass on the right
         {
-            static const double Route[][2]={{14,3},{25,3},{31,-3},{25,-8},{12,-6},{4,-1},{1.5,8},{2,16.5},{4.6,18.7},{9,19.3},{16,19.5},{28,19.5},{37,20},{41,27}};
+            // Keep the table lane. Turn between the end table and the first stair.
+            constexpr double TurnX=PryorsMatinePlan::Hill::CarLimit-3.3;
+            static const double Route[][2]={{14,7.5},{22.5,7.5},{TurnX,4},{TurnX,-3},{22,-8},{12,-7},{4,-1},{1.5,8},{1,13.7},{4.6,16.9},{9,19.3},{16,19.5},{28,19.5},{37,20},{41,27}};
             Measure(Dt);
             if (!bOutOfBay)
             {
@@ -503,9 +593,9 @@ struct FPryorsLobbyCarProbe
                 return End();
             }
             if (!Towards(Plan(Route[Point][0],Route[Point][1]),Dt)) return true;
-            if (Chosen() && Point==9) Shot(TEXT("drive-rows.png"));
-            if (Chosen() && Point==13) Shot(TEXT("drive-grass.png"));
-            if (++Point<(Chosen() ? int32(UE_ARRAY_COUNT(Route)) : 5)) return true;
+            if (Chosen() && Point==10) Shot(TEXT("drive-rows.png"));
+            if (Chosen() && Point==14) Shot(TEXT("drive-grass.png"));
+            if (++Point<(Chosen() ? int32(UE_ARRAY_COUNT(Route)) : 6)) return true;
             Pedals(0,0);
             Next();
             return true;
@@ -514,12 +604,21 @@ struct FPryorsLobbyCarProbe
             Measure(Dt);
             if (Waited<4 && FMath::Abs(Car->Speed)>5) { Hold(EPryorsAction::Jump,true); Frames=0; return true; }
             Hold(EPryorsAction::Jump,false);
-            if (Frames==5) Hold(EPryorsAction::Use,true);
+            if (Frames==5)
+            {
+                Hold(EPryorsAction::Use,true);
+                // The shared key waits for a trunk tap before it begins the exit hold.
+                ExitAt=World->GetTimeSeconds()+APryorsCharacter::UseTapSeconds+APryorsCharacter::CarHoldSeconds+.25;
+            }
             if (Frames<45) return true;
             if (Frames==45)
             {
+                if (Runner->Ride && World->GetTimeSeconds()<ExitAt) { --Frames; return true; }
                 Hold(EPryorsAction::Use,false);
                 if (!Check(!Runner->Ride,*FString::Printf(TEXT("holding the use key leaves the %s"),APryorsCar::FleetName(Car->FleetIndex())))) return End();
+                FVector ExitFloor=Runner->GetActorLocation();
+                if (!Check(RoadAt(ExitFloor) && FMath::Abs(Runner->GetActorLocation().Z-ExitFloor.Z-98)<25 &&
+                    PryorsMatinePlan::Room(ExitFloor.Y/100,ExitFloor.X/100)>=0,TEXT("dismount on local ground inside yard"))) return End();
                 if (!Chosen())
                 {
                     Report(50,12);

@@ -1,0 +1,3674 @@
+[
+  {
+    "card": 57,
+    "atlas": "oaks",
+    "action": "seat",
+    "original": [
+      -7.055,
+      186.76999999999998,
+      -8.1
+    ],
+    "new_xy": [
+      -7.055,
+      186.76999999999998
+    ],
+    "before_deg": 61.8868932259325,
+    "min_deg": 61.8868932259325,
+    "base_knots": 6,
+    "replacement": "SM_Oak"
+  },
+  {
+    "card": 58,
+    "atlas": "pines",
+    "action": "seat",
+    "original": [
+      3.48,
+      178.97000000000003,
+      -9.79
+    ],
+    "new_xy": [
+      3.48,
+      178.97000000000003
+    ],
+    "before_deg": 56.14533555808611,
+    "min_deg": 56.14533555808611,
+    "base_knots": 4,
+    "replacement": "SM_Pine"
+  },
+  {
+    "card": 59,
+    "atlas": "gums",
+    "action": "seat",
+    "original": [
+      20.545,
+      193.3,
+      -10.05
+    ],
+    "new_xy": [
+      20.545,
+      193.3
+    ],
+    "before_deg": 62.22665057099533,
+    "min_deg": 62.22665057099533,
+    "base_knots": 4,
+    "replacement": "SM_Birch"
+  },
+  {
+    "card": 60,
+    "atlas": "pines",
+    "action": "seat",
+    "original": [
+      52.04,
+      294.19,
+      -10.32
+    ],
+    "new_xy": [
+      52.04,
+      294.19
+    ],
+    "before_deg": 69.32734476845236,
+    "min_deg": 69.32734476845236,
+    "base_knots": 4,
+    "replacement": "SM_Pine"
+  },
+  {
+    "card": 61,
+    "atlas": "oaks",
+    "action": "seat",
+    "original": [
+      67.145,
+      282.62,
+      -21.87
+    ],
+    "new_xy": [
+      67.145,
+      282.62
+    ],
+    "before_deg": 65.75280670375015,
+    "min_deg": 65.75280670375015,
+    "base_knots": 4,
+    "replacement": "SM_Oak"
+  },
+  {
+    "card": 62,
+    "atlas": "cypress",
+    "action": "seat",
+    "original": [
+      79.785,
+      294.145,
+      -32.79
+    ],
+    "new_xy": [
+      79.785,
+      294.145
+    ],
+    "before_deg": 62.28136521945628,
+    "min_deg": 62.28136521945628,
+    "base_knots": 4,
+    "replacement": "SM_Pine"
+  },
+  {
+    "card": 63,
+    "atlas": "pine",
+    "action": "seat",
+    "original": [
+      143.37,
+      237.91,
+      -36.04
+    ],
+    "new_xy": [
+      143.37,
+      237.91
+    ],
+    "before_deg": 70.52230310931674,
+    "min_deg": 70.52230310931674,
+    "base_knots": 3,
+    "replacement": "SM_Pine"
+  },
+  {
+    "card": 64,
+    "atlas": "oaks",
+    "action": "seat",
+    "original": [
+      150.885,
+      222.64,
+      -37.48
+    ],
+    "new_xy": [
+      150.885,
+      222.64
+    ],
+    "before_deg": 61.654885248193004,
+    "min_deg": 61.654885248193004,
+    "base_knots": 4,
+    "replacement": "SM_Oak"
+  },
+  {
+    "card": 65,
+    "atlas": "pines",
+    "action": "seat",
+    "original": [
+      165.405,
+      229.435,
+      -44.25
+    ],
+    "new_xy": [
+      165.405,
+      229.435
+    ],
+    "before_deg": 60.508077037966,
+    "min_deg": 60.508077037966,
+    "base_knots": 4,
+    "replacement": "SM_Pine"
+  },
+  {
+    "card": 66,
+    "atlas": "gums",
+    "action": "seat",
+    "original": [
+      185.805,
+      209.765,
+      -45.02
+    ],
+    "new_xy": [
+      185.805,
+      209.765
+    ],
+    "before_deg": 62.250411815034255,
+    "min_deg": 62.250411815034255,
+    "base_knots": 3,
+    "replacement": "SM_Birch"
+  },
+  {
+    "card": 67,
+    "atlas": "pines",
+    "action": "seat",
+    "original": [
+      185.215,
+      198.78,
+      -43.96
+    ],
+    "new_xy": [
+      185.215,
+      198.78
+    ],
+    "before_deg": 68.29838011390616,
+    "min_deg": 68.29838011390616,
+    "base_knots": 4,
+    "replacement": "SM_Pine"
+  },
+  {
+    "card": 68,
+    "atlas": "oaks",
+    "action": "seat",
+    "original": [
+      205.54,
+      197.715,
+      -45.22
+    ],
+    "new_xy": [
+      205.54,
+      197.715
+    ],
+    "before_deg": 60.38347136699088,
+    "min_deg": 60.38347136699088,
+    "base_knots": 4,
+    "replacement": "SM_Oak"
+  },
+  {
+    "card": 69,
+    "atlas": "cypress",
+    "action": "seat",
+    "original": [
+      265.71000000000004,
+      177.64,
+      -51.05
+    ],
+    "new_xy": [
+      265.71000000000004,
+      177.64
+    ],
+    "before_deg": 73.64905724270932,
+    "min_deg": 73.64905724270932,
+    "base_knots": 3,
+    "replacement": "SM_Pine"
+  },
+  {
+    "card": 70,
+    "atlas": "pine",
+    "action": "seat",
+    "original": [
+      262.325,
+      167.005,
+      -48.41
+    ],
+    "new_xy": [
+      262.325,
+      167.005
+    ],
+    "before_deg": 66.54692901965072,
+    "min_deg": 66.54692901965072,
+    "base_knots": 4,
+    "replacement": "SM_Pine"
+  },
+  {
+    "card": 71,
+    "atlas": "oaks",
+    "action": "seat",
+    "original": [
+      283.47,
+      157.14999999999998,
+      -51.59
+    ],
+    "new_xy": [
+      283.47,
+      157.14999999999998
+    ],
+    "before_deg": 63.72370340131577,
+    "min_deg": 63.72370340131577,
+    "base_knots": 4,
+    "replacement": "SM_Oak"
+  },
+  {
+    "card": 72,
+    "atlas": "pines",
+    "action": "seat",
+    "original": [
+      298.04999999999995,
+      169.35500000000002,
+      -51.98
+    ],
+    "new_xy": [
+      298.04999999999995,
+      169.35500000000002
+    ],
+    "before_deg": 63.226740877538084,
+    "min_deg": 63.226740877538084,
+    "base_knots": 3,
+    "replacement": "SM_Pine"
+  },
+  {
+    "card": 73,
+    "atlas": "gums",
+    "action": "seat",
+    "original": [
+      296.79999999999995,
+      152.12,
+      -52.47
+    ],
+    "new_xy": [
+      296.79999999999995,
+      152.12
+    ],
+    "before_deg": 75.44227883852052,
+    "min_deg": 75.44227883852052,
+    "base_knots": 3,
+    "replacement": "SM_Birch"
+  },
+  {
+    "card": 74,
+    "atlas": "pines",
+    "action": "seat",
+    "original": [
+      314.71000000000004,
+      146.0,
+      -53.17
+    ],
+    "new_xy": [
+      314.71000000000004,
+      146.0
+    ],
+    "before_deg": 65.88434975597774,
+    "min_deg": 65.88434975597774,
+    "base_knots": 4,
+    "replacement": "SM_Pine"
+  },
+  {
+    "card": 75,
+    "atlas": "oaks",
+    "action": "seat",
+    "original": [
+      364.33,
+      338.855,
+      -26.93
+    ],
+    "new_xy": [
+      364.33,
+      338.855
+    ],
+    "before_deg": 74.63521700179372,
+    "min_deg": 74.63521700179372,
+    "base_knots": 4,
+    "replacement": "SM_Oak"
+  },
+  {
+    "card": 76,
+    "atlas": "cypress",
+    "action": "seat",
+    "original": [
+      369.005,
+      320.55,
+      -30.21
+    ],
+    "new_xy": [
+      369.005,
+      320.55
+    ],
+    "before_deg": 77.22108431384484,
+    "min_deg": 77.22108431384484,
+    "base_knots": 2,
+    "replacement": "SM_Pine"
+  },
+  {
+    "card": 77,
+    "atlas": "pine",
+    "action": "seat",
+    "original": [
+      384.43,
+      323.82,
+      -32.06
+    ],
+    "new_xy": [
+      384.43,
+      323.82
+    ],
+    "before_deg": 69.36301835889176,
+    "min_deg": 69.36301835889176,
+    "base_knots": 2,
+    "replacement": "SM_Pine"
+  },
+  {
+    "card": 78,
+    "atlas": "oaks",
+    "action": "seat",
+    "original": [
+      106.58500000000001,
+      305.54499999999996,
+      -44.28
+    ],
+    "new_xy": [
+      106.58500000000001,
+      305.54499999999996
+    ],
+    "before_deg": 61.770343795805935,
+    "min_deg": 61.770343795805935,
+    "base_knots": 5,
+    "replacement": "SM_Oak"
+  },
+  {
+    "card": 79,
+    "atlas": "pines",
+    "action": "seat",
+    "original": [
+      112.99000000000001,
+      294.41499999999996,
+      -41.63
+    ],
+    "new_xy": [
+      112.99000000000001,
+      294.41499999999996
+    ],
+    "before_deg": 73.34188973253724,
+    "min_deg": 73.34188973253724,
+    "base_knots": 4,
+    "replacement": "SM_Pine"
+  },
+  {
+    "card": 80,
+    "atlas": "gums",
+    "action": "seat",
+    "original": [
+      129.04000000000002,
+      303.13,
+      -45.56
+    ],
+    "new_xy": [
+      129.04000000000002,
+      303.13
+    ],
+    "before_deg": 65.23462727194814,
+    "min_deg": 65.23462727194814,
+    "base_knots": 4,
+    "replacement": "SM_Birch"
+  },
+  {
+    "card": 81,
+    "atlas": "pines",
+    "action": "seat",
+    "original": [
+      8.825,
+      206.53,
+      -4.13
+    ],
+    "new_xy": [
+      8.825,
+      206.53
+    ],
+    "before_deg": 63.40413415536557,
+    "min_deg": 63.40413415536557,
+    "base_knots": 4,
+    "replacement": "SM_Pine"
+  },
+  {
+    "card": 82,
+    "atlas": "oaks",
+    "action": "seat",
+    "original": [
+      14.725,
+      198.18,
+      -7.53
+    ],
+    "new_xy": [
+      14.725,
+      198.18
+    ],
+    "before_deg": 68.63085386311717,
+    "min_deg": 68.63085386311717,
+    "base_knots": 5,
+    "replacement": "SM_Oak"
+  },
+  {
+    "card": 83,
+    "atlas": "cypress",
+    "action": "seat",
+    "original": [
+      33.894999999999996,
+      211.11,
+      -10.27
+    ],
+    "new_xy": [
+      33.894999999999996,
+      211.11
+    ],
+    "before_deg": 63.727198041543836,
+    "min_deg": 63.727198041543836,
+    "base_knots": 4,
+    "replacement": "SM_Pine"
+  },
+  {
+    "card": 84,
+    "atlas": "pine",
+    "action": "seat",
+    "original": [
+      230.73000000000002,
+      237.84,
+      -49.14
+    ],
+    "new_xy": [
+      230.73000000000002,
+      237.84
+    ],
+    "before_deg": 58.62491031256766,
+    "min_deg": 58.62491031256766,
+    "base_knots": 2,
+    "replacement": "SM_Pine"
+  },
+  {
+    "card": 85,
+    "atlas": "oaks",
+    "action": "seat",
+    "original": [
+      232.815,
+      223.2,
+      -49.96
+    ],
+    "new_xy": [
+      232.815,
+      223.2
+    ],
+    "before_deg": 67.91757923434137,
+    "min_deg": 67.91757923434137,
+    "base_knots": 4,
+    "replacement": "SM_Oak"
+  },
+  {
+    "card": 86,
+    "atlas": "pines",
+    "action": "seat",
+    "original": [
+      253.685,
+      220.46499999999997,
+      -48.54
+    ],
+    "new_xy": [
+      253.685,
+      220.46499999999997
+    ],
+    "before_deg": 67.46726326536321,
+    "min_deg": 67.46726326536321,
+    "base_knots": 4,
+    "replacement": "SM_Pine"
+  },
+  {
+    "card": 87,
+    "atlas": "gums",
+    "action": "seat",
+    "original": [
+      86.27000000000001,
+      148.70999999999998,
+      -27.2
+    ],
+    "new_xy": [
+      86.27000000000001,
+      148.70999999999998
+    ],
+    "before_deg": 58.238252197775374,
+    "min_deg": 58.238252197775374,
+    "base_knots": 4,
+    "replacement": "SM_Birch"
+  },
+  {
+    "card": 88,
+    "atlas": "pines",
+    "action": "seat",
+    "original": [
+      95.06,
+      131.33499999999998,
+      -24.46
+    ],
+    "new_xy": [
+      95.06,
+      131.33499999999998
+    ],
+    "before_deg": 57.15406286120484,
+    "min_deg": 57.15406286120484,
+    "base_knots": 4,
+    "replacement": "SM_Pine"
+  },
+  {
+    "card": 89,
+    "atlas": "oaks",
+    "action": "seat",
+    "original": [
+      110.34,
+      136.995,
+      -27.85
+    ],
+    "new_xy": [
+      110.34,
+      136.995
+    ],
+    "before_deg": 53.38750755314272,
+    "min_deg": 53.38750755314272,
+    "base_knots": 6,
+    "replacement": "SM_Oak"
+  },
+  {
+    "card": 90,
+    "atlas": "cypress",
+    "action": "seat",
+    "original": [
+      320.66499999999996,
+      224.635,
+      -48.1
+    ],
+    "new_xy": [
+      320.66499999999996,
+      224.635
+    ],
+    "before_deg": 61.4596081763311,
+    "min_deg": 61.4596081763311,
+    "base_knots": 4,
+    "replacement": "SM_Pine"
+  },
+  {
+    "card": 91,
+    "atlas": "pine",
+    "action": "seat",
+    "original": [
+      320.38,
+      209.28500000000003,
+      -49.7
+    ],
+    "new_xy": [
+      320.38,
+      209.28500000000003
+    ],
+    "before_deg": 69.17827148886123,
+    "min_deg": 69.17827148886123,
+    "base_knots": 3,
+    "replacement": "SM_Pine"
+  },
+  {
+    "card": 92,
+    "atlas": "oaks",
+    "action": "seat",
+    "original": [
+      337.025,
+      208.565,
+      -52.81
+    ],
+    "new_xy": [
+      337.025,
+      208.565
+    ],
+    "before_deg": 73.64478259983886,
+    "min_deg": 73.64478259983886,
+    "base_knots": 3,
+    "replacement": "SM_Oak"
+  },
+  {
+    "card": 93,
+    "atlas": "pines",
+    "action": "seat",
+    "original": [
+      42.045,
+      194.175,
+      -15.84
+    ],
+    "new_xy": [
+      42.045,
+      194.175
+    ],
+    "before_deg": 59.65225640267684,
+    "min_deg": 59.65225640267684,
+    "base_knots": 3,
+    "replacement": "SM_Pine"
+  },
+  {
+    "card": 94,
+    "atlas": "gums",
+    "action": "seat",
+    "original": [
+      46.36,
+      184.785,
+      -18.41
+    ],
+    "new_xy": [
+      46.36,
+      184.785
+    ],
+    "before_deg": 60.14995901340255,
+    "min_deg": 60.14995901340255,
+    "base_knots": 4,
+    "replacement": "SM_Birch"
+  },
+  {
+    "card": 95,
+    "atlas": "pines",
+    "action": "seat",
+    "original": [
+      65.955,
+      194.135,
+      -15.39
+    ],
+    "new_xy": [
+      65.955,
+      194.135
+    ],
+    "before_deg": 66.15543351304069,
+    "min_deg": 66.15543351304069,
+    "base_knots": 4,
+    "replacement": "SM_Pine"
+  },
+  {
+    "card": 96,
+    "atlas": "oaks",
+    "action": "seat",
+    "original": [
+      208.405,
+      168.3,
+      -39.47
+    ],
+    "new_xy": [
+      208.405,
+      168.3
+    ],
+    "before_deg": 53.02149049357678,
+    "min_deg": 53.02149049357678,
+    "base_knots": 5,
+    "replacement": "SM_Oak"
+  },
+  {
+    "card": 97,
+    "atlas": "cypress",
+    "action": "seat",
+    "original": [
+      206.685,
+      156.05,
+      -37.92
+    ],
+    "new_xy": [
+      206.685,
+      156.05
+    ],
+    "before_deg": 57.196672309694506,
+    "min_deg": 57.196672309694506,
+    "base_knots": 5,
+    "replacement": "SM_Pine"
+  },
+  {
+    "card": 98,
+    "atlas": "pine",
+    "action": "seat",
+    "original": [
+      228.10500000000002,
+      148.37,
+      -33.6
+    ],
+    "new_xy": [
+      228.10500000000002,
+      148.37
+    ],
+    "before_deg": 70.98280637717367,
+    "min_deg": 70.98280637717367,
+    "base_knots": 3,
+    "replacement": "SM_Pine"
+  },
+  {
+    "card": 99,
+    "atlas": "oaks",
+    "action": "seat",
+    "original": [
+      120.13,
+      110.35,
+      -24.63
+    ],
+    "new_xy": [
+      120.13,
+      110.35
+    ],
+    "before_deg": 56.64523323780201,
+    "min_deg": 56.64523323780201,
+    "base_knots": 4,
+    "replacement": "SM_Oak"
+  },
+  {
+    "card": 100,
+    "atlas": "pines",
+    "action": "seat",
+    "original": [
+      121.64,
+      91.83500000000001,
+      -14.52
+    ],
+    "new_xy": [
+      121.64,
+      91.83500000000001
+    ],
+    "before_deg": 55.32627764203479,
+    "min_deg": 55.32627764203479,
+    "base_knots": 5,
+    "replacement": "SM_Pine"
+  },
+  {
+    "card": 101,
+    "atlas": "gums",
+    "action": "seat",
+    "original": [
+      139.125,
+      89.6,
+      -8.58
+    ],
+    "new_xy": [
+      139.125,
+      89.6
+    ],
+    "before_deg": 56.08080672163215,
+    "min_deg": 56.08080672163215,
+    "base_knots": 4,
+    "replacement": "SM_Birch"
+  },
+  {
+    "card": 102,
+    "atlas": "pines",
+    "action": "seat",
+    "original": [
+      156.85000000000002,
+      130.98000000000002,
+      -28.77
+    ],
+    "new_xy": [
+      156.85000000000002,
+      130.98000000000002
+    ],
+    "before_deg": 45.518325096483935,
+    "min_deg": 45.518325096483935,
+    "base_knots": 5,
+    "replacement": "SM_Pine"
+  },
+  {
+    "card": 103,
+    "atlas": "oaks",
+    "action": "seat",
+    "original": [
+      157.985,
+      113.27000000000001,
+      -16.45
+    ],
+    "new_xy": [
+      157.985,
+      113.27000000000001
+    ],
+    "before_deg": 47.70750000365933,
+    "min_deg": 47.70750000365933,
+    "base_knots": 6,
+    "replacement": "SM_Oak"
+  },
+  {
+    "card": 104,
+    "atlas": "cypress",
+    "action": "seat",
+    "original": [
+      173.825,
+      113.945,
+      -12.75
+    ],
+    "new_xy": [
+      173.825,
+      113.945
+    ],
+    "before_deg": 62.17356634611378,
+    "min_deg": 62.17356634611378,
+    "base_knots": 4,
+    "replacement": "SM_Pine"
+  },
+  {
+    "card": 105,
+    "atlas": "pine",
+    "action": "seat",
+    "original": [
+      253.77,
+      183.7,
+      -48.15
+    ],
+    "new_xy": [
+      253.77,
+      183.7
+    ],
+    "before_deg": 70.70782526044323,
+    "min_deg": 70.70782526044323,
+    "base_knots": 4,
+    "replacement": "SM_Pine"
+  },
+  {
+    "card": 106,
+    "atlas": "oaks",
+    "action": "seat",
+    "original": [
+      251.07,
+      172.51999999999998,
+      -45.42
+    ],
+    "new_xy": [
+      251.07,
+      172.51999999999998
+    ],
+    "before_deg": 66.16106618232106,
+    "min_deg": 66.16106618232106,
+    "base_knots": 3,
+    "replacement": "SM_Oak"
+  },
+  {
+    "card": 107,
+    "atlas": "pines",
+    "action": "seat",
+    "original": [
+      270.13,
+      167.74,
+      -51.23
+    ],
+    "new_xy": [
+      270.13,
+      167.74
+    ],
+    "before_deg": 72.49307248782331,
+    "min_deg": 72.49307248782331,
+    "base_knots": 5,
+    "replacement": "SM_Pine"
+  },
+  {
+    "card": 108,
+    "atlas": "gums",
+    "action": "seat",
+    "original": [
+      202.45499999999998,
+      155.16,
+      -37.04
+    ],
+    "new_xy": [
+      202.45499999999998,
+      155.16
+    ],
+    "before_deg": 56.10383258624761,
+    "min_deg": 56.10383258624761,
+    "base_knots": 4,
+    "replacement": "SM_Birch"
+  },
+  {
+    "card": 109,
+    "atlas": "pines",
+    "action": "seat",
+    "original": [
+      199.23000000000002,
+      144.92000000000002,
+      -29.72
+    ],
+    "new_xy": [
+      199.23000000000002,
+      144.92000000000002
+    ],
+    "before_deg": 53.29817224234089,
+    "min_deg": 53.29817224234089,
+    "base_knots": 4,
+    "replacement": "SM_Pine"
+  },
+  {
+    "card": 110,
+    "atlas": "oaks",
+    "action": "seat",
+    "original": [
+      220.85000000000002,
+      135.94,
+      -28.76
+    ],
+    "new_xy": [
+      220.85000000000002,
+      135.94
+    ],
+    "before_deg": 66.44343393443975,
+    "min_deg": 66.44343393443975,
+    "base_knots": 3,
+    "replacement": "SM_Oak"
+  },
+  {
+    "card": 111,
+    "atlas": "gums",
+    "action": "seat",
+    "original": [
+      122.66,
+      -93.85499999999999,
+      -10.51
+    ],
+    "new_xy": [
+      122.66,
+      -93.85499999999999
+    ],
+    "before_deg": 61.85776106774786,
+    "min_deg": 61.85776106774786,
+    "base_knots": 5,
+    "replacement": "SM_Birch"
+  },
+  {
+    "card": 112,
+    "atlas": "oaks",
+    "action": "seat",
+    "original": [
+      -102.58500000000001,
+      -204.91500000000002,
+      -13.22
+    ],
+    "new_xy": [
+      -102.58500000000001,
+      -204.91500000000002
+    ],
+    "before_deg": 65.3229545648708,
+    "min_deg": 65.3229545648708,
+    "base_knots": 4,
+    "replacement": "SM_Oak"
+  },
+  {
+    "card": 113,
+    "atlas": "gums",
+    "action": "seat",
+    "original": [
+      -96.05000000000001,
+      -218.56,
+      -12.91
+    ],
+    "new_xy": [
+      -96.05000000000001,
+      -218.56
+    ],
+    "before_deg": 59.25577541769885,
+    "min_deg": 59.25577541769885,
+    "base_knots": 4,
+    "replacement": "SM_Birch"
+  },
+  {
+    "card": 114,
+    "atlas": "cypress",
+    "action": "seat",
+    "original": [
+      277.14,
+      300.47,
+      -36.14
+    ],
+    "new_xy": [
+      277.14,
+      300.47
+    ],
+    "before_deg": 65.66725684836977,
+    "min_deg": 65.66725684836977,
+    "base_knots": 3,
+    "replacement": "SM_Pine"
+  },
+  {
+    "card": 115,
+    "atlas": "pines",
+    "action": "seat",
+    "original": [
+      200.695,
+      13.76,
+      -30.86
+    ],
+    "new_xy": [
+      200.695,
+      13.76
+    ],
+    "before_deg": 62.626318728927686,
+    "min_deg": 62.626318728927686,
+    "base_knots": 4,
+    "replacement": "SM_Pine"
+  },
+  {
+    "card": 116,
+    "atlas": "pine",
+    "action": "seat",
+    "original": [
+      -217.265,
+      -52.385,
+      -20.03
+    ],
+    "new_xy": [
+      -217.265,
+      -52.385
+    ],
+    "before_deg": 68.00997915695241,
+    "min_deg": 68.00997915695241,
+    "base_knots": 4,
+    "replacement": "SM_Pine"
+  },
+  {
+    "card": 117,
+    "atlas": "pines",
+    "action": "seat",
+    "original": [
+      -224.815,
+      -66.82,
+      -25.6
+    ],
+    "new_xy": [
+      -224.815,
+      -66.82
+    ],
+    "before_deg": 63.77867320663278,
+    "min_deg": 63.77867320663278,
+    "base_knots": 4,
+    "replacement": "SM_Pine"
+  },
+  {
+    "card": 118,
+    "atlas": "oaks",
+    "action": "seat",
+    "original": [
+      27.205000000000002,
+      418.605,
+      -11.74
+    ],
+    "new_xy": [
+      27.205000000000002,
+      418.605
+    ],
+    "before_deg": 71.25141481978704,
+    "min_deg": 71.25141481978704,
+    "base_knots": 2,
+    "replacement": "SM_Oak"
+  },
+  {
+    "card": 119,
+    "atlas": "oaks",
+    "action": "seat",
+    "original": [
+      -23.419999999999998,
+      203.22,
+      -7.52
+    ],
+    "new_xy": [
+      -23.419999999999998,
+      203.22
+    ],
+    "before_deg": 67.95753164794948,
+    "min_deg": 67.95753164794948,
+    "base_knots": 5,
+    "replacement": "SM_Oak"
+  },
+  {
+    "card": 120,
+    "atlas": "cypress",
+    "action": "seat",
+    "original": [
+      159.66500000000002,
+      242.845,
+      -41.97
+    ],
+    "new_xy": [
+      159.66500000000002,
+      242.845
+    ],
+    "before_deg": 66.31447011748014,
+    "min_deg": 66.31447011748014,
+    "base_knots": 4,
+    "replacement": "SM_Pine"
+  },
+  {
+    "card": 121,
+    "atlas": "oaks",
+    "action": "seat",
+    "original": [
+      177.335,
+      251.29,
+      -46.95
+    ],
+    "new_xy": [
+      177.335,
+      251.29
+    ],
+    "before_deg": 66.247228097721,
+    "min_deg": 66.247228097721,
+    "base_knots": 4,
+    "replacement": "SM_Oak"
+  },
+  {
+    "card": 122,
+    "atlas": "farm",
+    "action": "seat",
+    "original": [
+      -67.3,
+      98.22,
+      -12.34
+    ],
+    "new_xy": [
+      -67.3,
+      98.22
+    ],
+    "before_deg": 56.34442733985866,
+    "min_deg": 56.34442733985866,
+    "base_knots": 6,
+    "replacement": "keep distant atlas"
+  },
+  {
+    "card": 123,
+    "atlas": "homes",
+    "action": "seat",
+    "original": [
+      102.0,
+      58.54,
+      -18.87
+    ],
+    "new_xy": [
+      102.0,
+      58.54
+    ],
+    "before_deg": 31.704864504390002,
+    "min_deg": 31.704864504390002,
+    "base_knots": 7,
+    "replacement": "keep distant atlas"
+  },
+  {
+    "card": 124,
+    "atlas": "barn",
+    "action": "move and face yard",
+    "original": [
+      89.185,
+      -15.170000000000002,
+      -10.29
+    ],
+    "new_xy": [
+      95.10983322707229,
+      -17.739439870215357
+    ],
+    "before_deg": 20.821702625867413,
+    "min_deg": 34.92741741654164,
+    "base_knots": 6,
+    "replacement": "keep distant atlas"
+  },
+  {
+    "card": 125,
+    "atlas": "chapel",
+    "action": "seat",
+    "original": [
+      -96.0,
+      17.065,
+      -8.61
+    ],
+    "new_xy": [
+      -96.0,
+      17.065
+    ],
+    "before_deg": 51.67850419602836,
+    "min_deg": 51.67850419602836,
+    "base_knots": 5,
+    "replacement": "keep distant atlas"
+  },
+  {
+    "card": 126,
+    "atlas": "homes",
+    "action": "seat",
+    "original": [
+      -17.509999999999998,
+      148.0,
+      -21.96
+    ],
+    "new_xy": [
+      -17.509999999999998,
+      148.0
+    ],
+    "before_deg": 57.111325137669525,
+    "min_deg": 57.111325137669525,
+    "base_knots": 6,
+    "replacement": "keep distant atlas"
+  },
+  {
+    "card": 127,
+    "atlas": "tank",
+    "action": "seat",
+    "original": [
+      45.775000000000006,
+      -65.495,
+      -7.53
+    ],
+    "new_xy": [
+      45.775000000000006,
+      -65.495
+    ],
+    "before_deg": 27.500979454462097,
+    "min_deg": 27.500979454462097,
+    "base_knots": 7,
+    "replacement": "keep distant atlas"
+  },
+  {
+    "card": 128,
+    "atlas": "farm",
+    "action": "seat",
+    "original": [
+      94.95,
+      139.285,
+      -26.24
+    ],
+    "new_xy": [
+      94.95,
+      139.285
+    ],
+    "before_deg": 55.51851692829914,
+    "min_deg": 55.51851692829914,
+    "base_knots": 6,
+    "replacement": "keep distant atlas"
+  },
+  {
+    "card": 129,
+    "atlas": "pines",
+    "action": "seat",
+    "original": [
+      -159.5,
+      77.855,
+      -17.5
+    ],
+    "new_xy": [
+      -159.5,
+      77.855
+    ],
+    "before_deg": 67.78508839975753,
+    "min_deg": 67.78508839975753,
+    "base_knots": 4,
+    "replacement": "SM_Pine"
+  },
+  {
+    "card": 130,
+    "atlas": "gums",
+    "action": "seat",
+    "original": [
+      -114.15,
+      175.57,
+      -25.99
+    ],
+    "new_xy": [
+      -114.15,
+      175.57
+    ],
+    "before_deg": 69.12788938957009,
+    "min_deg": 69.12788938957009,
+    "base_knots": 5,
+    "replacement": "SM_Birch"
+  },
+  {
+    "card": 131,
+    "atlas": "gums",
+    "action": "seat",
+    "original": [
+      -94.85499999999999,
+      -178.635,
+      -11.5
+    ],
+    "new_xy": [
+      -94.85499999999999,
+      -178.635
+    ],
+    "before_deg": 66.38812067229982,
+    "min_deg": 66.38812067229982,
+    "base_knots": 5,
+    "replacement": "SM_Birch"
+  },
+  {
+    "card": 132,
+    "atlas": "cypress",
+    "action": "seat",
+    "original": [
+      21.200000000000003,
+      117.28,
+      -13.46
+    ],
+    "new_xy": [
+      21.200000000000003,
+      117.28
+    ],
+    "before_deg": 43.95960859063157,
+    "min_deg": 43.95960859063157,
+    "base_knots": 7,
+    "replacement": "SM_Pine"
+  },
+  {
+    "card": 133,
+    "atlas": "pines",
+    "action": "seat",
+    "original": [
+      131.955,
+      190.69,
+      -30.76
+    ],
+    "new_xy": [
+      131.955,
+      190.69
+    ],
+    "before_deg": 64.999224863559,
+    "min_deg": 64.999224863559,
+    "base_knots": 4,
+    "replacement": "SM_Pine"
+  },
+  {
+    "card": 134,
+    "atlas": "pines",
+    "action": "seat",
+    "original": [
+      19.98,
+      95.14500000000001,
+      -6.18
+    ],
+    "new_xy": [
+      19.98,
+      95.14500000000001
+    ],
+    "before_deg": 24.303473809244984,
+    "min_deg": 24.303473809244984,
+    "base_knots": 10,
+    "replacement": "SM_Pine"
+  },
+  {
+    "card": 135,
+    "atlas": "oaks",
+    "action": "seat",
+    "original": [
+      120.625,
+      8.004999999999999,
+      -20.01
+    ],
+    "new_xy": [
+      120.625,
+      8.004999999999999
+    ],
+    "before_deg": 38.99954556744446,
+    "min_deg": 38.99954556744446,
+    "base_knots": 6,
+    "replacement": "SM_Oak"
+  },
+  {
+    "card": 136,
+    "atlas": "gums",
+    "action": "seat",
+    "original": [
+      -57.515,
+      -47.39,
+      -5.75
+    ],
+    "new_xy": [
+      -57.515,
+      -47.39
+    ],
+    "before_deg": 45.64154907158915,
+    "min_deg": 45.64154907158915,
+    "base_knots": 9,
+    "replacement": "SM_Birch"
+  },
+  {
+    "card": 137,
+    "atlas": "oaks",
+    "action": "seat",
+    "original": [
+      91.49000000000001,
+      156.55,
+      -26.44
+    ],
+    "new_xy": [
+      91.49000000000001,
+      156.55
+    ],
+    "before_deg": 59.26133572360646,
+    "min_deg": 59.26133572360646,
+    "base_knots": 4,
+    "replacement": "SM_Oak"
+  },
+  {
+    "card": 138,
+    "atlas": "gums",
+    "action": "seat",
+    "original": [
+      129.065,
+      -178.83999999999997,
+      -6.12
+    ],
+    "new_xy": [
+      129.065,
+      -178.83999999999997
+    ],
+    "before_deg": 73.07015108450781,
+    "min_deg": 73.07015108450781,
+    "base_knots": 4,
+    "replacement": "SM_Birch"
+  },
+  {
+    "card": 139,
+    "atlas": "pines",
+    "action": "seat",
+    "original": [
+      98.14500000000001,
+      120.035,
+      -22.74
+    ],
+    "new_xy": [
+      98.14500000000001,
+      120.035
+    ],
+    "before_deg": 51.16472165049288,
+    "min_deg": 51.16472165049288,
+    "base_knots": 6,
+    "replacement": "SM_Pine"
+  },
+  {
+    "card": 140,
+    "atlas": "oaks",
+    "action": "seat",
+    "original": [
+      61.39,
+      190.145,
+      -16.71
+    ],
+    "new_xy": [
+      61.39,
+      190.145
+    ],
+    "before_deg": 64.94739049345476,
+    "min_deg": 64.94739049345476,
+    "base_knots": 4,
+    "replacement": "SM_Oak"
+  },
+  {
+    "card": 141,
+    "atlas": "pines",
+    "action": "seat",
+    "original": [
+      -85.445,
+      -157.26999999999998,
+      -9.7
+    ],
+    "new_xy": [
+      -85.445,
+      -157.26999999999998
+    ],
+    "before_deg": 64.00985285096783,
+    "min_deg": 64.00985285096783,
+    "base_knots": 5,
+    "replacement": "SM_Pine"
+  },
+  {
+    "card": 142,
+    "atlas": "pines",
+    "action": "seat",
+    "original": [
+      -34.935,
+      111.435,
+      -12.6
+    ],
+    "new_xy": [
+      -34.935,
+      111.435
+    ],
+    "before_deg": 48.462426551602995,
+    "min_deg": 48.462426551602995,
+    "base_knots": 9,
+    "replacement": "SM_Pine"
+  },
+  {
+    "card": 143,
+    "atlas": "oaks",
+    "action": "seat",
+    "original": [
+      -204.70999999999998,
+      137.04,
+      -16.6
+    ],
+    "new_xy": [
+      -204.70999999999998,
+      137.04
+    ],
+    "before_deg": 73.78615848676081,
+    "min_deg": 73.78615848676081,
+    "base_knots": 4,
+    "replacement": "SM_Oak"
+  },
+  {
+    "card": 144,
+    "atlas": "gums",
+    "action": "seat",
+    "original": [
+      -60.230000000000004,
+      -69.705,
+      -8.25
+    ],
+    "new_xy": [
+      -60.230000000000004,
+      -69.705
+    ],
+    "before_deg": 49.570722041263124,
+    "min_deg": 49.570722041263124,
+    "base_knots": 6,
+    "replacement": "SM_Birch"
+  },
+  {
+    "card": 145,
+    "atlas": "pine",
+    "action": "seat",
+    "original": [
+      130.13,
+      80.55000000000001,
+      -28.24
+    ],
+    "new_xy": [
+      130.13,
+      80.55000000000001
+    ],
+    "before_deg": 47.72776111314291,
+    "min_deg": 47.72776111314291,
+    "base_knots": 6,
+    "replacement": "SM_Pine"
+  },
+  {
+    "card": 146,
+    "atlas": "pine",
+    "action": "seat",
+    "original": [
+      -76.195,
+      -121.33000000000001,
+      -8.41
+    ],
+    "new_xy": [
+      -76.195,
+      -121.33000000000001
+    ],
+    "before_deg": 59.602699274044674,
+    "min_deg": 59.602699274044674,
+    "base_knots": 4,
+    "replacement": "SM_Pine"
+  },
+  {
+    "card": 147,
+    "atlas": "oaks",
+    "action": "seat",
+    "original": [
+      -59.230000000000004,
+      82.07,
+      -7.02
+    ],
+    "new_xy": [
+      -59.230000000000004,
+      82.07
+    ],
+    "before_deg": 51.453391839196755,
+    "min_deg": 51.453391839196755,
+    "base_knots": 6,
+    "replacement": "SM_Oak"
+  },
+  {
+    "card": 148,
+    "atlas": "cypress",
+    "action": "seat",
+    "original": [
+      83.10499999999999,
+      -105.735,
+      -4.59
+    ],
+    "new_xy": [
+      83.10499999999999,
+      -105.735
+    ],
+    "before_deg": 58.882872652609386,
+    "min_deg": 58.882872652609386,
+    "base_knots": 4,
+    "replacement": "SM_Pine"
+  },
+  {
+    "card": 149,
+    "atlas": "pine",
+    "action": "seat",
+    "original": [
+      -85.63499999999999,
+      70.36500000000001,
+      -11.04
+    ],
+    "new_xy": [
+      -85.63499999999999,
+      70.36500000000001
+    ],
+    "before_deg": 52.73017758042689,
+    "min_deg": 52.73017758042689,
+    "base_knots": 7,
+    "replacement": "SM_Pine"
+  },
+  {
+    "card": 150,
+    "atlas": "oaks",
+    "action": "seat",
+    "original": [
+      -99.15,
+      -10.605,
+      -6.84
+    ],
+    "new_xy": [
+      -99.15,
+      -10.605
+    ],
+    "before_deg": 55.510737835179086,
+    "min_deg": 55.510737835179086,
+    "base_knots": 6,
+    "replacement": "SM_Oak"
+  },
+  {
+    "card": 151,
+    "atlas": "oaks",
+    "action": "seat",
+    "original": [
+      -125.315,
+      -38.254999999999995,
+      -5.25
+    ],
+    "new_xy": [
+      -125.315,
+      -38.254999999999995
+    ],
+    "before_deg": 63.83342680130644,
+    "min_deg": 63.83342680130644,
+    "base_knots": 5,
+    "replacement": "SM_Oak"
+  },
+  {
+    "card": 152,
+    "atlas": "oaks",
+    "action": "seat",
+    "original": [
+      45.93,
+      161.20499999999998,
+      -23.85
+    ],
+    "new_xy": [
+      45.93,
+      161.20499999999998
+    ],
+    "before_deg": 60.31655627557643,
+    "min_deg": 60.31655627557643,
+    "base_knots": 4,
+    "replacement": "SM_Oak"
+  },
+  {
+    "card": 153,
+    "atlas": "gums",
+    "action": "move and face yard",
+    "original": [
+      73.78,
+      33.36,
+      -6.71
+    ],
+    "new_xy": [
+      99.6460494799029,
+      54.76692340922644
+    ],
+    "before_deg": 0.0,
+    "min_deg": 27.770384778705687,
+    "base_knots": 9,
+    "replacement": "SM_Birch"
+  },
+  {
+    "card": 154,
+    "atlas": "pines",
+    "action": "seat",
+    "original": [
+      159.73000000000002,
+      139.695,
+      -31.34
+    ],
+    "new_xy": [
+      159.73000000000002,
+      139.695
+    ],
+    "before_deg": 61.32195437467015,
+    "min_deg": 61.32195437467015,
+    "base_knots": 4,
+    "replacement": "SM_Pine"
+  },
+  {
+    "card": 155,
+    "atlas": "oaks",
+    "action": "seat",
+    "original": [
+      1.4849999999999999,
+      191.48000000000002,
+      -7.34
+    ],
+    "new_xy": [
+      1.4849999999999999,
+      191.48000000000002
+    ],
+    "before_deg": 67.8989804822524,
+    "min_deg": 67.8989804822524,
+    "base_knots": 5,
+    "replacement": "SM_Oak"
+  },
+  {
+    "card": 156,
+    "atlas": "oaks",
+    "action": "seat",
+    "original": [
+      116.045,
+      -28.11,
+      -17.28
+    ],
+    "new_xy": [
+      116.045,
+      -28.11
+    ],
+    "before_deg": 53.57415702735209,
+    "min_deg": 53.57415702735209,
+    "base_knots": 6,
+    "replacement": "SM_Oak"
+  },
+  {
+    "card": 157,
+    "atlas": "oaks",
+    "action": "seat",
+    "original": [
+      64.225,
+      -178.975,
+      -11.27
+    ],
+    "new_xy": [
+      64.225,
+      -178.975
+    ],
+    "before_deg": 67.48190267916854,
+    "min_deg": 67.48190267916854,
+    "base_knots": 4,
+    "replacement": "SM_Oak"
+  },
+  {
+    "card": 158,
+    "atlas": "pines",
+    "action": "seat",
+    "original": [
+      -52.665,
+      139.10500000000002,
+      -22.28
+    ],
+    "new_xy": [
+      -52.665,
+      139.10500000000002
+    ],
+    "before_deg": 58.755174195658434,
+    "min_deg": 58.755174195658434,
+    "base_knots": 5,
+    "replacement": "SM_Pine"
+  },
+  {
+    "card": 159,
+    "atlas": "pine",
+    "action": "seat",
+    "original": [
+      -67.255,
+      5.81,
+      -4.09
+    ],
+    "new_xy": [
+      -67.255,
+      5.81
+    ],
+    "before_deg": 36.80835100602024,
+    "min_deg": 36.80835100602024,
+    "base_knots": 7,
+    "replacement": "SM_Pine"
+  },
+  {
+    "card": 160,
+    "atlas": "pine",
+    "action": "seat",
+    "original": [
+      -25.295,
+      -52.605000000000004,
+      -4.6
+    ],
+    "new_xy": [
+      -25.295,
+      -52.605000000000004
+    ],
+    "before_deg": 34.09957566007311,
+    "min_deg": 34.09957566007311,
+    "base_knots": 6,
+    "replacement": "SM_Pine"
+  },
+  {
+    "card": 161,
+    "atlas": "pines",
+    "action": "seat",
+    "original": [
+      110.88,
+      179.825,
+      -24.66
+    ],
+    "new_xy": [
+      110.88,
+      179.825
+    ],
+    "before_deg": 63.43307990823624,
+    "min_deg": 63.43307990823624,
+    "base_knots": 4,
+    "replacement": "SM_Pine"
+  },
+  {
+    "card": 162,
+    "atlas": "oaks",
+    "action": "seat",
+    "original": [
+      -164.27,
+      98.38,
+      -19.23
+    ],
+    "new_xy": [
+      -164.27,
+      98.38
+    ],
+    "before_deg": 68.98099556767457,
+    "min_deg": 68.98099556767457,
+    "base_knots": 5,
+    "replacement": "SM_Oak"
+  },
+  {
+    "card": 163,
+    "atlas": "pine",
+    "action": "seat",
+    "original": [
+      120.39500000000001,
+      -160.03,
+      -10.03
+    ],
+    "new_xy": [
+      120.39500000000001,
+      -160.03
+    ],
+    "before_deg": 71.67092270656333,
+    "min_deg": 71.67092270656333,
+    "base_knots": 3,
+    "replacement": "SM_Pine"
+  },
+  {
+    "card": 164,
+    "atlas": "oaks",
+    "action": "seat",
+    "original": [
+      27.409999999999997,
+      138.855,
+      -20.23
+    ],
+    "new_xy": [
+      27.409999999999997,
+      138.855
+    ],
+    "before_deg": 54.980961226009285,
+    "min_deg": 54.980961226009285,
+    "base_knots": 5,
+    "replacement": "SM_Oak"
+  },
+  {
+    "card": 165,
+    "atlas": "gums",
+    "action": "seat",
+    "original": [
+      -90.885,
+      122.7,
+      -12.17
+    ],
+    "new_xy": [
+      -90.885,
+      122.7
+    ],
+    "before_deg": 62.54446771739433,
+    "min_deg": 62.54446771739433,
+    "base_knots": 6,
+    "replacement": "SM_Birch"
+  },
+  {
+    "card": 166,
+    "atlas": "pines",
+    "action": "seat",
+    "original": [
+      -65.91,
+      63.81,
+      -6.96
+    ],
+    "new_xy": [
+      -65.91,
+      63.81
+    ],
+    "before_deg": 40.68925896558258,
+    "min_deg": 40.68925896558258,
+    "base_knots": 8,
+    "replacement": "SM_Pine"
+  },
+  {
+    "card": 167,
+    "atlas": "oaks",
+    "action": "seat",
+    "original": [
+      -220.425,
+      51.78,
+      -12.43
+    ],
+    "new_xy": [
+      -220.425,
+      51.78
+    ],
+    "before_deg": 74.5237812206573,
+    "min_deg": 74.5237812206573,
+    "base_knots": 3,
+    "replacement": "SM_Oak"
+  },
+  {
+    "card": 168,
+    "atlas": "gums",
+    "action": "seat",
+    "original": [
+      175.85,
+      -87.905,
+      -15.76
+    ],
+    "new_xy": [
+      175.85,
+      -87.905
+    ],
+    "before_deg": 71.04499054363907,
+    "min_deg": 71.04499054363907,
+    "base_knots": 6,
+    "replacement": "SM_Birch"
+  },
+  {
+    "card": 169,
+    "atlas": "pine",
+    "action": "seat",
+    "original": [
+      -0.9649999999999999,
+      99.305,
+      -7.34
+    ],
+    "new_xy": [
+      -0.9649999999999999,
+      99.305
+    ],
+    "before_deg": 28.923864801710046,
+    "min_deg": 28.923864801710046,
+    "base_knots": 8,
+    "replacement": "SM_Pine"
+  },
+  {
+    "card": 170,
+    "atlas": "pine",
+    "action": "seat",
+    "original": [
+      102.005,
+      4.29,
+      -14.62
+    ],
+    "new_xy": [
+      102.005,
+      4.29
+    ],
+    "before_deg": 24.146857519704852,
+    "min_deg": 24.146857519704852,
+    "base_knots": 6,
+    "replacement": "SM_Pine"
+  },
+  {
+    "card": 171,
+    "atlas": "pine",
+    "action": "seat",
+    "original": [
+      31.605,
+      112.465,
+      -12.58
+    ],
+    "new_xy": [
+      31.605,
+      112.465
+    ],
+    "before_deg": 44.97062409839824,
+    "min_deg": 44.97062409839824,
+    "base_knots": 6,
+    "replacement": "SM_Pine"
+  },
+  {
+    "card": 172,
+    "atlas": "pine",
+    "action": "seat",
+    "original": [
+      -41.715,
+      -68.035,
+      -6.74
+    ],
+    "new_xy": [
+      -41.715,
+      -68.035
+    ],
+    "before_deg": 44.403552815357656,
+    "min_deg": 44.403552815357656,
+    "base_knots": 5,
+    "replacement": "SM_Pine"
+  },
+  {
+    "card": 173,
+    "atlas": "pine",
+    "action": "seat",
+    "original": [
+      -101.555,
+      -111.87,
+      -10.85
+    ],
+    "new_xy": [
+      -101.555,
+      -111.87
+    ],
+    "before_deg": 62.12754226447355,
+    "min_deg": 62.12754226447355,
+    "base_knots": 4,
+    "replacement": "SM_Pine"
+  },
+  {
+    "card": 174,
+    "atlas": "pine",
+    "action": "seat",
+    "original": [
+      -4.425,
+      -131.815,
+      -15.21
+    ],
+    "new_xy": [
+      -4.425,
+      -131.815
+    ],
+    "before_deg": 55.34354265847268,
+    "min_deg": 55.34354265847268,
+    "base_knots": 4,
+    "replacement": "SM_Pine"
+  },
+  {
+    "card": 175,
+    "atlas": "cypress",
+    "action": "seat",
+    "original": [
+      -0.1200000000000001,
+      -95.255,
+      -11.91
+    ],
+    "new_xy": [
+      -0.1200000000000001,
+      -95.255
+    ],
+    "before_deg": 43.585431737557265,
+    "min_deg": 43.585431737557265,
+    "base_knots": 6,
+    "replacement": "SM_Pine"
+  },
+  {
+    "card": 176,
+    "atlas": "pine",
+    "action": "seat",
+    "original": [
+      -125.66,
+      69.77,
+      -15.58
+    ],
+    "new_xy": [
+      -125.66,
+      69.77
+    ],
+    "before_deg": 62.32594000174691,
+    "min_deg": 62.32594000174691,
+    "base_knots": 4,
+    "replacement": "SM_Pine"
+  },
+  {
+    "card": 177,
+    "atlas": "pine",
+    "action": "move and face yard",
+    "original": [
+      87.35,
+      37.295,
+      -11.99
+    ],
+    "new_xy": [
+      100.20178289377665,
+      45.925625111232485
+    ],
+    "before_deg": 13.948625660916246,
+    "min_deg": 26.2050534017533,
+    "base_knots": 8,
+    "replacement": "SM_Pine"
+  },
+  {
+    "card": 178,
+    "atlas": "pines",
+    "action": "seat",
+    "original": [
+      104.28999999999999,
+      -22.505,
+      -14.35
+    ],
+    "new_xy": [
+      104.28999999999999,
+      -22.505
+    ],
+    "before_deg": 43.72269214734594,
+    "min_deg": 43.72269214734594,
+    "base_knots": 5,
+    "replacement": "SM_Pine"
+  },
+  {
+    "card": 179,
+    "atlas": "pine",
+    "action": "seat",
+    "original": [
+      -152.245,
+      -47.565,
+      -10.87
+    ],
+    "new_xy": [
+      -152.245,
+      -47.565
+    ],
+    "before_deg": 67.74576958368522,
+    "min_deg": 67.74576958368522,
+    "base_knots": 5,
+    "replacement": "SM_Pine"
+  },
+  {
+    "card": 180,
+    "atlas": "pines",
+    "action": "seat",
+    "original": [
+      -71.55,
+      -24.549999999999997,
+      -5.07
+    ],
+    "new_xy": [
+      -71.55,
+      -24.549999999999997
+    ],
+    "before_deg": 52.29371621256464,
+    "min_deg": 52.29371621256464,
+    "base_knots": 7,
+    "replacement": "SM_Pine"
+  },
+  {
+    "card": 181,
+    "atlas": "oaks",
+    "action": "seat",
+    "original": [
+      16.585,
+      145.89499999999998,
+      -21.62
+    ],
+    "new_xy": [
+      16.585,
+      145.89499999999998
+    ],
+    "before_deg": 56.69538979441706,
+    "min_deg": 56.69538979441706,
+    "base_knots": 5,
+    "replacement": "SM_Oak"
+  },
+  {
+    "card": 182,
+    "atlas": "gums",
+    "action": "seat",
+    "original": [
+      27.25,
+      -141.01,
+      -14.49
+    ],
+    "new_xy": [
+      27.25,
+      -141.01
+    ],
+    "before_deg": 56.65057307434421,
+    "min_deg": 56.65057307434421,
+    "base_knots": 6,
+    "replacement": "SM_Birch"
+  },
+  {
+    "card": 183,
+    "atlas": "oaks",
+    "action": "seat",
+    "original": [
+      -84.77000000000001,
+      88.715,
+      -12.84
+    ],
+    "new_xy": [
+      -84.77000000000001,
+      88.715
+    ],
+    "before_deg": 57.51860142415833,
+    "min_deg": 57.51860142415833,
+    "base_knots": 5,
+    "replacement": "SM_Oak"
+  },
+  {
+    "card": 184,
+    "atlas": "oaks",
+    "action": "seat",
+    "original": [
+      181.325,
+      -60.57,
+      -16.73
+    ],
+    "new_xy": [
+      181.325,
+      -60.57
+    ],
+    "before_deg": 70.50484426177884,
+    "min_deg": 70.50484426177884,
+    "base_knots": 3,
+    "replacement": "SM_Oak"
+  },
+  {
+    "card": 185,
+    "atlas": "oaks",
+    "action": "seat",
+    "original": [
+      -111.53999999999999,
+      117.83000000000001,
+      -15.61
+    ],
+    "new_xy": [
+      -111.53999999999999,
+      117.83000000000001
+    ],
+    "before_deg": 65.64245801081977,
+    "min_deg": 65.64245801081977,
+    "base_knots": 4,
+    "replacement": "SM_Oak"
+  },
+  {
+    "card": 186,
+    "atlas": "gums",
+    "action": "seat",
+    "original": [
+      137.595,
+      56.64,
+      -28.74
+    ],
+    "new_xy": [
+      137.595,
+      56.64
+    ],
+    "before_deg": 46.20013139362785,
+    "min_deg": 46.20013139362785,
+    "base_knots": 5,
+    "replacement": "SM_Birch"
+  },
+  {
+    "card": 187,
+    "atlas": "pines",
+    "action": "seat",
+    "original": [
+      -38.295,
+      -52.3,
+      -4.75
+    ],
+    "new_xy": [
+      -38.295,
+      -52.3
+    ],
+    "before_deg": 39.38662383623376,
+    "min_deg": 39.38662383623376,
+    "base_knots": 7,
+    "replacement": "SM_Pine"
+  },
+  {
+    "card": 188,
+    "atlas": "pine",
+    "action": "seat",
+    "original": [
+      -167.07,
+      175.065,
+      -19.63
+    ],
+    "new_xy": [
+      -167.07,
+      175.065
+    ],
+    "before_deg": 73.96296388737036,
+    "min_deg": 73.96296388737036,
+    "base_knots": 4,
+    "replacement": "SM_Pine"
+  },
+  {
+    "card": 189,
+    "atlas": "oaks",
+    "action": "seat",
+    "original": [
+      66.775,
+      238.025,
+      -15.65
+    ],
+    "new_xy": [
+      66.775,
+      238.025
+    ],
+    "before_deg": 70.02601035248652,
+    "min_deg": 70.02601035248652,
+    "base_knots": 4,
+    "replacement": "SM_Oak"
+  },
+  {
+    "card": 190,
+    "atlas": "oaks",
+    "action": "seat",
+    "original": [
+      225.505,
+      -70.225,
+      -20.02
+    ],
+    "new_xy": [
+      225.505,
+      -70.225
+    ],
+    "before_deg": 74.15708490636965,
+    "min_deg": 74.15708490636965,
+    "base_knots": 3,
+    "replacement": "SM_Oak"
+  },
+  {
+    "card": 191,
+    "atlas": "oaks",
+    "action": "seat",
+    "original": [
+      -198.8,
+      16.11,
+      -11.64
+    ],
+    "new_xy": [
+      -198.8,
+      16.11
+    ],
+    "before_deg": 72.35164923949256,
+    "min_deg": 72.35164923949256,
+    "base_knots": 4,
+    "replacement": "SM_Oak"
+  },
+  {
+    "card": 192,
+    "atlas": "cypress",
+    "action": "move and face yard",
+    "original": [
+      14.61,
+      -52.8,
+      -5.3
+    ],
+    "new_xy": [
+      6.836846606097055,
+      -70.35614098584466
+    ],
+    "before_deg": 16.333326370342313,
+    "min_deg": 27.30622475656996,
+    "base_knots": 7,
+    "replacement": "SM_Pine"
+  },
+  {
+    "card": 193,
+    "atlas": "pine",
+    "action": "move and face yard",
+    "original": [
+      -52.66,
+      8.095,
+      -2.34
+    ],
+    "new_xy": [
+      -67.05601314599122,
+      8.433829603854287
+    ],
+    "before_deg": 19.05830298871404,
+    "min_deg": 25.571623067343495,
+    "base_knots": 5,
+    "replacement": "SM_Pine"
+  },
+  {
+    "card": 194,
+    "atlas": "oaks",
+    "action": "move and face yard",
+    "original": [
+      27.985,
+      -48.510000000000005,
+      -4.79
+    ],
+    "new_xy": [
+      23.648493720533462,
+      -67.21386893902293
+    ],
+    "before_deg": 8.971654842513077,
+    "min_deg": 27.19542948510016,
+    "base_knots": 7,
+    "replacement": "SM_Oak"
+  },
+  {
+    "card": 195,
+    "atlas": "oaks",
+    "action": "seat",
+    "original": [
+      170.875,
+      19.77,
+      -24.9
+    ],
+    "new_xy": [
+      170.875,
+      19.77
+    ],
+    "before_deg": 58.327434217320146,
+    "min_deg": 58.327434217320146,
+    "base_knots": 4,
+    "replacement": "SM_Oak"
+  },
+  {
+    "card": 196,
+    "atlas": "pine",
+    "action": "seat",
+    "original": [
+      -106.85,
+      206.54000000000002,
+      -32.61
+    ],
+    "new_xy": [
+      -106.85,
+      206.54000000000002
+    ],
+    "before_deg": 71.88726134725849,
+    "min_deg": 71.88726134725849,
+    "base_knots": 4,
+    "replacement": "SM_Pine"
+  },
+  {
+    "card": 197,
+    "atlas": "gums",
+    "action": "seat",
+    "original": [
+      -51.365,
+      158.88,
+      -22.73
+    ],
+    "new_xy": [
+      -51.365,
+      158.88
+    ],
+    "before_deg": 61.95946028995425,
+    "min_deg": 61.95946028995425,
+    "base_knots": 5,
+    "replacement": "SM_Birch"
+  },
+  {
+    "card": 198,
+    "atlas": "oaks",
+    "action": "seat",
+    "original": [
+      215.49,
+      51.555,
+      -26.62
+    ],
+    "new_xy": [
+      215.49,
+      51.555
+    ],
+    "before_deg": 65.14395535431242,
+    "min_deg": 65.14395535431242,
+    "base_knots": 4,
+    "replacement": "SM_Oak"
+  },
+  {
+    "card": 199,
+    "atlas": "pine",
+    "action": "seat",
+    "original": [
+      -48.254999999999995,
+      -28.645,
+      -2.78
+    ],
+    "new_xy": [
+      -48.254999999999995,
+      -28.645
+    ],
+    "before_deg": 42.470153076010696,
+    "min_deg": 42.470153076010696,
+    "base_knots": 7,
+    "replacement": "SM_Pine"
+  },
+  {
+    "card": 200,
+    "atlas": "pines",
+    "action": "seat",
+    "original": [
+      35.935,
+      196.0,
+      -14.37
+    ],
+    "new_xy": [
+      35.935,
+      196.0
+    ],
+    "before_deg": 66.43554152882349,
+    "min_deg": 66.43554152882349,
+    "base_knots": 4,
+    "replacement": "SM_Pine"
+  },
+  {
+    "card": 201,
+    "atlas": "cypress",
+    "action": "move and face yard",
+    "original": [
+      49.5,
+      -38.58,
+      -3.64
+    ],
+    "new_xy": [
+      51.27136443104447,
+      -47.432841560995264
+    ],
+    "before_deg": 0.0,
+    "min_deg": 25.419265538657115,
+    "base_knots": 7,
+    "replacement": "SM_Pine"
+  },
+  {
+    "card": 202,
+    "atlas": "oaks",
+    "action": "seat",
+    "original": [
+      -178.89499999999998,
+      -5.495,
+      -10.5
+    ],
+    "new_xy": [
+      -178.89499999999998,
+      -5.495
+    ],
+    "before_deg": 70.03501314702694,
+    "min_deg": 70.03501314702694,
+    "base_knots": 7,
+    "replacement": "SM_Oak"
+  },
+  {
+    "card": 203,
+    "atlas": "oaks",
+    "action": "seat",
+    "original": [
+      -131.94,
+      -114.075,
+      -15.75
+    ],
+    "new_xy": [
+      -131.94,
+      -114.075
+    ],
+    "before_deg": 65.48731526712943,
+    "min_deg": 65.48731526712943,
+    "base_knots": 4,
+    "replacement": "SM_Oak"
+  },
+  {
+    "card": 204,
+    "atlas": "pine",
+    "action": "seat",
+    "original": [
+      -114.88,
+      191.14,
+      -31.24
+    ],
+    "new_xy": [
+      -114.88,
+      191.14
+    ],
+    "before_deg": 71.34123783887006,
+    "min_deg": 71.34123783887006,
+    "base_knots": 4,
+    "replacement": "SM_Pine"
+  },
+  {
+    "card": 205,
+    "atlas": "pine",
+    "action": "seat",
+    "original": [
+      -193.885,
+      104.795,
+      -18.97
+    ],
+    "new_xy": [
+      -193.885,
+      104.795
+    ],
+    "before_deg": 72.02737996421678,
+    "min_deg": 72.02737996421678,
+    "base_knots": 4,
+    "replacement": "SM_Pine"
+  },
+  {
+    "card": 206,
+    "atlas": "pine",
+    "action": "move and face yard",
+    "original": [
+      84.89500000000001,
+      -19.395,
+      -9.2
+    ],
+    "new_xy": [
+      92.8914251565117,
+      -23.961420009797116
+    ],
+    "before_deg": 18.72663227450965,
+    "min_deg": 37.934512228328124,
+    "base_knots": 6,
+    "replacement": "SM_Pine"
+  },
+  {
+    "card": 207,
+    "atlas": "broom",
+    "action": "seat",
+    "original": [
+      -111.52000000000001,
+      -9.17,
+      -8.03
+    ],
+    "new_xy": [
+      -111.52000000000001,
+      -9.17
+    ],
+    "before_deg": 59.33113183207904,
+    "min_deg": 59.33113183207904,
+    "base_knots": 5,
+    "replacement": "SM_Shrub"
+  },
+  {
+    "card": 208,
+    "atlas": "broom",
+    "action": "seat",
+    "original": [
+      -34.25,
+      -25.695,
+      -1.19
+    ],
+    "new_xy": [
+      -34.25,
+      -25.695
+    ],
+    "before_deg": 34.63045436174071,
+    "min_deg": 34.63045436174071,
+    "base_knots": 6,
+    "replacement": "SM_Shrub"
+  },
+  {
+    "card": 209,
+    "atlas": "broom",
+    "action": "seat",
+    "original": [
+      116.31,
+      53.540000000000006,
+      -22.95
+    ],
+    "new_xy": [
+      116.31,
+      53.540000000000006
+    ],
+    "before_deg": 38.5375412017444,
+    "min_deg": 38.5375412017444,
+    "base_knots": 4,
+    "replacement": "SM_Shrub"
+  },
+  {
+    "card": 210,
+    "atlas": "broom",
+    "action": "seat",
+    "original": [
+      -33.815,
+      -49.215,
+      -4.07
+    ],
+    "new_xy": [
+      -33.815,
+      -49.215
+    ],
+    "before_deg": 37.92681572109782,
+    "min_deg": 37.92681572109782,
+    "base_knots": 5,
+    "replacement": "SM_Shrub"
+  },
+  {
+    "card": 211,
+    "atlas": "broom",
+    "action": "move and face yard",
+    "original": [
+      -51.56,
+      0.43999999999999995,
+      -2.11
+    ],
+    "new_xy": [
+      -65.93479472603147,
+      -0.4116317187948342
+    ],
+    "before_deg": 21.338536377311005,
+    "min_deg": 26.99808878861674,
+    "base_knots": 5,
+    "replacement": "SM_Shrub"
+  },
+  {
+    "card": 212,
+    "atlas": "broom",
+    "action": "seat",
+    "original": [
+      77.0,
+      70.57499999999999,
+      -9.51
+    ],
+    "new_xy": [
+      77.0,
+      70.57499999999999
+    ],
+    "before_deg": 28.551479472755624,
+    "min_deg": 28.551479472755624,
+    "base_knots": 7,
+    "replacement": "SM_Shrub"
+  },
+  {
+    "card": 213,
+    "atlas": "broom",
+    "action": "move and face yard",
+    "original": [
+      42.295,
+      -41.18,
+      -3.65
+    ],
+    "new_xy": [
+      42.7564226131664,
+      -53.9963873910761
+    ],
+    "before_deg": 0.0,
+    "min_deg": 27.292364438595083,
+    "base_knots": 6,
+    "replacement": "SM_Shrub"
+  },
+  {
+    "card": 214,
+    "atlas": "broom",
+    "action": "move and face yard",
+    "original": [
+      14.28,
+      -30.635,
+      -1.51
+    ],
+    "new_xy": [
+      -8.619853775155441,
+      -62.42246799678209
+    ],
+    "before_deg": 0.0,
+    "min_deg": 25.147705924131248,
+    "base_knots": 5,
+    "replacement": "SM_Shrub"
+  },
+  {
+    "card": 215,
+    "atlas": "broom",
+    "action": "seat",
+    "original": [
+      47.724999999999994,
+      82.895,
+      -2.86
+    ],
+    "new_xy": [
+      47.724999999999994,
+      82.895
+    ],
+    "before_deg": 32.133360290238855,
+    "min_deg": 32.133360290238855,
+    "base_knots": 6,
+    "replacement": "SM_Shrub"
+  },
+  {
+    "card": 216,
+    "atlas": "broom",
+    "action": "move and face yard",
+    "original": [
+      -46.525,
+      40.245000000000005,
+      -1.89
+    ],
+    "new_xy": [
+      -62.65011221330144,
+      46.60157938554765
+    ],
+    "before_deg": 10.265865595224051,
+    "min_deg": 25.36365680390943,
+    "base_knots": 7,
+    "replacement": "SM_Shrub"
+  },
+  {
+    "card": 217,
+    "atlas": "broom",
+    "action": "seat",
+    "original": [
+      -74.19,
+      -6.734999999999999,
+      -4.58
+    ],
+    "new_xy": [
+      -74.19,
+      -6.734999999999999
+    ],
+    "before_deg": 48.25414181641957,
+    "min_deg": 48.25414181641957,
+    "base_knots": 6,
+    "replacement": "SM_Shrub"
+  },
+  {
+    "card": 218,
+    "atlas": "broom",
+    "action": "move and face yard",
+    "original": [
+      83.95,
+      27.72,
+      -10.23
+    ],
+    "new_xy": [
+      98.77474649387602,
+      35.18196005758651
+    ],
+    "before_deg": 6.118534566534721,
+    "min_deg": 25.40997569307715,
+    "base_knots": 6,
+    "replacement": "SM_Shrub"
+  },
+  {
+    "card": 219,
+    "atlas": "broom",
+    "action": "seat",
+    "original": [
+      31.025,
+      90.71000000000001,
+      -4.99
+    ],
+    "new_xy": [
+      31.025,
+      90.71000000000001
+    ],
+    "before_deg": 22.821195953535174,
+    "min_deg": 22.821195953535174,
+    "base_knots": 7,
+    "replacement": "SM_Shrub"
+  },
+  {
+    "card": 220,
+    "atlas": "broom",
+    "action": "seat",
+    "original": [
+      19.07,
+      132.87,
+      -18.1
+    ],
+    "new_xy": [
+      19.07,
+      132.87
+    ],
+    "before_deg": 53.05554105862121,
+    "min_deg": 53.05554105862121,
+    "base_knots": 5,
+    "replacement": "SM_Shrub"
+  },
+  {
+    "card": 221,
+    "atlas": "broom",
+    "action": "move and face yard",
+    "original": [
+      34.455,
+      -56.165,
+      -5.94
+    ],
+    "new_xy": [
+      33.98206867695042,
+      -60.94164484378718
+    ],
+    "before_deg": 18.168464109942796,
+    "min_deg": 27.134906239400532,
+    "base_knots": 5,
+    "replacement": "SM_Shrub"
+  },
+  {
+    "card": 222,
+    "atlas": "broom",
+    "action": "seat",
+    "original": [
+      -78.74000000000001,
+      19.99,
+      -6.43
+    ],
+    "new_xy": [
+      -78.74000000000001,
+      19.99
+    ],
+    "before_deg": 43.771484511037215,
+    "min_deg": 43.771484511037215,
+    "base_knots": 6,
+    "replacement": "SM_Shrub"
+  },
+  {
+    "card": 223,
+    "atlas": "broom",
+    "action": "seat",
+    "original": [
+      -93.56,
+      19.005000000000003,
+      -8.32
+    ],
+    "new_xy": [
+      -93.56,
+      19.005000000000003
+    ],
+    "before_deg": 51.49868473566125,
+    "min_deg": 51.49868473566125,
+    "base_knots": 4,
+    "replacement": "SM_Shrub"
+  },
+  {
+    "card": 224,
+    "atlas": "broom",
+    "action": "seat",
+    "original": [
+      93.88,
+      47.355000000000004,
+      -15.01
+    ],
+    "new_xy": [
+      93.88,
+      47.355000000000004
+    ],
+    "before_deg": 24.030477790155395,
+    "min_deg": 24.030477790155395,
+    "base_knots": 5,
+    "replacement": "SM_Shrub"
+  },
+  {
+    "card": 225,
+    "atlas": "broom",
+    "action": "seat",
+    "original": [
+      -27.729999999999997,
+      110.055,
+      -11.38
+    ],
+    "new_xy": [
+      -27.729999999999997,
+      110.055
+    ],
+    "before_deg": 47.72021563851943,
+    "min_deg": 47.72021563851943,
+    "base_knots": 7,
+    "replacement": "SM_Shrub"
+  },
+  {
+    "card": 226,
+    "atlas": "broom",
+    "action": "move and face yard",
+    "original": [
+      45.41,
+      -28.795,
+      -1.84
+    ],
+    "new_xy": [
+      47.87905037085976,
+      -46.60450158357162
+    ],
+    "before_deg": 0.0,
+    "min_deg": 25.94544453973927,
+    "base_knots": 5,
+    "replacement": "SM_Shrub"
+  },
+  {
+    "card": 227,
+    "atlas": "broom",
+    "action": "seat",
+    "original": [
+      -51.63,
+      -17.52,
+      -2.39
+    ],
+    "new_xy": [
+      -51.63,
+      -17.52
+    ],
+    "before_deg": 45.22619414551928,
+    "min_deg": 45.22619414551928,
+    "base_knots": 7,
+    "replacement": "SM_Shrub"
+  },
+  {
+    "card": 228,
+    "atlas": "broom",
+    "action": "seat",
+    "original": [
+      22.805,
+      119.755,
+      -14.31
+    ],
+    "new_xy": [
+      22.805,
+      119.755
+    ],
+    "before_deg": 47.519357797243956,
+    "min_deg": 47.519357797243956,
+    "base_knots": 4,
+    "replacement": "SM_Shrub"
+  },
+  {
+    "card": 229,
+    "atlas": "broom",
+    "action": "seat",
+    "original": [
+      -93.22,
+      -26.33,
+      -7.08
+    ],
+    "new_xy": [
+      -93.22,
+      -26.33
+    ],
+    "before_deg": 58.167832347204495,
+    "min_deg": 58.167832347204495,
+    "base_knots": 5,
+    "replacement": "SM_Shrub"
+  },
+  {
+    "card": 230,
+    "atlas": "broom",
+    "action": "seat",
+    "original": [
+      112.95500000000001,
+      3.3549999999999995,
+      -17.11
+    ],
+    "new_xy": [
+      112.95500000000001,
+      3.3549999999999995
+    ],
+    "before_deg": 37.08716001456223,
+    "min_deg": 37.08716001456223,
+    "base_knots": 4,
+    "replacement": "SM_Shrub"
+  },
+  {
+    "card": 231,
+    "atlas": "broom",
+    "action": "move and face yard",
+    "original": [
+      20.1,
+      -36.61,
+      -2.56
+    ],
+    "new_xy": [
+      5.823774035032024,
+      -66.21401784247749
+    ],
+    "before_deg": 0.0,
+    "min_deg": 25.595275778766037,
+    "base_knots": 5,
+    "replacement": "SM_Shrub"
+  },
+  {
+    "card": 232,
+    "atlas": "broom",
+    "action": "seat",
+    "original": [
+      -96.80000000000001,
+      -53.739999999999995,
+      -9.82
+    ],
+    "new_xy": [
+      -96.80000000000001,
+      -53.739999999999995
+    ],
+    "before_deg": 59.05158307663126,
+    "min_deg": 59.05158307663126,
+    "base_knots": 5,
+    "replacement": "SM_Shrub"
+  },
+  {
+    "card": 233,
+    "atlas": "broom",
+    "action": "move and face yard",
+    "original": [
+      57.19,
+      -31.525,
+      -3.39
+    ],
+    "new_xy": [
+      64.19398787012561,
+      -47.325135385138694
+    ],
+    "before_deg": 0.0,
+    "min_deg": 33.67254256377361,
+    "base_knots": 4,
+    "replacement": "SM_Shrub"
+  },
+  {
+    "card": 234,
+    "atlas": "broom",
+    "action": "seat",
+    "original": [
+      127.64500000000001,
+      17.995,
+      -22.57
+    ],
+    "new_xy": [
+      127.64500000000001,
+      17.995
+    ],
+    "before_deg": 43.097609167693726,
+    "min_deg": 43.097609167693726,
+    "base_knots": 4,
+    "replacement": "SM_Shrub"
+  },
+  {
+    "card": 235,
+    "atlas": "broom",
+    "action": "seat",
+    "original": [
+      -89.00999999999999,
+      112.445,
+      -18.04
+    ],
+    "new_xy": [
+      -89.00999999999999,
+      112.445
+    ],
+    "before_deg": 63.18236944065841,
+    "min_deg": 63.18236944065841,
+    "base_knots": 4,
+    "replacement": "SM_Shrub"
+  },
+  {
+    "card": 236,
+    "atlas": "broom",
+    "action": "seat",
+    "original": [
+      -30.529999999999998,
+      83.225,
+      -2.47
+    ],
+    "new_xy": [
+      -30.529999999999998,
+      83.225
+    ],
+    "before_deg": 32.64801765009096,
+    "min_deg": 32.64801765009096,
+    "base_knots": 7,
+    "replacement": "SM_Shrub"
+  },
+  {
+    "card": 237,
+    "atlas": "broom",
+    "action": "seat",
+    "original": [
+      89.48,
+      -43.315,
+      -11.25
+    ],
+    "new_xy": [
+      89.48,
+      -43.315
+    ],
+    "before_deg": 50.60104600171949,
+    "min_deg": 50.60104600171949,
+    "base_knots": 4,
+    "replacement": "SM_Shrub"
+  },
+  {
+    "card": 238,
+    "atlas": "broom",
+    "action": "move and face yard",
+    "original": [
+      77.485,
+      -17.99,
+      -6.94
+    ],
+    "new_xy": [
+      91.30754073181316,
+      -26.94270429939045
+    ],
+    "before_deg": 0.0,
+    "min_deg": 42.62957364459865,
+    "base_knots": 4,
+    "replacement": "SM_Shrub"
+  },
+  {
+    "card": 239,
+    "atlas": "broom",
+    "action": "seat",
+    "original": [
+      -60.32,
+      -2.275,
+      -3.15
+    ],
+    "new_xy": [
+      -60.32,
+      -2.275
+    ],
+    "before_deg": 34.8011957461646,
+    "min_deg": 34.8011957461646,
+    "base_knots": 8,
+    "replacement": "SM_Shrub"
+  },
+  {
+    "card": 240,
+    "atlas": "broom",
+    "action": "seat",
+    "original": [
+      -5.27,
+      92.50999999999999,
+      -4.97
+    ],
+    "new_xy": [
+      -5.27,
+      92.50999999999999
+    ],
+    "before_deg": 22.73061063006348,
+    "min_deg": 22.73061063006348,
+    "base_knots": 7,
+    "replacement": "SM_Shrub"
+  },
+  {
+    "card": 241,
+    "atlas": "broom",
+    "action": "seat",
+    "original": [
+      -61.3,
+      38.76,
+      -4.66
+    ],
+    "new_xy": [
+      -61.3,
+      38.76
+    ],
+    "before_deg": 29.90568282522399,
+    "min_deg": 29.90568282522399,
+    "base_knots": 4,
+    "replacement": "SM_Shrub"
+  },
+  {
+    "card": 242,
+    "atlas": "broom",
+    "action": "seat",
+    "original": [
+      -51.504999999999995,
+      77.92500000000001,
+      -4.69
+    ],
+    "new_xy": [
+      -51.504999999999995,
+      77.92500000000001
+    ],
+    "before_deg": 49.69561131721338,
+    "min_deg": 49.69561131721338,
+    "base_knots": 5,
+    "replacement": "SM_Shrub"
+  },
+  {
+    "card": 243,
+    "atlas": "broom",
+    "action": "seat",
+    "original": [
+      107.425,
+      44.74,
+      -19.57
+    ],
+    "new_xy": [
+      107.425,
+      44.74
+    ],
+    "before_deg": 31.223643561754052,
+    "min_deg": 31.223643561754052,
+    "base_knots": 5,
+    "replacement": "SM_Shrub"
+  },
+  {
+    "card": 244,
+    "atlas": "broom",
+    "action": "move and face yard",
+    "original": [
+      74.93,
+      19.240000000000002,
+      -6.75
+    ],
+    "new_xy": [
+      98.28386959671191,
+      28.31487970929615
+    ],
+    "before_deg": 0.0,
+    "min_deg": 25.841544204948406,
+    "base_knots": 6,
+    "replacement": "SM_Shrub"
+  },
+  {
+    "card": 245,
+    "atlas": "broom",
+    "action": "move and face yard",
+    "original": [
+      -9.26,
+      -37.81,
+      -2.48
+    ],
+    "new_xy": [
+      -25.744624687048507,
+      -52.26132260471099
+    ],
+    "before_deg": 19.941879046096336,
+    "min_deg": 28.174381209797627,
+    "base_knots": 5,
+    "replacement": "SM_Shrub"
+  },
+  {
+    "card": 246,
+    "atlas": "broom",
+    "action": "seat",
+    "original": [
+      -28.0,
+      97.63,
+      -7.07
+    ],
+    "new_xy": [
+      -28.0,
+      97.63
+    ],
+    "before_deg": 43.42000285978508,
+    "min_deg": 43.42000285978508,
+    "base_knots": 7,
+    "replacement": "SM_Shrub"
+  },
+  {
+    "card": 247,
+    "atlas": "broom",
+    "action": "move and face yard",
+    "original": [
+      71.055,
+      37.795,
+      -5.91
+    ],
+    "new_xy": [
+      93.718146651167,
+      61.52972541254215
+    ],
+    "before_deg": 0.0,
+    "min_deg": 27.67831366910219,
+    "base_knots": 5,
+    "replacement": "SM_Shrub"
+  },
+  {
+    "card": 248,
+    "atlas": "broom",
+    "action": "move and face yard",
+    "original": [
+      71.795,
+      -28.939999999999998,
+      -6.07
+    ],
+    "new_xy": [
+      80.63176791743066,
+      -38.809305793982496
+    ],
+    "before_deg": 2.5930489493759623,
+    "min_deg": 45.978214519758794,
+    "base_knots": 5,
+    "replacement": "SM_Shrub"
+  },
+  {
+    "card": 249,
+    "atlas": "broom",
+    "action": "seat",
+    "original": [
+      48.265,
+      119.57,
+      -15.8
+    ],
+    "new_xy": [
+      48.265,
+      119.57
+    ],
+    "before_deg": 50.12695656259377,
+    "min_deg": 50.12695656259377,
+    "base_knots": 6,
+    "replacement": "SM_Shrub"
+  },
+  {
+    "card": 250,
+    "atlas": "broom",
+    "action": "seat",
+    "original": [
+      59.21,
+      -63.879999999999995,
+      -7.43
+    ],
+    "new_xy": [
+      59.21,
+      -63.879999999999995
+    ],
+    "before_deg": 34.05699470518919,
+    "min_deg": 34.05699470518919,
+    "base_knots": 5,
+    "replacement": "SM_Shrub"
+  },
+  {
+    "card": 251,
+    "atlas": "broom",
+    "action": "seat",
+    "original": [
+      104.32,
+      -60.615,
+      -15.06
+    ],
+    "new_xy": [
+      104.32,
+      -60.615
+    ],
+    "before_deg": 62.22282868317069,
+    "min_deg": 62.22282868317069,
+    "base_knots": 4,
+    "replacement": "SM_Shrub"
+  },
+  {
+    "card": 252,
+    "atlas": "broom",
+    "action": "seat",
+    "original": [
+      -47.575,
+      97.315,
+      -8.72
+    ],
+    "new_xy": [
+      -47.575,
+      97.315
+    ],
+    "before_deg": 51.62567974900922,
+    "min_deg": 51.62567974900922,
+    "base_knots": 5,
+    "replacement": "SM_Shrub"
+  },
+  {
+    "card": 253,
+    "atlas": "pole",
+    "action": "move and face yard",
+    "original": [
+      41.105000000000004,
+      73.78,
+      -0.3
+    ],
+    "new_xy": [
+      41.37781255430014,
+      110.45032908097717
+    ],
+    "before_deg": 0.0,
+    "min_deg": 27.47651258617192,
+    "base_knots": 3,
+    "replacement": "keep distant atlas"
+  },
+  {
+    "card": 254,
+    "atlas": "pole",
+    "action": "seat",
+    "original": [
+      55.45,
+      102.45,
+      -10.25
+    ],
+    "new_xy": [
+      55.45,
+      102.45
+    ],
+    "before_deg": 44.22109033381288,
+    "min_deg": 44.22109033381288,
+    "base_knots": 3,
+    "replacement": "keep distant atlas"
+  },
+  {
+    "card": 255,
+    "atlas": "pole",
+    "action": "seat",
+    "original": [
+      77.315,
+      125.065,
+      -20.2
+    ],
+    "new_xy": [
+      77.315,
+      125.065
+    ],
+    "before_deg": 53.40659699176565,
+    "min_deg": 53.40659699176565,
+    "base_knots": 3,
+    "replacement": "keep distant atlas"
+  },
+  {
+    "card": 256,
+    "atlas": "pole",
+    "action": "seat",
+    "original": [
+      105.955,
+      141.70999999999998,
+      -27.75
+    ],
+    "new_xy": [
+      105.955,
+      141.70999999999998
+    ],
+    "before_deg": 58.357712187650264,
+    "min_deg": 58.357712187650264,
+    "base_knots": 4,
+    "replacement": "keep distant atlas"
+  },
+  {
+    "card": 257,
+    "atlas": "pole",
+    "action": "seat",
+    "original": [
+      137.12,
+      156.825,
+      -34.67
+    ],
+    "new_xy": [
+      137.12,
+      156.825
+    ],
+    "before_deg": 62.767141981512665,
+    "min_deg": 62.767141981512665,
+    "base_knots": 3,
+    "replacement": "keep distant atlas"
+  },
+  {
+    "card": 258,
+    "atlas": "pole",
+    "action": "seat",
+    "original": [
+      164.70999999999998,
+      179.485,
+      -40.71
+    ],
+    "new_xy": [
+      164.70999999999998,
+      179.485
+    ],
+    "before_deg": 66.9699812523215,
+    "min_deg": 66.9699812523215,
+    "base_knots": 2,
+    "replacement": "keep distant atlas"
+  },
+  {
+    "card": 259,
+    "atlas": "pole",
+    "action": "seat",
+    "original": [
+      2.64,
+      -53.900000000000006,
+      -5.27
+    ],
+    "new_xy": [
+      2.64,
+      -53.900000000000006
+    ],
+    "before_deg": 23.32188378553226,
+    "min_deg": 23.32188378553226,
+    "base_knots": 4,
+    "replacement": "keep distant atlas"
+  },
+  {
+    "card": 260,
+    "atlas": "pole",
+    "action": "seat",
+    "original": [
+      -14.440000000000001,
+      -84.78999999999999,
+      -9.38
+    ],
+    "new_xy": [
+      -14.440000000000001,
+      -84.78999999999999
+    ],
+    "before_deg": 43.958383926350606,
+    "min_deg": 43.958383926350606,
+    "base_knots": 2,
+    "replacement": "keep distant atlas"
+  }
+]

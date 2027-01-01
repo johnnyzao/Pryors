@@ -12,6 +12,8 @@ namespace PryorsMatine
     inline const TCHAR* Name() { return TEXT("PIPAS"); }
     // Centimetres in the world: its X runs towards the screen and its Y to the right.
     FVector Point(double X,double Y,double High=0);
+    // Paired Development captures use the same executable and camera.
+    bool HillBaseline();
     // Owner is written on one of the film cans.
     void Build(UWorld& World,const FString& Owner);
     // Feet of whoever arrives from the basement, facing the screen.

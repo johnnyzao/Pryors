@@ -1,0 +1,29 @@
+{
+ "LOD0": {
+  "SM_FightHillStand_Frame_LOD0": 9374,
+  "total": 9374,
+  "size_cm": [
+   3941.88,
+   1780.0,
+   500.0
+  ]
+ },
+ "LOD1": {
+  "SM_FightHillStand_Frame_LOD1": 4124,
+  "total": 4124,
+  "size_cm": [
+   3941.88,
+   1780.0,
+   500.0
+  ]
+ },
+ "LOD2": {
+  "SM_FightHillStand_Frame_LOD2": 2728,
+  "total": 2728,
+  "size_cm": [
+   3941.88,
+   1780.0,
+   500.0
+  ]
+ }
+}

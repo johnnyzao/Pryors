@@ -50,6 +50,35 @@ double Round(FStyle A,FStyle C,unsigned Seed,int& Won)
 }
 int main()
 {
+    FLine Single;
+    Single.Toggle(1);
+    Check(Single.Call(1,true) && Single.Called(1),"walk-in starts lone call",Single.Deadline);
+    Single.Expire(21,[](int){return false;});
+    Check(Single.Names.empty(),"two walk-ins can use sand",0);
+    Single.Toggle(1); Single.Toggle(2); Single.Call(30); Single.Toggle(1);
+    Check(Single.Called(2) && Single.Deadline==50,"dropout preserves call",Single.Deadline);
+    Single.Expire(50,[](int){return false;});
+    Check(Single.Names.empty(),"last no-show removed",0);
+    FBout Lost=Ready(); Lost.Missing(true,true);
+    Check(Lost.Phase==EPhase::Over && Lost.Winner==-1,"both unavailable refund",0);
+    FBout Won=Ready(); Won.Forfeit(1); Won.Missing(true,true);
+    Check(Won.Winner==0,"terminal result preserved",0);
+    FBout Draw=Ready();
+    for (int I=1;I<=3;++I) {
+        Draw.Finish(-1,EEnd::Time);
+        Check(Draw.Phase==(I==3 ? EPhase::Over : EPhase::Break) && Draw.Winner==-1,"three consecutive draws",I);
+        if (I<3) Draw.NewRound();
+    }
+    FBout Active=Ready(); Active.Finish(-1,EEnd::Time); Active.NewRound(); Active.Finish(0,EEnd::Time);
+    Check(!Active.Draws,"scored round clears drawn streak",0);
+    FLine Q;
+    Check(Q.Toggle(4) && !Q.Call(3) && Q.Toggle(7) && Q.Call(5) && Q.Toggle(9),"queue calls two",Q.Deadline);
+    Q.Expire(24,[](int){return false;});
+    Check(Q.Called(7) && !Q.Called(9),"twenty seconds reserved",Q.Deadline);
+    Q.Expire(25,[](int Id){return Id==7;});
+    Check(Q.Call(25) && Q.Called(7) && Q.Called(9) && !Q.Called(4),"only missing fighter loses turn",Q.Deadline);
+    Q.Take();
+    Check(Q.Names.empty() && !Q.Deadline && BetSeconds==20,"next pair consumed once",BetSeconds);
     const double In[2]={},Out0[2]={Ring+1,0}; const bool Down[2]={},Up[2]={true,true};
     {
         FBout B=Ready();

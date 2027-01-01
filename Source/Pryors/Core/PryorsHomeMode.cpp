@@ -48,6 +48,9 @@ bool APryorsHomeMode::Practice(const UWorld* World)
 
 double APryorsHomeMode::LowestRoad(const UWorld* World)
 {
+    // Pipas uses the hit on its local ground for driving, rollovers and stepping out.
+    if (const auto* State=World ? World->GetGameState<APryorsGameState>() : nullptr; State && State->bLobby)
+        return -WORLD_MAX;
     return World && World->GetAuthGameMode<APryorsHomeMode>() ? PryorsNeighbourhood::Lowest()-300 : -1;
 }
 

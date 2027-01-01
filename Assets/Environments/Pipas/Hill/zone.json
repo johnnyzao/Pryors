@@ -1,0 +1,567 @@
+{
+  "version": 4,
+  "units": "metres, yard XY, +Y toward screen, Z above yard. Rectangles [xmin,ymin,xmax,ymax]. Directions are unit XY. Unreal (Y,X,Z)*100.",
+  "edge": [
+    [
+      -32,
+      -16
+    ],
+    [
+      32,
+      -16
+    ],
+    [
+      47,
+      -27
+    ],
+    [
+      70,
+      -29
+    ],
+    [
+      78,
+      -21
+    ],
+    [
+      78,
+      1
+    ],
+    [
+      69,
+      10
+    ],
+    [
+      48,
+      13
+    ],
+    [
+      48,
+      72
+    ],
+    [
+      -32,
+      72
+    ]
+  ],
+  "ring": {
+    "centre": [
+      62.4,
+      -9.15
+    ],
+    "turn_degrees": 0,
+    "height": -1.6,
+    "sand_radius": 3.71,
+    "fight_radius": 3.5,
+    "entry_direction": [
+      -1,
+      0
+    ]
+  },
+  "rows": {
+    "lower": {
+      "shape": "Approved U. Open both short end rails at x=59.3 for connecting stairs",
+      "rectangles": [
+        [
+          59.3,
+          -4.25,
+          69.4,
+          -2.15
+        ],
+        [
+          59.3,
+          -16.15,
+          69.4,
+          -14.05
+        ],
+        [
+          67.3,
+          -14.05,
+          69.4,
+          -4.25
+        ]
+      ],
+      "depth": 2.1,
+      "height": 0.8,
+      "places": 24,
+      "positions": [
+        [
+          59.91,
+          -14.73
+        ],
+        [
+          60.79,
+          -14.73
+        ],
+        [
+          63.83,
+          -14.73
+        ],
+        [
+          64.66,
+          -14.73
+        ],
+        [
+          65.49,
+          -14.73
+        ],
+        [
+          66.32,
+          -14.73
+        ],
+        [
+          67.15,
+          -14.6
+        ],
+        [
+          67.98,
+          -10.58
+        ],
+        [
+          67.98,
+          -11.41
+        ],
+        [
+          67.98,
+          -12.24
+        ],
+        [
+          67.98,
+          -13.07
+        ],
+        [
+          67.85,
+          -13.9
+        ],
+        [
+          59.91,
+          -3.57
+        ],
+        [
+          60.79,
+          -3.57
+        ],
+        [
+          63.83,
+          -3.57
+        ],
+        [
+          64.66,
+          -3.57
+        ],
+        [
+          65.49,
+          -3.57
+        ],
+        [
+          66.32,
+          -3.57
+        ],
+        [
+          67.15,
+          -3.7
+        ],
+        [
+          67.98,
+          -7.72
+        ],
+        [
+          67.98,
+          -6.89
+        ],
+        [
+          67.98,
+          -6.06
+        ],
+        [
+          67.98,
+          -5.23
+        ],
+        [
+          67.85,
+          -4.4
+        ]
+      ]
+    },
+    "upper": {
+      "shape": "Straight cross gallery above fighter entrance. Clear span between Y=-13.55 and -4.75 for fighters and ejection fan. Leave rear entry and both side stair links open.",
+      "rectangles": [
+        [
+          54.1,
+          -18.05,
+          56.5,
+          -0.25
+        ]
+      ],
+      "depth": 2.4,
+      "height": 2.4,
+      "places": 12,
+      "positions": [
+        [
+          55.95,
+          -9.56
+        ],
+        [
+          55.95,
+          -10.38
+        ],
+        [
+          55.95,
+          -11.2
+        ],
+        [
+          55.95,
+          -12.02
+        ],
+        [
+          55.95,
+          -12.84
+        ],
+        [
+          55.95,
+          -13.66
+        ],
+        [
+          55.95,
+          -8.74
+        ],
+        [
+          55.95,
+          -7.92
+        ],
+        [
+          55.95,
+          -7.1
+        ],
+        [
+          55.95,
+          -6.28
+        ],
+        [
+          55.95,
+          -5.46
+        ],
+        [
+          55.95,
+          -4.64
+        ]
+      ]
+    }
+  },
+  "stairs": [
+    {
+      "name": "original_south",
+      "foot": [
+        59.3,
+        -17.1,
+        -1.6
+      ],
+      "direction": [
+        1,
+        0
+      ],
+      "width": 1.9,
+      "steps": 15,
+      "rise": 0.16,
+      "tread": 0.24
+    },
+    {
+      "name": "link_south",
+      "foot": [
+        59.3,
+        -15.1,
+        0.8
+      ],
+      "direction": [
+        -1,
+        0
+      ],
+      "width": 2.1,
+      "steps": 10,
+      "rise": 0.16,
+      "tread": 0.28
+    },
+    {
+      "name": "original_north",
+      "foot": [
+        59.3,
+        -1.2,
+        -1.6
+      ],
+      "direction": [
+        1,
+        0
+      ],
+      "width": 1.9,
+      "steps": 15,
+      "rise": 0.16,
+      "tread": 0.24
+    },
+    {
+      "name": "link_north",
+      "foot": [
+        59.3,
+        -3.2,
+        0.8
+      ],
+      "direction": [
+        -1,
+        0
+      ],
+      "width": 2.1,
+      "steps": 10,
+      "rise": 0.16,
+      "tread": 0.28
+    },
+    {
+      "name": "approach_1",
+      "foot": [
+        30,
+        -3.8,
+        0
+      ],
+      "direction": [
+        1,
+        0
+      ],
+      "width": 3.6,
+      "steps": 5,
+      "rise": 0.16,
+      "tread": 0.3
+    },
+    {
+      "name": "approach_2",
+      "foot": [
+        38,
+        -3.8,
+        0.8
+      ],
+      "direction": [
+        1,
+        0
+      ],
+      "width": 3.6,
+      "steps": 5,
+      "rise": 0.16,
+      "tread": 0.3
+    },
+    {
+      "name": "approach_3",
+      "foot": [
+        46,
+        -3.8,
+        1.6
+      ],
+      "direction": [
+        1,
+        0
+      ],
+      "width": 3.6,
+      "steps": 5,
+      "rise": 0.16,
+      "tread": 0.3
+    }
+  ],
+  "landings": [
+    {
+      "name": "south",
+      "centre": [
+        63.8,
+        -17.1,
+        0.8
+      ],
+      "size": [
+        1.8,
+        1.9
+      ]
+    },
+    {
+      "name": "north",
+      "centre": [
+        63.8,
+        -1.2,
+        0.8
+      ],
+      "size": [
+        1.8,
+        1.9
+      ]
+    },
+    {
+      "name": "approach_1",
+      "rect": [
+        31.5,
+        -5.6,
+        38,
+        -2
+      ],
+      "height": 0.8
+    },
+    {
+      "name": "approach_2",
+      "rect": [
+        39.5,
+        -5.6,
+        46,
+        -2
+      ],
+      "height": 1.6
+    },
+    {
+      "name": "approach_3",
+      "rect": [
+        47.5,
+        -5.6,
+        49.9,
+        -2
+      ],
+      "height": 2.4
+    }
+  ],
+  "way_up": {
+    "centreline": [
+      [
+        26,
+        -3.8,
+        0
+      ],
+      [
+        30,
+        -3.8,
+        0
+      ],
+      [
+        31.5,
+        -3.8,
+        0.8
+      ],
+      [
+        38,
+        -3.8,
+        0.8
+      ],
+      [
+        39.5,
+        -3.8,
+        1.6
+      ],
+      [
+        46,
+        -3.8,
+        1.6
+      ],
+      [
+        47.5,
+        -3.8,
+        2.4
+      ],
+      [
+        54.1,
+        -3.8,
+        2.4
+      ]
+    ],
+    "width": 3.6,
+    "bridge_start": 49.9,
+    "bridge_width": 3.2,
+    "bridge_end": 54.1,
+    "earth": "Flat earth between flights. Recess earth under steps, grade shoulders out 3.2 m. End high bank at X 50 and taper to hollow by X 53.3.",
+    "recess": 0.06
+  },
+  "fighters_way": {
+    "width": 2.4,
+    "centreline": [
+      [
+        36,
+        -9.15,
+        0
+      ],
+      [
+        52,
+        -9.15,
+        -1.6
+      ],
+      [
+        58.5,
+        -9.15,
+        -1.6
+      ]
+    ],
+    "waiting": [
+      [
+        58.35,
+        -6.4,
+        -1.6
+      ],
+      [
+        58.35,
+        -11.9,
+        -1.6
+      ]
+    ]
+  },
+  "second_exit": {
+    "width": 2.4,
+    "centreline": [
+      [
+        59.3,
+        -17.1,
+        -1.6
+      ],
+      [
+        58.2,
+        -17.1,
+        -1.6
+      ],
+      [
+        58.2,
+        -20.35,
+        -1.6
+      ],
+      [
+        43,
+        -20.35,
+        0
+      ],
+      [
+        32,
+        -9,
+        0
+      ]
+    ]
+  },
+  "hollow": {
+    "floor": [
+      52,
+      -18.6,
+      70,
+      0.3
+    ],
+    "height": -1.6,
+    "bank_run": 4.8,
+    "exceptions": "Blend with all three paths. Upper bank and bridge override western edge only near approach. Maintain full flat floor from X 53.3, full ejection fan and stand feet."
+  },
+  "paper_boards": [
+    [
+      62.4,
+      -4.66,
+      1.8
+    ],
+    [
+      66.89,
+      -9.15,
+      1.8
+    ],
+    [
+      62.4,
+      -13.64,
+      1.8
+    ]
+  ],
+  "objects_to_move": [
+    "Move existing ring, U and three boards from (32.5,9), one bout only",
+    "Tree draw 2538 at (62.40,-9.15), replant outside works",
+    "Reseat or move anchors (70,4.88), (78,-3.97), (58.28,-22.28)",
+    "Move card 238 beyond edge, inspect 124,206,233,248 at grazing angles",
+    "Clear procedural plants on paths and floor"
+  ]
+}

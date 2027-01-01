@@ -1,6 +1,8 @@
 #include "CoreMinimal.h"
 #if !UE_BUILD_SHIPPING
 #include "Containers/Ticker.h"
+#include "GameFramework/CharacterMovementComponent.h"
+#include "Components/CapsuleComponent.h"
 #include "Camera/PlayerCameraManager.h"
 #include "Engine/Engine.h"
 #include "Engine/GameViewportClient.h"
@@ -29,6 +31,7 @@ struct FPryorsLobbySafeProbe
     int32 Step=0,Side=0,Loaded=0;
     double ShotAt=0,Since=0;
     bool bDriving=false;
+    FVector Expected=FVector::ZeroVector;
     TWeakObjectPtr<APryorsCharacter> Other;
     TWeakObjectPtr<APryorsCar> Car;
 
@@ -177,10 +180,24 @@ struct FPryorsLobbySafeProbe
         {
             // From the middle of the yard to a step beyond each side.
             using namespace PryorsMatinePlan;
-            const FSpot Middle{0,8},Beyond[]={{Left-Margin-1,8},{Right+Margin+1,8},{0,Near-Margin-1},{0,Far+Margin+1}};
-            if (Side==4)
+            const double ClearY=(Hill::CarTop+Far)/2;
+            const auto Upper=Hill::Upper[0];
+            const auto AtDeck=Hill::FLevel{Upper.X,Upper.Y,Hill::SandZ};
+            const auto A=Hill::Edge[Hill::UpperJoin-2],B=Hill::Edge[Hill::UpperJoin-1];
+            const FVector Normal=FVector(A.X-B.X,B.Y-A.Y,0).GetSafeNormal();
+            const FSpot Outside{(A.X+B.X)/2+Normal.Y,(A.Y+B.Y)/2+Normal.X};
+            const FSpot Beyond[]={{Left-Margin-1,8},{Right+Margin+1,ClearY},{0,Near-Margin-1},{0,Far+Margin+1},
+                Outside,Outside,Outside};
+            if (Side==(bDriving ? 5 : int32(UE_ARRAY_COUNT(Beyond))))
             {
-                if (bDriving) return Finish(true,TEXT("shots, grenades, falls, cars and the way out on four sides, on foot and at the wheel"));
+                if (bDriving)
+                {
+                    P.Dismount(true);
+                    P.SetActorLocation(PryorsMatine::Point(Ring.X,Ring.Y,Hill::SandZ-10));
+                    Lobby.Tick(0);
+                    return Finish(!P.Ride && FVector::Dist2D(P.GetActorLocation(),PryorsMatine::Start().GetLocation())<100,
+                        TEXT("five vehicle exits, foot exits, both floors, manual cancellation and fall rescue"));
+                }
                 bDriving=true;
                 Side=0;
                 P.SetActorLocation(Car->GetActorLocation()+FVector(0,-200,25),false,nullptr,ETeleportType::TeleportPhysics);
@@ -189,10 +206,33 @@ struct FPryorsLobbySafeProbe
             }
             AActor& Mover=bDriving ? static_cast<AActor&>(*Car) : P;
             const double Height=bDriving ? 73 : 100;
-            Mover.SetActorLocation(PryorsMatine::Point(Middle.X,Middle.Y)+FVector(0,0,Height),false,nullptr,ETeleportType::TeleportPhysics);
+            const auto Middle=!bDriving && Side==4 ? AtDeck : Side==5 ? Upper : Hill::FLevel{0,8,0};
+            Expected=PryorsMatine::Point(Middle.X,Middle.Y,Middle.Z)+FVector(0,0,Height);
+            Mover.SetActorLocation(Expected,false,nullptr,ETeleportType::TeleportPhysics);
             if (bDriving) Car->ResetMotion();
+            else P.GetCharacterMovement()->SetMovementMode(MOVE_Walking);
             Lobby.Tick(0);
-            if (Lobby.Away.Contains(&PC)) return Finish(false,TEXT("the map opened inside the yard"));
+            const auto* Saved=Lobby.Inside.Find(&PC);
+            if (Lobby.Away.Contains(&PC) || !Saved || !Saved->At.Equals(Expected,1.) ||
+                FMath::Abs(Saved->FloorZ-Middle.Z*100)>6) return Finish(false,TEXT("missing safe floor"));
+            if (Side==6)
+            {
+                // In the outer margin, M and Escape must not invoke automatic return.
+                Expected=PryorsMatine::Point(0,Near-Margin/2,1);
+                P.SetActorLocation(Expected);
+                Lobby.OpenMap(PC);
+                Since=Now;
+                break;
+            }
+            if (!bDriving && Side>=4)
+            {
+                // A jump over the old corner must neither open the map nor overwrite the save.
+                P.SetActorLocation(PryorsMatine::Point(Right+Margin,0,5));
+                P.GetCharacterMovement()->SetMovementMode(MOVE_Falling);
+                Lobby.Tick(0);
+                if (Lobby.Away.Contains(&PC) || !Lobby.Inside.FindChecked(&PC).At.Equals(Expected,1.))
+                    return Finish(false,TEXT("old edge or airborne save"));
+            }
             Mover.SetActorLocation(PryorsMatine::Point(Beyond[Side].X,Beyond[Side].Y)+FVector(0,0,Height),false,nullptr,ETeleportType::TeleportPhysics);
             if (bDriving) Car->ResetMotion();
             Lobby.Tick(0);
@@ -248,7 +288,9 @@ struct FPryorsLobbySafeProbe
             // Slate uses wall time even when the game clock is accelerated.
             if (Now-Since<.8 || (PryorsFlatMap::IsOpen() && Now-Since<5)) return true;
             if (PryorsFlatMap::IsOpen() || Lobby.Away.Contains(&PC)) return Finish(false,TEXT("the map did not close"));
-            if (APryorsLobbyMode::Left(PC)<PryorsMatinePlan::Margin)
+            if (!bDriving && Side>=4 && (!P.GetActorLocation().Equals(Expected,20.) || !P.GetCharacterMovement()->IsMovingOnGround()))
+                return Finish(false,TEXT("returned to a different floor or moved on manual cancel"));
+            if (Side!=6 && APryorsLobbyMode::Left(PC)<PryorsMatinePlan::Margin)
                 return Finish(false,FString::Printf(TEXT("side %d left the player outside, driving=%d"),Side,int32(bDriving)));
             if (bDriving && (P.Ride!=Car.Get() || Car->Driver!=&P || FMath::Abs(Car->Speed)>1)) return Finish(false,TEXT("the car came back without its driver or still moving"));
             if (bDriving && Side==3)

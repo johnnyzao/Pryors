@@ -247,6 +247,8 @@ TOWN_GROUND(-6625,-4990,10450,580,road)
 TOWN_GROUND(2330,-5330,7460,220,paving)
 TOWN_GROUND(-9485,-3175,330,3050,paving)
 TOWN_GROUND(-10745,-3175,2190,3050,setts)
+// West fight apron beyond the guard wall. The structural slab and crossing are in Build.
+TOWN_GROUND(-16750,-1950,3500,5100,setts)
 TOWN_GROUND(-5300,4990,13100,580,paving)
 TOWN_GROUND(-4975,4915,13750,430,road)
 TOWN_GROUND(1575,5865,650,1470,road)

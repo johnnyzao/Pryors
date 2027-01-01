@@ -1,6 +1,7 @@
 #include "PryorsBetTables.h"
 
 #include "PryorsCharacter.h"
+#include "PryorsBout.h"
 #include "PryorsCity.h"
 #include "PryorsConnection.h"
 #include "PryorsInk.h"
@@ -346,7 +347,7 @@ void FPryorsBetTables::Numbers()
 
 int64 FPryorsBetTables::Held() const
 {
-    int64 Sum=0;
+    int64 Sum=ChangeLeft;
     for (int32 I=0;I<Values;++I) Sum+=int64(Have[I])*Worths[I];
     return Sum;
 }
@@ -376,6 +377,7 @@ void FPryorsBetTables::Regroup(int64 Change) { Have=Mix(FMath::Max<int64>(0,Held
 
 int64 FPryorsBetTables::Staked() const
 {
+    if (Seat==Fight) return MyStake;
     if (Seat==Cards) return Base.Worth;
     int64 Sum=0;
     for (const FStake& S : Bets) Sum+=S.Worth;
@@ -480,34 +482,78 @@ void FPryorsBetTables::Give(int64 Notes,int64 Chips)
 
 // ---------------------------------------------------------------- the seat
 
+bool FPryorsBetTables::JoinBoard(APryorsPlayerController& PC,APryorsBout& Bout,int32 Index)
+{
+    if (Seated() || Index<0 || Index>2) return false;
+    World=PC.GetWorld();
+    if (!Camera.IsValid())
+    {
+        Camera=PC.GetWorld()->SpawnActor<ACameraActor>();
+        if (!Camera.IsValid()) return false;
+        Camera->GetCameraComponent()->bConstrainAspectRatio=false;
+    }
+    BoardIndex=Index;
+    Tables[Fight].Paper=Bout.Boards[Index].Get();
+    Tables[Fight].Frame=FTransform(FVector(0,0,-Deck))*Bout.Boards[Index]->GetComponentTransform();
+    return Join(PC,Fight);
+}
+
+void FPryorsBetTables::Balance(const APryorsFightDesk& Desk,const FString& Message)
+{
+    ChangeLeft=Desk.Available%Worths[0];
+    Have=Mix(Desk.Available);
+    Pouch=Desk.Purse;
+    // The network sale limit is per order. The server checks room in the actual backpack.
+    InPouch=0;
+    MyStake=Desk.OwnStake;
+    MyPick=Desk.OwnPick;
+    Tables[Fight].bInk=true;
+    if (!Message.IsEmpty()) Tell(Message);
+}
+
 bool FPryorsBetTables::Join(APryorsPlayerController& PC,int32 Table)
 {
     auto* Player=Cast<APryorsCharacter>(PC.GetPawn());
-    if (Seated() || !Player || !Camera.IsValid() || Table==Fight) return false;
+    if (Seated() || !Player || !Camera.IsValid()) return false;
+    const bool Network=PC.GetNetMode()!=NM_Standalone;
+    if (Table==Fight)
+    {
+        Venue=APryorsBout::Find(PC.GetWorld());
+        Counter=APryorsFightDesk::For(PC);
+        if (!Venue.IsValid() || (Network && !Counter.IsValid())) return false;
+        MyStake=0;
+        MyPick=-1;
+    }
     PryorsCity::FBase Account;
-    if (PryorsOnline::On() || PC.GetNetMode()!=NM_Standalone) { PC.CityNotice(TEXT("Only in practice for now"),true); return false; }
+    if (Table!=Fight && (PryorsOnline::On() || Network)) { PC.CityNotice(TEXT("Only in practice for now"),true); return false; }
     if (OwedNotes || OwedChips) Give(0,0);
-    if (OwedNotes || OwedChips || !Account.Load()) { PC.CityNotice(TEXT("Could not read your money"),true); return false; }
+    if (OwedNotes || OwedChips || (!Network && !Account.Load())) { PC.CityNotice(TEXT("Could not read your money"),true); return false; }
+    ChangeLeft=0;
+    bServerWallet=Network;
     Seat=Table;
     SeatedFor=0;
     ShowIn=0;
     Pouch=Account.AvailableNotes();
     InPouch=Account.Pouch;
     if (Held()!=Account.Chips) Have=Mix(Account.Chips);
-    bExchange=Account.Chips==0;
+    bExchange=Table!=Fight && Account.Chips==0;
     Tab=0;
     Over.Reset();
     Told.Reset();
+    if (Network && Counter.IsValid()) Counter->Visit();
     Player->SuspendMatchInput();
     // Exactly in the place, facing the table. Nothing moves the body beyond that.
-    const FVector Here=Player->GetActorLocation();
-    const auto Place=PryorsMatinePlan::TablePlace(Table,{Here.Y/100,Here.X/100});
-    const FVector Stand=PryorsMatine::Point(Place.X,Place.Y);
-    const FVector Middle=Tables[Table].Frame.GetLocation();
-    const FVector Along=Tables[Table].Frame.GetUnitAxis(EAxis::X);
-    const double Yaw=((FVector::DotProduct(Stand-Middle,Along)>0 ? -1. : 1.)*Along).Rotation().Yaw;
-    Player->TeleportTo(FVector(Stand.X,Stand.Y,Here.Z),FRotator(0,Yaw,0));
-    PC.SetControlRotation(FRotator(-10,Yaw,0));
+    if (BoardIndex<0)
+    {
+        const FVector Here=Player->GetActorLocation();
+        const auto Place=PryorsMatinePlan::TablePlace(Table,{Here.Y/100,Here.X/100});
+        const FVector Stand=PryorsMatine::Point(Place.X,Place.Y);
+        const FVector Middle=Tables[Table].Frame.GetLocation();
+        const FVector Along=Tables[Table].Frame.GetUnitAxis(EAxis::X);
+        const double Yaw=((FVector::DotProduct(Stand-Middle,Along)>0 ? -1. : 1.)*Along).Rotation().Yaw;
+        Player->TeleportTo(FVector(Stand.X,Stand.Y,Here.Z),FRotator(0,Yaw,0));
+        PC.SetControlRotation(FRotator(-10,Yaw,0));
+    }
     PC.SetIgnoreMoveInput(true);
     PC.SetIgnoreLookInput(true);
     Player->DisableInput(&PC);
@@ -609,7 +655,12 @@ void FPryorsBetTables::Look(int32 View)
     const float K=Glide*Glide*(3-2*Glide);
     EyeFrom=FMath::Lerp(EyeFrom,EyeTo,double(K));
     LookFrom=FMath::Lerp(LookFrom,LookTo,double(K));
-    if (View==AtWheel)
+    if (BoardIndex>=0)
+    {
+        EyeTo={76,0,Deck+186};
+        LookTo={-62,0,Deck+6};
+    }
+    else if (View==AtWheel)
     {
         EyeTo={6.8*Unit,WheelAt,Deck+7.6*Unit};
         LookTo={.1*Unit,WheelAt,Deck+.2*Unit};
@@ -873,7 +924,7 @@ void FPryorsBetTables::Tick(APryorsPlayerController& PC,float Delta)
         I=0;
     }
     if ((OwedNotes || OwedChips) && Clock>=TryAt) Give(0,0);
-    TickWheel(Dt);
+    if (Rotor.IsValid()) TickWheel(Dt);
     if (Seat==Cards && CardPhase==EPhase::Bet && Base.Worth && !bExchange)
     {
         CardLeft-=Dt;
@@ -912,8 +963,9 @@ void FPryorsBetTables::Tick(APryorsPlayerController& PC,float Delta)
         PC.GetViewportSize(X,Y);
         // The page fixes the height of the picture, and on narrow screens its width.
         const double Wide=Y>0 ? double(X)/Y : 16./9,Half=FMath::Tan(FMath::DegreesToRadians(Wide<1.6 ? 20*1.6/Wide : 20.));
-        Eye->GetCameraComponent()->SetFieldOfView(float(FMath::RadiansToDegrees(2*FMath::Atan(Half*Wide))));
+        Eye->GetCameraComponent()->SetFieldOfView(float(FMath::RadiansToDegrees(2*FMath::Atan((BoardIndex>=0 ? .58 : Half)*Wide))));
     }
+    if (Seat==Fight && Clock>=RedrawAt) { Tables[Fight].bInk=true; RedrawAt=Clock+.25; }
     Point(PC);
     if (Tables[Seat].bInk) DrawInk(PC);
 }
@@ -942,14 +994,19 @@ void FPryorsBetTables::Point(APryorsPlayerController& PC)
             const FVector Hit=From+Down*((Deck+.05*Unit-From.Z)/Down.Z);
             const double PX=Layout::Wide/2-(Hit.Y+PryorsMatinePlan::Tables[Seat].Paper*100)/Dot,PY=Hit.X/Dot+Layout::High/2;
             Layout::FPlace Found;
-            if (Seat==Wheel ? Layout::Find(PX,PY,Found) : FMath::Square(PX-Circle.X)+FMath::Square(PY-Circle.Y)<78*78)
+            if (Seat==Fight)
+            {
+                if (PX>30 && PX<946 && PY>34 && PY<360)
+                    Now=Layout::FPlace{Layout::EBet::Number,int(PX>=488),PX,PY};
+            }
+            else if (Seat==Wheel ? Layout::Find(PX,PY,Found) : FMath::Square(PX-Circle.X)+FMath::Square(PY-Circle.Y)<78*78)
                 Now=Seat==Wheel ? Found : Circle;
         }
     }
     const bool bSame=Now.IsSet()==Over.IsSet() && (!Now || (Now->Kind==Over->Kind && Now->At==Over->At));
     if (bSame) return;
     Over=Now;
-    if (Seat==Wheel) Tables[Wheel].bInk=true;
+    if (Seat!=Cards) Tables[Seat].bInk=true;
     PC.CurrentMouseCursor=Over ? EMouseCursor::Hand : EMouseCursor::Default;
 }
 
@@ -959,6 +1016,13 @@ void FPryorsBetTables::Click(APryorsPlayerController& PC,bool bBack)
     if (!bBack && Mouse(PC,X,Y))
         for (int32 I=Touches.Num()-1;I>=0;--I) if (Touches[I].Box.IsInside(FVector2f(X,Y))) { Touch(PC,Touches[I].Id); return; }
     if (!Over || bExchange) return;
+    if (Seat==Fight)
+    {
+        if (bBack || !Venue.IsValid()) return;
+        if (!Venue->Taking()) { Tell(Venue->Phase ? TEXT("Bets closed") : TEXT("No fights yet")); return; }
+        if (Counter.IsValid()) Counter->ServerOrder(Venue->Serial,Over->At,Worths[Pick]);
+        return;
+    }
     if (bBack) { if (FStake* Old=StakeAt(*Over,false)) TakeBack(*Old); return; }
     if (Have[Pick]<=0) { Tell(Held()+Pouch>=Worths[0] ? TEXT("No chips / Exchange") : TEXT("Out of money")); return; }
     FStake* Stake=StakeAt(*Over,true);
@@ -988,6 +1052,12 @@ void FPryorsBetTables::Exchange(int32 Value)
         if (Tab && Have[Value]>0) Tell(TEXT("Pouch full"));
         return;
     }
+    if (bServerWallet)
+    {
+        if (!Counter.IsValid()) { Tell(TEXT("Could not save")); return; }
+        Counter->ServerOrder(Counter->Revision,-1,Tab ? -Worth : Worth);
+        return;
+    }
     if (!Save(Tab ? Worth : -Worth,Tab ? -Worth : Worth)) { Tell(TEXT("Could not save")); return; }
     Have[Value]+=Tab ? -1 : 1;
 }
@@ -1003,7 +1073,14 @@ void FPryorsBetTables::ExchangeAll()
         Moved[I]=FMath::Min<int64>(Have[I],(PryorsCity::FBase::PouchMost-InPouch-Sum)/Worths[I]);
         Sum+=int64(Moved[I])*Worths[I];
     }
+    if (bServerWallet && Tab) Sum=FMath::Min<int64>(50000,Held());
     if (!Sum) { if (Tab && Held()) Tell(TEXT("Pouch full")); return; }
+    if (bServerWallet)
+    {
+        if (!Counter.IsValid()) { Tell(TEXT("Could not save")); return; }
+        Counter->ServerOrder(Counter->Revision,-1,int32(Tab ? -Sum : Sum));
+        return;
+    }
     if (!Save(Tab ? Sum : -Sum,Tab ? -Sum : Sum)) { Tell(TEXT("Could not save")); return; }
     for (int32 I=0;I<Values;++I) Have[I]+=Tab ? -Moved[I] : Moved[I];
     if (Tab && Held()) Tell(TEXT("Pouch full"));
@@ -1014,6 +1091,12 @@ TArray<FPryorsBetTables::FHint> FPryorsBetTables::Hints() const
     TArray<FHint> Out;
     const auto Row=[&](FKey Key,const TCHAR* Name,const TCHAR* What,bool bOn,bool bRight=false) { Out.Add({Key,Name,What,bOn,bRight}); };
     const bool bCards=Seat==Cards,bBetting=bCards ? CardPhase==EPhase::Bet : WheelPhase==EPhase::Bet;
+    if (Seat==Fight)
+    {
+        Row(EKeys::Tab,TEXT("Tab"),TEXT("Exchange"),true,true);
+        Row(EKeys::BackSpace,TEXT("Backspace"),TEXT("Leave"),true,true);
+        return Out;
+    }
     if (bCards && !bBetting)
     {
         Row(EKeys::E,TEXT("E"),TEXT("Hit (card)"),Can(EAct::Hit));
@@ -1043,6 +1126,7 @@ void FPryorsBetTables::Key(APryorsPlayerController& PC,const FKey& Pressed)
     if (Pressed==EKeys::Tab) { if (!bCards || bBetting) bExchange=!bExchange; return; }
     const FKey Digits[]={EKeys::One,EKeys::Two,EKeys::Three,EKeys::Four,EKeys::Five};
     for (int32 I=0;I<Values;++I) if (Pressed==Digits[I]) { Pick=I; return; }
+    if (Seat==Fight) return;
     if (Pressed==EKeys::R && bBetting) ClearBets();
     if (!bCards) return;
     if (Pressed==EKeys::E) { if (bBetting) Deal(); else Act(EAct::Hit); }
@@ -1086,6 +1170,27 @@ void FPryorsBetTables::DrawInk(APryorsPlayerController& PC)
                 }
                 Layout::FRect Words;
                 if (Layout::Box(*Over,Words)) Pen.Frame(Words,4);
+            }
+        }
+        else if (Seat==Fight)
+        {
+            const auto* Bout=Venue.Get();
+            if (!Bout || !Bout->Phase) Pen.Say(TEXT("No fights yet"),246,188,42,EFace::Name);
+            else
+            {
+                for (int I=0;I<2;++I)
+                {
+                    const double X=244+488*I;
+                    const int64 Total=Bout->Pool[0]+Bout->Pool[1];
+                    const double Odds=FMath::Max(1.,.95*Total/Bout->Pool[I]);
+                    Pen.Say(Bout->NamesOnPaper[I],X,84,38,EFace::Name);
+                    Pen.Say(FString::Printf(TEXT("%s  %.2fx"),*PryorsText::Show(TEXT("Pays")),Odds),X,157,44,EFace::Label);
+                    Pen.Say(Said(TEXT("On table"),Bout->Pool[I]-PryorsCasino::FFightBook::Float),X,219,34,EFace::Label);
+                    if (MyPick==I && MyStake) Pen.Say(Said(TEXT("Your bet"),MyStake),X,296,36,EFace::Label);
+                    Pen.Say(FString::FromInt(Bout->Wins[I]),X,405,42,EFace::Label);
+                    if (Over && Over->At==I && Bout->Taking()) Pen.Frame({30.+458*I,34,458,326},5);
+                }
+                Pen.Say(Said(Bout->Taking() ? TEXT("Bet now") : TEXT("Time"),Bout->Seconds),870,409,26,EFace::Label);
             }
         }
         else if (CardPhase!=EPhase::Bet && !Round.Hands.empty())
@@ -1169,17 +1274,18 @@ void FPryorsBetTables::Draw(AHUD& HUD,UCanvas& Canvas,const APryorsPlayerControl
     const bool bCards=Seat==Cards,bBetting=bCards ? CardPhase==EPhase::Bet : WheelPhase==EPhase::Bet;
 
     // What is left to bet, what happened, and what is on the table.
-    if (bBetting && (!bCards || Base.Worth))
+    if (Seat!=Fight && bBetting && (!bCards || Base.Worth))
         Label(FString::FromInt(FMath::Max(0,FMath::CeilToInt32(bCards ? CardLeft : WheelLeft))),W*.5f,45,54,PryorsInk::Bone,1);
     if (Clock<ToldUntil && !Told.IsEmpty())
         PryorsNotice::Show(B,PryorsNotice::EKind::Info,Told,W*.5f,105,Alpha*FMath::Clamp(float(FMath::Min(Clock-ToldAt,ToldUntil-Clock)/.16),0.f,1.f));
     Label(PryorsText::Show(TEXT("On table")),W-36,36,20,PryorsInk::Steel,2);
     Label(Money(Staked()),W-36,68,40,PryorsInk::Bone,2);
-    if (Over && !bCards) Label(FString::Printf(TEXT("%s %d %s 1"),*PryorsText::Show(TEXT("Pays")),Wheels::Pays(Over->Kind),*PryorsText::Show(TEXT("to"))),W-36,102,20,PryorsInk::Bone,2);
+    if (bServerWallet && ChangeLeft) Label(PryorsText::Show(TEXT("Chips"))+TEXT(" ")+Money(Held()),W-36,106,22,PryorsInk::Bone,2);
+    if (Over && Seat==Wheel) Label(FString::Printf(TEXT("%s %d %s 1"),*PryorsText::Show(TEXT("Pays")),Wheels::Pays(Over->Kind),*PryorsText::Show(TEXT("to"))),W-36,102,20,PryorsInk::Bone,2);
 
-    if (bBetting) for (int32 I=0;I<Values;++I)
+    if (bBetting || Seat==Fight) for (int32 I=0;I<Values;++I)
     {
-        const float X=W*.5f+(I-2)*90,Y=H-118-(I==Pick ? 10 : 0);
+        const float X=BoardIndex>=0 ? 70 : W*.5f+(I-2)*90,Y=(BoardIndex>=0 ? H*.5f+(I-2)*111 : H-118)-(I==Pick ? 10 : 0);
         const bool bHot=Zone(TouchChip+I,X-39,Y-34,78,92);
         Chip(X,Y,31,I,Alpha*(!Have[I] ? .22f : I==Pick || bHot ? 1.f : .6f));
         Label(FString::FromInt(Have[I]),X,Y+46,20,PryorsInk::Bone.CopyWithNewOpacity(I==Pick ? 1.f : .7f),1);
@@ -1252,5 +1358,5 @@ void FPryorsBetTables::Draw(AHUD& HUD,UCanvas& Canvas,const APryorsPlayerControl
     Mark(PryorsInk::EMark::Dab,L+Pad-6,T+457,Wide+12,104,Dark);
     Write(Every,L+Pad+Wide*.5f,T+492,25,PryorsInk::Bone,1,EFace::Name);
     Zone(TouchAll,L+Pad,T+470,Wide,46);
-    Write(PryorsText::Show(TEXT("Balance"))+TEXT(" ")+Money(Pouch),L+Size-Pad,T+492,24,Dark,2,EFace::Label);
+    Write(PryorsText::Show(TEXT("Balance"))+TEXT(" ")+Money(bServerWallet && Tab ? Held() : Pouch),L+Size-Pad,T+492,24,Dark,2,EFace::Label);
 }

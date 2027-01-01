@@ -186,9 +186,15 @@ struct FPryorsBetProbe
             if (Waited>1) Shot(TEXT("8-fight.png"));
             if (Waited<1.5) break;
             Press(PC,PryorsKeys::Get(EPryorsAction::Use));
-            Check(!T.Seated(),TEXT("nothing to join without a fight"));
+            Check(T.Seat==FT::Fight,TEXT("fight paper available alone"));
+            Stage=20; Waited=0; bShot=false; break;
+        case 20:
+            if (Waited>1.8) Shot(TEXT("8-empty.png"));
+            if (Waited<2.4) break;
+            Press(PC,EKeys::BackSpace);
+            Check(!T.Seated(),TEXT("left the empty fight paper"));
             Stand(PC,P,FT::Cards);
-            Next(); break;
+            Stage=11; Waited=0; bShot=false; break;
         case 11:
             if (Waited<.6) break;
             Press(PC,PryorsKeys::Get(EPryorsAction::Use));

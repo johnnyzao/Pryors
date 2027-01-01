@@ -343,6 +343,39 @@ for kind, v in entries:
         else:
             obstacles.append(solids[-1])
 
+# One fixed 21 m square encloses both stairs, their vehicle barriers and walking space.
+town_header = (ROOT / "Source/Pryors/Visuals/PryorsTestTown.h").read_text(encoding="utf-8")
+fx, fy = map(int, re.search(r"FightPlot\{(-?\d+),(-?\d+),0\}", town_header).groups())
+fight = rect(fx, fy, 2100, 2100)
+if not any(a <= fight[0] and b <= fight[1] and c >= fight[2] and d >= fight[3]
+           for (a, b, c, d), finish in ground if finish == "setts"):
+    fail("fight plot needs clear cobbles on all sides")
+for zone, z in RESERVED.items():
+    if hit(fight, z):
+        fail("fight plot overlaps", zone)
+for r, finish in ground:
+    if finish != "setts" and hit(fight, r):
+        fail("fight plot crosses", finish)
+# The watchmaker is built separately from the town macros. Include the west road,
+# outer guard, steps and the estate (including the projecting doorstep).
+west = {"watchmaker": (-11850, -4650, -9590, -1650),
+        "west driving lanes": (-14500, -6000, -12050, 6000),
+        "guard wall": (-15000, -9800, -14900, 9800),
+        "footbridge": (-15228, -240, -14672, 240)}
+for name, box in west.items():
+    if hit(fight, box):
+        fail("fight plot overlaps", name)
+if not (-18460 < fight[0] and fight[2] < -15000 and -4460 < fight[1] and fight[3] < 560):
+    fail("fight plot leaves the west slab")
+route = [(-5120, 0), (-14950, 0), (-15650, 0), (-15650, fy), (fx + 520, fy)]
+for name, r, base, top in solids:
+    if base < 560 and top > 0 and hit(fight, r):
+        fail("fight plot obstructed by", name)
+    for (x, y), (u, v) in zip(route, route[1:]):
+        if base < HEAD and hit(r, rect((x+u)/2, (y+v)/2, abs(x-u)+140, abs(y-v)+140)):
+            fail("walk to fight plot obstructed by", name)
+RESERVED["fight stand"] = fight
+
 assert len(gallery) == 40
 assert len(dispensary) == 88
 for name, r, base, top in solids:
@@ -509,19 +542,28 @@ if any(b - a > 45 for a, b in zip([0] + steps, steps)):
 
 if draw:
     from PIL import Image, ImageDraw
-    k = 1 / 14
-    at = lambda r: [(r[0] + 12500) * k, (r[1] + 7000) * k, (r[2] + 12500) * k, (r[3] + 7000) * k]
-    im = Image.new("RGB", (int(25000 * k), int(14000 * k)), "#e9dfc9")
+    k = 1 / 17
+    at = lambda r: [(r[0] + 19000) * k, (r[1] + 7000) * k, (r[2] + 19000) * k, (r[3] + 7000) * k]
+    im = Image.new("RGB", (int(32000 * k), int(14000 * k)), "#e9dfc9")
     p = ImageDraw.Draw(im)
     tone = {"road": "#5c6470", "paving": "#c9c2b4", "floor": "#d8cdb8", "foam": "#ffffff", "concrete": "#b9b6ae", "setts": "#a39a8c", "turf": "#8aa066"}
     for r, finish in ground:
         p.rectangle(at(r), fill=tone.get(finish, "#cccccc"))
+    for label, box in west.items():
+        p.rectangle(at(box), fill="#786f68" if label == "watchmaker" else "#a5a19c", outline="#504a45")
+        p.text(at(box)[:2], label, fill="#ffffff")
     for zone, z in RESERVED.items():
         p.rectangle(at(z), outline="#c0504d")
         p.text((at(z)[0] + 3, at(z)[1] + 2), zone, fill="#a03030")
     for name, r, base, top in solids:
         if base < HEAD:
             p.rectangle(at(r), fill={"room": "#22324f", "soli": "#7a5534", "piec": "#d9822b", "buil": "#8f6fa8", "prop": "#2f7d6b", "cash": "#4f9d45", "mode": "#3f7f3f", "wall": "#6b6b6b", "home": "#b5651d"}[name[:4]])
+    p.line([at((x, y, x, y))[:2] for x, y in route], fill="#0b6157", width=3)
+    for off in (-595, 595):
+        p.rectangle(at(rect(fx-195, fy+off, 1010, 210)), fill="#37434b")
+        p.rectangle(at(rect(fx+40, fy+off*795/595, 540, 190)), fill="#67737b")
+    p.rectangle(at(rect(fx-595, fy, 210, 980)), fill="#37434b")
+    p.ellipse(at(rect(fx, fy, 780, 780)), fill="#dbb58a", outline="#342f2b", width=4)
     im.save(draw)
 
 if failures:

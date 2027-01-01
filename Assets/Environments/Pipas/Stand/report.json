@@ -1,0 +1,29 @@
+{
+ "LOD0": {
+  "SM_FightStand_Frame_LOD0": 5884,
+  "total": 5884,
+  "size_cm": [
+   1012.57,
+   1780.0,
+   340.0
+  ]
+ },
+ "LOD1": {
+  "SM_FightStand_Frame_LOD1": 2698,
+  "total": 2698,
+  "size_cm": [
+   1012.57,
+   1780.0,
+   340.0
+  ]
+ },
+ "LOD2": {
+  "SM_FightStand_Frame_LOD2": 1802,
+  "total": 1802,
+  "size_cm": [
+   1012.57,
+   1780.0,
+   340.0
+  ]
+ }
+}

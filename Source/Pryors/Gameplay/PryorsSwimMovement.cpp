@@ -1,5 +1,6 @@
 #include "PryorsSwimMovement.h"
 #include "PryorsCharacter.h"
+#include "PryorsGameState.h"
 #include "PryorsMaps.h"
 #include "Engine/World.h"
 #include "Misc/CommandLine.h"
@@ -34,6 +35,11 @@ bool UPryorsSwimMovement::Eligible() const
 
 bool UPryorsSwimMovement::NeedsRecovery() const
 {
+    // Pipas has dry, walkable ground below the water recovery plane.
+    // LobbyMode checks support under the actual walker or vehicle instead.
+    const UWorld* World=GetWorld();
+    if (const auto* State=World ? World->GetGameState<APryorsGameState>() : nullptr; State && State->bLobby)
+        return false;
     if (!UpdatedComponent) return true;
     const FVector P=UpdatedComponent->GetComponentLocation();
     return Water.Recover(P.X,P.Y,P.Z,Eligible());

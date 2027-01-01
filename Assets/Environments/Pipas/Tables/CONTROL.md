@@ -2,6 +2,8 @@
 
 State: look approved by the player on 30 December 2026. In the yard of Pipas.
 
+The [hill decision](../Hill/CONTROL.md) of 1 January 2027 keeps all three tables and their prompts in the same places. The fight table serves the same book as the three papers on the hill. Both stand variants reuse the existing table atlas.
+
 | Table | Size, W x D x H | Triangles, LOD0 / 1 / 2 |
 | --- | --- | --- |
 | Roulette | 300 x 140 x 248 cm | 4316 / 2278 / 868 |

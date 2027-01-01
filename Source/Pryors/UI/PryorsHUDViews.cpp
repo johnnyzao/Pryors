@@ -157,8 +157,12 @@ namespace PryorsHUDCanvas
         if (!Config.Visible) return;
         const float L=MiniColumn::L,T=MiniColumn::T,W=MiniColumn::W*Config.Scale,H=MiniColumn::H*Config.Scale;
         // The whole yard, with the screen at the top.
-        const double Tall=Far-Near+8,Metre=H/Tall,MidX=(Left+Right)/2,MidY=(Near+Far)/2;
-        const auto At=[&](double X,double Y) { return FVector2D(L+W*.5+(X-MidX)*Metre,T+H*.5-(Y-MidY)*Metre); };
+        const auto View=Hill::Fit(W,H,16); // Includes the rotated arrow at minimum HUD scale.
+        const auto At=[&](double X,double Y)
+        {
+            const FSpot Q=View.Map(X,Y);
+            return FVector2D(L+Q.X,T+Q.Y);
+        };
         const auto Block=[&](double X,double Y,double Wide,double Deep,double Turn,const FLinearColor& Tint)
         {
             const FHouse Place{X,Y,Turn};
@@ -173,7 +177,23 @@ namespace PryorsHUDCanvas
         };
         B.Panel(L,T,W,H,Paint(0x262a33,.65f*Config.Opacity),3);
         const auto Ground=Paint(0x8f8878,.92f),House=Paint(0xd8d3c6),Line=Paint(0xb9b2a1);
-        Block(MidX,MidY,Right-Left-4,Far-Near-4,0,Ground);
+        Block((Left+Right)/2,(Near+Far)/2,Right-Left-4,Far-Near-4,0,Ground);
+        const auto Stroke=[&](const auto& A,const auto& D,double Width,const FLinearColor& Tint)
+        {
+            const auto U=At(A.X,A.Y),V=At(D.X,D.Y);
+            B.Line(U.X,U.Y,V.X,V.Y,Tint.CopyWithNewOpacity(Tint.A*Config.Opacity),Width);
+        };
+        // Trace the actual concave perimeter. A fan would paint across the two joins.
+        for (int I=0;I<Hill::Count;++I)
+            Stroke(Hill::Edge[I],Hill::Edge[(I+1)%Hill::Count],1,Line);
+        for (int I=1;I<UE_ARRAY_COUNT(Hill::Climb);++I)
+            Stroke(Hill::Climb[I-1],Hill::Climb[I],View.Scale*Hill::PathWidth,House);
+        for (const auto& Deck:Hill::Decks)
+            Block((Deck.X0+Deck.X1)/2,(Deck.Y0+Deck.Y1)/2,Deck.X1-Deck.X0,Deck.Y1-Deck.Y0,0,House);
+        for (const auto& Flight:Hill::Flights)
+            Block((Flight.X0+Flight.X1)/2,(Flight.Y0+Flight.Y1)/2,std::abs(Flight.X1-Flight.X0),Flight.Y1-Flight.Y0,0,Line);
+        const auto SandCentre=At(Ring.X,Ring.Y);
+        B.Ring(SandCentre.X,SandCentre.Y,Hill::SandRadius*View.Scale,Paper.CopyWithNewOpacity(Config.Opacity),1.5f);
         for (int32 I=0;I<Bays;++I) Block(Bay(I).X-Pitch/2,Bay(I).Y,.35,5,0,Line);
         for (int32 Row=0;Row<Rows;++Row) Block(Post(Row,Columns).X,Bay(Row*Columns).Y,.35,5,0,Line);
         Block(Bar.X,Bar.Y,BarWide,BarDeep,Bar.Turn,House);
@@ -192,11 +212,12 @@ namespace PryorsHUDCanvas
         }
         for (const auto* Ally : Team.Allies)
         {
-            const auto Q=Inside(Ally->GetActorLocation());
+            const auto Q=Inside(Ally->Ride ? Ally->Ride->GetActorLocation() : Ally->GetActorLocation());
             B.Shape(Q.X,Q.Y,6,false,Night);
             B.Shape(Q.X,Q.Y,4,false,Mint);
         }
-        MiniArrow(B,Inside(Player.GetActorLocation()),Player.GetActorRotation().Yaw);
+        const AActor& Mover=Player.Ride ? static_cast<const AActor&>(*Player.Ride) : Player;
+        MiniArrow(B,Inside(Mover.GetActorLocation()),Mover.GetActorRotation().Yaw);
         for (const auto& M : Team.Markers)
         {
             const auto Q=Inside(M.Point);

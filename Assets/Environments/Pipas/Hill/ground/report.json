@@ -1,0 +1,489 @@
+{
+  "zone_version": 4,
+  "zone_sha256": "1e2adedde3bd06106c15113c8965c91681c095c78af59251b4490297da22a3c3",
+  "source_triangles": 2332,
+  "source_card_triangles": 1176,
+  "levels": [
+    {
+      "triangles": 4544,
+      "vertices": 2295,
+      "outer_edges": 44,
+      "interior_open_edges": 0,
+      "min_area_m2": 0.0033572181973795523,
+      "area_m2": 2766486.5935458257,
+      "steepest_deg": 67.37135158638532,
+      "changed_collision_faces": 0,
+      "card_triangles": 2330,
+      "min_card_angle_deg": 22.73061063006348,
+      "flat_cards": 204
+    },
+    {
+      "triangles": 4296,
+      "vertices": 2171,
+      "outer_edges": 44,
+      "interior_open_edges": 0,
+      "min_area_m2": 0.0033572181973795523,
+      "area_m2": 2766486.593545825,
+      "steepest_deg": 67.37135158638532,
+      "changed_collision_faces": 0,
+      "card_triangles": 2228,
+      "min_card_angle_deg": 22.73061063006348,
+      "flat_cards": 204
+    },
+    {
+      "triangles": 4038,
+      "vertices": 2042,
+      "outer_edges": 44,
+      "interior_open_edges": 0,
+      "min_area_m2": 0.0033572181973795523,
+      "area_m2": 2766486.593545829,
+      "steepest_deg": 67.37135158638532,
+      "changed_collision_faces": 0,
+      "card_triangles": 1948,
+      "min_card_angle_deg": 22.73061063006348,
+      "flat_cards": 204
+    }
+  ],
+  "collision": {
+    "shapes": 1,
+    "hulls": 0,
+    "triangles": 1580,
+    "vertices": 840,
+    "boundary_edges": 98,
+    "covered_triangles": 2690,
+    "max_error_cm": 1.7962016837955028,
+    "buffer_m": 4.8,
+    "mode": "CTF_USE_COMPLEX_AS_SIMPLE",
+    "walk": {
+      "way_up": {
+        "triangles_clipped": 31,
+        "max_deg": 0.0,
+        "grade_error_cm": 9.536743172944284e-06
+      },
+      "fighters_way": {
+        "triangles_clipped": 27,
+        "max_deg": 5.710596258684627,
+        "grade_error_cm": 1.317224754682722
+      },
+      "second_exit": {
+        "triangles_clipped": 49,
+        "max_deg": 11.066560360711561,
+        "grade_error_cm": 1.899011578541443
+      },
+      "waiting_height_error_cm": 2.384185782133841e-06,
+      "knot_error_cm": 0.658611289932276,
+      "approach_pitch_deg": 28.072486935852957
+    },
+    "fbx_error_bound_cm": 1.7962016837955028
+  },
+  "walk": {
+    "way_up": {
+      "triangles_clipped": 62,
+      "max_deg": 2.1605884429114975e-10,
+      "grade_error_cm": 2.0237145292867353e-10
+    },
+    "fighters_way": {
+      "triangles_clipped": 48,
+      "max_deg": 5.710593137501567,
+      "grade_error_cm": 9.170442183403793e-12
+    },
+    "second_exit": {
+      "triangles_clipped": 157,
+      "max_deg": 11.06656076379936,
+      "grade_error_cm": 0.8175200809568323
+    },
+    "waiting_height_error_cm": 0.0,
+    "knot_error_cm": 8.030936471392636e-06,
+    "approach_pitch_deg": 28.072486935852957
+  },
+  "earth": {
+    "fill_m3": 459.8254709900971,
+    "cut_m3": 613.3385733445484,
+    "max_fill_m": 2.4000000000000057,
+    "max_cut_m": 2.7372978088012623,
+    "changed_m2": 3309.9227267553492
+  },
+  "previous_collision": {
+    "hulls": 2199,
+    "covered_triangles": 2927,
+    "max_error_cm": 3.77982617427719e-06,
+    "buffer_m": 4.8,
+    "low": [
+      -36.8,
+      -33.8
+    ],
+    "high": [
+      82.8,
+      76.8
+    ],
+    "fbx_error_bound_cm": 5.104337000849668e-05,
+    "source_shell_triangles": 20504
+  },
+  "plants_moved": 119,
+  "cards_moved": 23,
+  "unchanged_sha256": {
+    "surface.json": "c7a3a9b22f8d137c2c23a63a597eefb637963820fb4f3df3742d90ec9b6331c4",
+    "lod1.json": "e89d9fc4e156c39511b655f07c9f4ae5cb43b1357872202273935ba4df799b79",
+    "lod2.json": "4899e56f17937f93b7eb23c23734b1cfb6f02ce61e8cbd9780070c05588bdf99",
+    "cards0.json": "342e7082419d4e42cec4386a73fd44dd8d8361e01008001ef21fa3d14fa82265",
+    "cards1.json": "fbc80957278f4579e17242010dfff6c61f5241481c242c7212aacbea1c530a1d",
+    "cards2.json": "0e3e254bcc573de90ebe68ee21b4c4af2b602be5165a3b77162fd320f3a0eda3",
+    "cards.json": "aec300e119b13cbbcce1ade65a2b3477ebb00d3cfdf251c835e067c0bda71b31",
+    "plants.json": "2c2248d1d9906148271ab40c8306efca767311d5a7d0187b1f00d69ae5d0e0b8"
+  },
+  "fbx": [
+    {
+      "name": "SM_Pipas_Miradouro_Land.fbx",
+      "triangles": 4544,
+      "ucx": 0,
+      "bytes": 127820
+    },
+    {
+      "name": "SM_Pipas_Miradouro_Cards.fbx",
+      "triangles": 2330,
+      "ucx": 0,
+      "bytes": 97084
+    },
+    {
+      "name": "SM_Pipas_Miradouro_Contact.fbx",
+      "triangles": 1580,
+      "ucx": 0,
+      "bytes": 54092
+    },
+    {
+      "name": "SM_Pipas_Miradouro_Land_LOD1.fbx",
+      "triangles": 4296,
+      "ucx": 0,
+      "bytes": 120908
+    },
+    {
+      "name": "SM_Pipas_Miradouro_Cards_LOD1.fbx",
+      "triangles": 2228,
+      "ucx": 0,
+      "bytes": 94220
+    },
+    {
+      "name": "SM_Pipas_Miradouro_Land_LOD2.fbx",
+      "triangles": 4038,
+      "ucx": 0,
+      "bytes": 113884
+    },
+    {
+      "name": "SM_Pipas_Miradouro_Cards_LOD2.fbx",
+      "triangles": 1948,
+      "ucx": 0,
+      "bytes": 85852
+    }
+  ],
+  "seams": {
+    "yard": {
+      "samples": 7332,
+      "missing": 0,
+      "max_error_cm": 0.8746343977891466
+    },
+    "edge": {
+      "samples": 20065,
+      "missing": 0,
+      "max_error_cm": 1.4903438690854607
+    },
+    "way_up": {
+      "samples": 738,
+      "missing": 0,
+      "max_error_cm": 0.9780081276688544
+    },
+    "fighters_way": {
+      "samples": 681,
+      "missing": 0,
+      "max_error_cm": 1.3172242155262248
+    },
+    "second_exit": {
+      "samples": 1080,
+      "missing": 0,
+      "max_error_cm": 1.6399988264506504
+    },
+    "earth_joins": {
+      "original_south_foot": {
+        "samples": 77,
+        "visible_to_level_cm": 2.384185782133841e-06,
+        "contact_to_level_cm": 0.7026391607978244
+      },
+      "original_north_foot": {
+        "samples": 77,
+        "visible_to_level_cm": 2.384185782133841e-06,
+        "contact_to_level_cm": 2.384185782133841e-06
+      },
+      "approach_1_foot": {
+        "samples": 145,
+        "visible_to_level_cm": 0.0,
+        "contact_to_level_cm": 0.0
+      },
+      "approach_1_top": {
+        "samples": 145,
+        "visible_to_level_cm": 1.1920929021691506e-06,
+        "contact_to_level_cm": 1.1920928910669204e-06
+      },
+      "approach_2_foot": {
+        "samples": 145,
+        "visible_to_level_cm": 1.1920928910669204e-06,
+        "contact_to_level_cm": 1.1920928910669204e-06
+      },
+      "approach_2_top": {
+        "samples": 145,
+        "visible_to_level_cm": 2.384185782133841e-06,
+        "contact_to_level_cm": 2.3841858043383013e-06
+      },
+      "approach_3_foot": {
+        "samples": 145,
+        "visible_to_level_cm": 2.384185782133841e-06,
+        "contact_to_level_cm": 2.384185782133841e-06
+      },
+      "approach_3_top": {
+        "samples": 145,
+        "visible_to_level_cm": 9.536743128535363e-06,
+        "contact_to_level_cm": 9.536743128535363e-06
+      },
+      "bridge": {
+        "samples": 129,
+        "visible_to_level_cm": 9.536743172944284e-06,
+        "contact_to_level_cm": 9.536743172944284e-06
+      }
+    },
+    "stand": {
+      "inputs": {
+        "walk.py": "b67049f7542643175997f0b9be635c3a80224ad721417cc6ce0f9426ea30da1a",
+        "prop.json": "21458834f7018e4e9c5ae5767ce2557743be92195039441a8eca2eb0800edd41",
+        "stairs.json": "0d13ec37eec15bd2357abae43281e707390bc65c11f9b58194b0549c8392d7ae",
+        "audit.json": "bae14ccf3de3ee10085f0ff97f5259943f2d795f8cd63c390acec5ee03233c7b"
+      },
+      "paths": 10,
+      "samples": 29884,
+      "foot_error_cm": 1.5367868647715568
+    }
+  },
+  "guard_ring": {
+    "in_range": 36,
+    "points": [
+      {
+        "k": 0,
+        "visual_cm": -2.384185782133841e-06,
+        "contact_cm": -2.384185782133841e-06,
+        "in_range": true
+      },
+      {
+        "k": 1,
+        "visual_cm": -2.384185782133841e-06,
+        "contact_cm": -2.384185782133841e-06,
+        "in_range": true
+      },
+      {
+        "k": 2,
+        "visual_cm": -2.384185782133841e-06,
+        "contact_cm": -2.384185782133841e-06,
+        "in_range": true
+      },
+      {
+        "k": 3,
+        "visual_cm": -2.384185782133841e-06,
+        "contact_cm": -2.384185782133841e-06,
+        "in_range": true
+      },
+      {
+        "k": 4,
+        "visual_cm": -2.384185782133841e-06,
+        "contact_cm": -2.384185782133841e-06,
+        "in_range": true
+      },
+      {
+        "k": 5,
+        "visual_cm": -2.384185782133841e-06,
+        "contact_cm": -2.384185782133841e-06,
+        "in_range": true
+      },
+      {
+        "k": 6,
+        "visual_cm": -2.384185782133841e-06,
+        "contact_cm": -2.384185782133841e-06,
+        "in_range": true
+      },
+      {
+        "k": 7,
+        "visual_cm": -2.384185782133841e-06,
+        "contact_cm": -2.384185782133841e-06,
+        "in_range": true
+      },
+      {
+        "k": 8,
+        "visual_cm": -2.384185782133841e-06,
+        "contact_cm": -2.384185782133841e-06,
+        "in_range": true
+      },
+      {
+        "k": 9,
+        "visual_cm": -2.384185782133841e-06,
+        "contact_cm": -2.384185782133841e-06,
+        "in_range": true
+      },
+      {
+        "k": 10,
+        "visual_cm": -2.384185782133841e-06,
+        "contact_cm": -2.384185782133841e-06,
+        "in_range": true
+      },
+      {
+        "k": 11,
+        "visual_cm": -2.384185782133841e-06,
+        "contact_cm": -2.384185782133841e-06,
+        "in_range": true
+      },
+      {
+        "k": 12,
+        "visual_cm": -2.384185782133841e-06,
+        "contact_cm": -2.384185782133841e-06,
+        "in_range": true
+      },
+      {
+        "k": 13,
+        "visual_cm": -2.384185782133841e-06,
+        "contact_cm": -2.384185782133841e-06,
+        "in_range": true
+      },
+      {
+        "k": 14,
+        "visual_cm": -2.384185782133841e-06,
+        "contact_cm": -2.384185782133841e-06,
+        "in_range": true
+      },
+      {
+        "k": 15,
+        "visual_cm": -2.384185782133841e-06,
+        "contact_cm": -2.384185782133841e-06,
+        "in_range": true
+      },
+      {
+        "k": 16,
+        "visual_cm": -2.384185782133841e-06,
+        "contact_cm": -2.384185782133841e-06,
+        "in_range": true
+      },
+      {
+        "k": 17,
+        "visual_cm": -2.384185782133841e-06,
+        "contact_cm": -2.384185782133841e-06,
+        "in_range": true
+      },
+      {
+        "k": 18,
+        "visual_cm": -2.384185782133841e-06,
+        "contact_cm": -2.384185782133841e-06,
+        "in_range": true
+      },
+      {
+        "k": 19,
+        "visual_cm": -2.384185782133841e-06,
+        "contact_cm": -2.384185782133841e-06,
+        "in_range": true
+      },
+      {
+        "k": 20,
+        "visual_cm": -2.384185782133841e-06,
+        "contact_cm": -2.384185782133841e-06,
+        "in_range": true
+      },
+      {
+        "k": 21,
+        "visual_cm": -2.384185782133841e-06,
+        "contact_cm": -2.384185782133841e-06,
+        "in_range": true
+      },
+      {
+        "k": 22,
+        "visual_cm": -2.384185782133841e-06,
+        "contact_cm": -2.384185782133841e-06,
+        "in_range": true
+      },
+      {
+        "k": 23,
+        "visual_cm": -2.384185782133841e-06,
+        "contact_cm": -2.384185782133841e-06,
+        "in_range": true
+      },
+      {
+        "k": 24,
+        "visual_cm": -2.384185782133841e-06,
+        "contact_cm": -2.384185782133841e-06,
+        "in_range": true
+      },
+      {
+        "k": 25,
+        "visual_cm": -2.384185782133841e-06,
+        "contact_cm": -2.384185782133841e-06,
+        "in_range": true
+      },
+      {
+        "k": 26,
+        "visual_cm": -2.384185782133841e-06,
+        "contact_cm": -2.384185782133841e-06,
+        "in_range": true
+      },
+      {
+        "k": 27,
+        "visual_cm": -2.384185782133841e-06,
+        "contact_cm": -2.384185782133841e-06,
+        "in_range": true
+      },
+      {
+        "k": 28,
+        "visual_cm": -2.384185782133841e-06,
+        "contact_cm": -2.384185782133841e-06,
+        "in_range": true
+      },
+      {
+        "k": 29,
+        "visual_cm": -2.384185782133841e-06,
+        "contact_cm": -2.384185782133841e-06,
+        "in_range": true
+      },
+      {
+        "k": 30,
+        "visual_cm": -2.384185782133841e-06,
+        "contact_cm": -2.384185782133841e-06,
+        "in_range": true
+      },
+      {
+        "k": 31,
+        "visual_cm": -2.384185782133841e-06,
+        "contact_cm": -2.384185782133841e-06,
+        "in_range": true
+      },
+      {
+        "k": 32,
+        "visual_cm": -2.384185782133841e-06,
+        "contact_cm": -2.384185782133841e-06,
+        "in_range": true
+      },
+      {
+        "k": 33,
+        "visual_cm": -2.384185782133841e-06,
+        "contact_cm": -2.384185782133841e-06,
+        "in_range": true
+      },
+      {
+        "k": 34,
+        "visual_cm": -2.384185782133841e-06,
+        "contact_cm": -2.384185782133841e-06,
+        "in_range": true
+      },
+      {
+        "k": 35,
+        "visual_cm": -2.384185782133841e-06,
+        "contact_cm": -2.384185782133841e-06,
+        "in_range": true
+      }
+    ],
+    "max_error_cm": 2.384185782133841e-06,
+    "inputs": {
+      "PryorsBout.cpp": "62bfc9575af9e102ebf65ca975d97c660730d41c9e7ba711b73b59a83eec0cb6",
+      "PryorsMatinePlan.h": "ed3df53c8b43db280b82a6d449e9ff1df0b6a7eb39588b6867bcbc96730b1c78"
+    }
+  }
+}

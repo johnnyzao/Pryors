@@ -526,7 +526,7 @@ namespace PryorsHUDCanvas
                 const auto Mini=PryorsMinimap::Read();
                 const float MapOffset=Mini.Visible ? (Mini.Scale-1.f)*MiniColumn::H : -MiniColumn::Mode+MiniColumn::T;
                 if (Mini.Visible) DrawYard(B,P,PC,Overlay);
-                const FVector Here=P.GetActorLocation();
+                const FVector Here=P.Ride ? P.Ride->GetActorLocation() : P.GetActorLocation();
                 B.Say(PryorsType::Upper(PryorsText::Show(TEXT("Way out"))),Left,MiniColumn::Mode+MapOffset,18,Sand,170);
                 B.Say(FString::Printf(TEXT("%.0f m"),FMath::Max(0.,PryorsMatinePlan::Room(Here.Y/100,Here.X/100))),
                     Left+MiniColumn::W,MiniColumn::Mode+MapOffset,19,Paper,74,2);

@@ -433,13 +433,14 @@ void APryorsPlayerController::ServerPracticeCargo_Implementation(uint8 Action)
     {
         const int32 Amount=PocketCash();
         if (Amount<=0) return;
+        if (Amount>PryorsTrade::Limit-SafeCash) { CityNotice(TEXT("Cargo safe full"),true); return; }
         FieldPack.RemoveAll([this](const FPryorsFieldItem& Item)
         {
             if (Item.Kind!=PryorsFieldGrid::Cash) return false;
             for (int32& Key:FieldShortcuts) if (Key==Item.Id) Key=0;
             return true;
         });
-        SafeCash=FMath::Min(PryorsTrade::Limit,SafeCash+Amount);
+        SafeCash+=Amount;
         Post->MulticastSale(FPryorsBlock::Origin+SafePoint+FVector(0,0,100),1);
         CityNotice(TEXT("Cash secured in safe"));
         ForceNetUpdate();

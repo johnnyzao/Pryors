@@ -128,6 +128,7 @@
 {TEXT("/Game/Pryors/Environments/Pipas/Tables/SM_BetPaperBlackjack"), {1852, 67}},
 {TEXT("/Game/Pryors/Environments/Pipas/Tables/SM_BetPaperFight"), {1872, 67}},
 {TEXT("/Game/Pryors/Environments/Pipas/Tables/SM_BetPaperRoulette"), {1872, 67}},
+{TEXT("/Game/Pryors/Environments/Pipas/Tables/SM_FightHillStand"), {9374, -1}},
 {TEXT("/Game/Pryors/Environments/Pipas/Tables/SM_FightStand"), {5884, -1}},
 {TEXT("/Game/Pryors/Environments/Plantation/SM_PlantationGrate"), {756, 67}},
 {TEXT("/Game/Pryors/Environments/Plantation/SM_PlantationGuns"), {2586, 67}},

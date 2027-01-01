@@ -64,8 +64,15 @@ private:
     static double Left(const APryorsPlayerController& PC);
     // Looking at the map.
     TSet<TWeakObjectPtr<APryorsPlayerController>> Away;
-    // The last place of each player inside the yard.
-    struct FInside { FVector At; double Yaw=0; };
+    // Manual map use stays in place, even in the outer margin.
+    TSet<TWeakObjectPtr<APryorsPlayerController>> Crossed;
+    struct FInside
+    {
+        FVector At;
+        double Yaw,FloorZ;
+        TWeakObjectPtr<UPrimitiveComponent> Floor;
+        TWeakObjectPtr<APryorsCar> Vehicle;
+    };
     TMap<TWeakObjectPtr<APryorsPlayerController>,FInside> Inside;
     bool bFell=false;
 };

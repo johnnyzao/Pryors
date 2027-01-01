@@ -418,6 +418,7 @@ private:
     friend struct FPryorsDamageTest;
     friend struct FPryorsFieldProbeAccess;
     friend struct FPryorsCargoTest;
+    friend class APryorsFightDesk;
     friend struct FPryorsLootTest;
     friend struct FPryorsHomeKitProbe;
     friend struct FPryorsLobbySafeProbe;

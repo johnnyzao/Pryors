@@ -1,4 +1,5 @@
 #include "PryorsSettings.h"
+#include "PryorsBout.h"
 #include "PryorsMinimap.h"
 #include "PryorsArena.h"
 #include "PryorsTide.h"
@@ -893,6 +894,12 @@ bool APryorsPlayerController::InputKey(const FInputKeyEventArgs& Args)
         if (Args.Event==IE_Pressed) PryorsFlatMap::Press(Args.Key);
         return true;
     }
+    if (IsLocalController())
+        if (auto* Bout=APryorsBout::Find(GetWorld()); Bout && Bout->Panel.Seated())
+        {
+            if (Args.Event==IE_Pressed || Args.Event==IE_DoubleClick) Bout->Panel.Key(*this,Args.Key);
+            return true;
+        }
     // Film cans own input until closed. Do not send Escape to settings or E back to the cans.
     if (IsLocalController())
         if (auto* Lobby=GetWorld()->GetAuthGameMode<APryorsLobbyMode>(); Lobby && Lobby->Modal())
@@ -1079,6 +1086,20 @@ bool APryorsPlayerController::InputKey(const FInputKeyEventArgs& Args)
         {
             MenuKeys.Add(Key);
             return true;
+        }
+        if (Runner && !Trading() && !bSettingsOpen && !bMapOpen && !FieldOpen() &&
+            Args.Event==IE_Pressed && PryorsKeys::Is(EPryorsAction::Use,Key))
+        {
+            if (auto* Bout=APryorsBout::Find(GetWorld()))
+            {
+                const int32 PlaceIndex=Bout->PlaceFor(*Runner);
+                if (PlaceIndex>=0) return Bout->Panel.JoinBoard(*this,*Bout,PlaceIndex);
+                if (PlaceIndex==-2)
+                {
+                    if (auto* Desk=APryorsFightDesk::For(*this)) Desk->ServerSign();
+                    return true;
+                }
+            }
         }
         if (Runner && !Trading() && !bSettingsOpen && !bMapOpen && !FieldOpen() &&
             Args.Event==IE_Pressed && CashKey(Key,Args.Event))

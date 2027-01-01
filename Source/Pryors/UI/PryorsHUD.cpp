@@ -446,6 +446,11 @@ void APryorsHUD::DrawHUD()
         PryorsPrompt::Action(Board,*Menu,Table,TEXT("E"),TEXT("Pick up cash"));
     }
     const auto* Lobby=World->GetAuthGameMode<APryorsLobbyMode>();
+    if (auto* Venue=APryorsBout::Find(World); Venue && Menu && Venue->Panel.Seated())
+    {
+        Venue->Panel.Draw(*this,*Canvas,*Menu);
+        return;
+    }
     if (Lobby && Lobby->Modal())
     {
         if (Menu && !bMenu) Lobby->Draw(*this,*Canvas,Board,*Menu);
@@ -953,6 +958,13 @@ void APryorsHUD::DrawHUD()
             if (Menu->FieldReady() && !Menu->bCashNear && !bHacking) FurnitureCaption();
         }
         GS->Block->Draw(Board,*Menu,*P,*GS,Width,Height);
+        if (!bMap && !Menu->FieldOpen())
+            if (const auto* Venue=APryorsBout::Find(World))
+            {
+                const int32 PlaceIndex=Venue->PlaceFor(*P);
+                if (PlaceIndex!=INDEX_NONE)
+                    PryorsPrompt::Action(Board,*Menu,Venue->PromptPoint(PlaceIndex),PlaceIndex==-2 ? TEXT("Fight queue") : TEXT("Fight bets"));
+            }
         // Small bare letters at the edge while the fight lasts. Health stays where it always is.
         if (const auto* Bout=bMap ? nullptr : APryorsBout::Of(*P))
         {

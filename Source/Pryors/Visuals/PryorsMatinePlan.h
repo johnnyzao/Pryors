@@ -12,16 +12,59 @@ namespace PryorsMatinePlan
 
     // The yard. It has no fence: the map opens all the way round it, this far from its edge.
     constexpr double Left=-22,Right=38,Near=-6,Far=62,Margin=10;
-    // Metres left before the map opens. Below zero the player is out.
+    struct FHouse { double X,Y,Turn; };
+    #include "PryorsHill.inl"
+
+    namespace Hill
+    {
+        static_assert(Edge[LowerJoin].Y==Near-Margin && Edge[UpperJoin].X==Right+Margin &&
+            Min.X==Left-Margin && Max.Y==Far+Margin);
+
+        // A single, solid, vehicle-only volume extends through both exposed sides.
+        constexpr bool Pedestrian(double X,double Y) { return X>=CarLimit && Y<=CarTop; }
+
+        // Local centimetres on the flat floor, either side of the open lane.
+        // Five rows stop short of the bank. The last six sites flank the gallery.
+        constexpr FSpot ExitSite(int I)
+        {
+            return {-515.-87*(I<30 ? I/6 : (I-30)/2),
+                (I%2 ? 1 : -1)*(I<30 ? 145.+87*((I%6)/2) : 406.)};
+        }
+
+        struct FProjection
+        {
+            double Scale,OriginX,OriginY;
+            FSpot Map(double X,double Y) const { return {OriginX+X*Scale,OriginY-Y*Scale}; }
+        };
+        inline FProjection Fit(double W,double H,double Pad)
+        {
+            const double Scale=std::fmin((W-2*Pad)/(Max.X-Min.X),(H-2*Pad)/(Max.Y-Min.Y));
+            return {Scale,(W-(Max.X+Min.X)*Scale)/2,(H+(Max.Y+Min.Y)*Scale)/2};
+        }
+    }
+
+    // Only exposed segments count. Half-open crossings count a vertex once.
     inline double Room(double X,double Y)
     {
-        return std::fmin(std::fmin(X-(Left-Margin),Right+Margin-X),std::fmin(Y-(Near-Margin),Far+Margin-Y));
+        bool Inside=false;
+        double Best=0;
+        for (int I=0;I<Hill::Count;++I)
+        {
+            const FSpot A=Hill::Edge[I],B=Hill::Edge[(I+1)%Hill::Count];
+            const double DX=B.X-A.X,DY=B.Y-A.Y,U=X-A.X,V=Y-A.Y;
+            const double Along=DX*U+DY*V,Length2=DX*DX+DY*DY,Cross=DX*V-DY*U;
+            if ((A.Y>Y)!=(B.Y>Y) && ((Cross>0)==(DY>0))) Inside=!Inside;
+            // Do the axial subtractions directly to retain the old numbers.
+            const double Distance=Along<=0 ? std::hypot(U,V) : Along>=Length2 ? std::hypot(X-B.X,Y-B.Y) :
+                DX==0 ? std::abs(U) : DY==0 ? std::abs(V) : std::abs(Cross)/std::sqrt(Length2);
+            if (!I || Distance<Best) Best=Distance;
+        }
+        return Inside || Best==0 ? Best : -Best;
     }
 
     constexpr FSpot Arrival{0,1.5};
 
     // The snack bar and the ticket booth stand turned. Along is their width and Out runs to the back.
-    struct FHouse { double X,Y,Turn; };
     constexpr FHouse Bar{-6.6,19.6,40*Pi/180},Booth{-7,5.6,62*Pi/180};
     inline FSpot At(const FHouse& House,double Along,double Out)
     {
@@ -62,7 +105,9 @@ namespace PryorsMatinePlan
     }
 
     // The ring of the fist fights: lorry tyres and chain, to the right of the cars. One way in looks at the tables.
-    constexpr FHouse Ring{32.5,9,0};
+    constexpr FHouse Ring=Hill::Centre;
+    // Local to the ring. The two outer flights rise towards the rear.
+    constexpr double StandFront=-3.1,StandInner=4.9,StandOuter=7,StandStairs=8.9,StandDeck=2.4;
     // Middle of the tyres, middle of the drums and half the angle of a way in.
     constexpr double RingTyres=3.88,RingDrums=5.85,RingWay=17.5*Pi/180;
 

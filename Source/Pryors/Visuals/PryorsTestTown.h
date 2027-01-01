@@ -7,6 +7,8 @@ class AActor;
 // The town of the TestZone: streets, shops, houses, cover and firing line, from PryorsTestTownPlan.inl.
 namespace PryorsTestTown
 {
+    // The west cobbled plot, outside the driving loop. Local centimetres.
+    inline const FVector FightPlot{-17000,-2800,0};
     // Furniture that opens. The server spawns it, everything else is built locally on each machine.
     enum class EStock : uint8 { Default, Computers, Phones, PurpleHouse, WatchCounter, StoneCounter, GoldSafe, Market, LegendaryJeweller, Dispensary, CedarEstate, HouseY };
     struct FPiece

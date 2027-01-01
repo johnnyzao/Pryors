@@ -1,5 +1,6 @@
 #include "Heists/Missions/HeistMissions.h"
 #include "PryorsTrade.h"
+#include "PryorsBout.h"
 #include "PryorsMaps.h"
 #include "PryorsShops.h"
 #include "PryorsRoles.h"
@@ -235,6 +236,7 @@ double APryorsCharacter::RecoveryWait(int32 Id,double Now,float& Duration) const
 
 void APryorsPlayerController::StartUse(APryorsCharacter& Runner,int32 Id)
 {
+    if (Id==PryorsTrade::MedicKit && APryorsBout::Of(Runner)) return;
     if (Runner.InCustody() || Runner.Surrendered()) return;
     if (Runner.Swimming()) return;
     using namespace PryorsTrade;
@@ -368,6 +370,7 @@ void APryorsPlayerController::TradeTick(APryorsCharacter* Runner)
     const int32 Id=Applying;
     Applying=0;
     FinishGesture();
+    if (Id==MedicKit && APryorsBout::Of(*Runner)) { FieldApplying=0; return; }
     if (Wear(Id)) { FinishOrder(Id,false); return; }
     const auto InUse=[this](const FPryorsFieldItem& Item){return Item.Id==FieldApplying;};
     auto* FieldItem=FieldPack.FindByPredicate(InUse);

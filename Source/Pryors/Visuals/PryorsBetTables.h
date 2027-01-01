@@ -22,13 +22,16 @@ struct FPryorsBetTables
 {
     enum ETable : int32 { Wheel, Cards, Fight, Count };
     static constexpr int32 Values=5;
-    static constexpr int32 Worths[Values]={50,100,500,1000,2500};
+    static constexpr auto Worths=PryorsCasino::FFightBook::Chips;
     using FChips=TStaticArray<int32,Values>;
 
     void Start(UWorld& World);
+    bool JoinBoard(APryorsPlayerController& PC,class APryorsBout& Bout,int32 Index);
+    void Balance(const class APryorsFightDesk& Desk,const FString& Message);
     void Tick(APryorsPlayerController& PC,float Dt);
     // The visit ends. A hand in play stands as it is and is paid.
     void Quit();
+    bool AtFightPaper() const { return Seat==Fight; }
     bool Seated() const { return Seat!=INDEX_NONE; }
     bool Join(APryorsPlayerController& PC,int32 Table);
     // False with something at stake. By force the round is settled at once.
@@ -134,14 +137,19 @@ private:
     int64 OwedNotes=0,OwedChips=0;
     double TryAt=0;
 
+    TWeakObjectPtr<class APryorsBout> Venue;
+    TWeakObjectPtr<class APryorsFightDesk> Counter;
+    int32 BoardIndex=INDEX_NONE,MyStake=0,MyPick=-1;
+    double RedrawAt=0;
     // The player.
+    bool bServerWallet=false;
     int32 Seat=INDEX_NONE;
     double SeatedFor=0,ShowIn=0;
     FVector EyeFrom=FVector::ZeroVector,EyeTo=FVector::ZeroVector,LookFrom=FVector::ZeroVector,LookTo=FVector::ZeroVector;
     float Glide=1;
     FChips Have=FChips(InPlace,0);
     int32 Pouch=0,Pick=2,Tab=0;
-    int32 InPouch=0;
+    int32 InPouch=0,ChangeLeft=0;
     bool bExchange=false;
     TOptional<PryorsBetLayout::FPlace> Over;
     // Set only by the probe, which has no mouse.

@@ -20,6 +20,8 @@
 #include "EngineUtils.h"
 #include "GameFramework/CharacterMovementComponent.h"
 #include "Components/PrimitiveComponent.h"
+#include "Components/BoxComponent.h"
+#include "Components/CapsuleComponent.h"
 #include "Kismet/GameplayStatics.h"
 
 void APryorsLobbyMode::Travel(UObject* Context)
@@ -49,8 +51,30 @@ void APryorsLobbyMode::BeginPlay()
     TravelArt=PryorsFlatMap::PreloadArt();
     Games.Start(*GetWorld());
     Tables.Start(*GetWorld());
+#if !UE_BUILD_SHIPPING
+    if (PryorsMatine::HillBaseline())
+    {
+        GetWorld()->SpawnActor<APryorsBout>(PryorsMatine::Point(32.5,9),FRotator(0,90,0));
+        return;
+    }
+#endif
+    // SweepDrive and IsParkingBlocked query WorldDynamic. Leave wheel probes,
+    // characters, visibility and the camera alone. No pocket behind the stand.
+    {
+        namespace H=PryorsMatinePlan::Hill;
+        auto* Guard=NewObject<UBoxComponent>(this);
+        Guard->SetBoxExtent(FVector(H::CarTop-H::Min.Y,H::Max.X-H::CarLimit,4*PryorsMatinePlan::Margin)*50.);
+        Guard->SetWorldLocation(PryorsMatine::Point((H::CarLimit+H::Max.X)/2,(H::CarTop+H::Min.Y)/2));
+        Guard->SetCollisionEnabled(ECollisionEnabled::QueryOnly);
+        Guard->SetCollisionObjectType(ECC_WorldStatic);
+        Guard->SetCollisionResponseToAllChannels(ECR_Ignore);
+        Guard->SetCollisionResponseToChannel(ECC_WorldDynamic,ECR_Block);
+        Guard->SetGenerateOverlapEvents(false);
+        Guard->SetCanEverAffectNavigation(false);
+        Guard->RegisterComponent();
+    }
     // Its ways in lie along the width of the yard, which is Y in the world.
-    GetWorld()->SpawnActor<APryorsBout>(PryorsMatine::Point(PryorsMatinePlan::Ring.X,PryorsMatinePlan::Ring.Y),
+    GetWorld()->SpawnActor<APryorsBout>(PryorsMatine::Point(PryorsMatinePlan::Ring.X,PryorsMatinePlan::Ring.Y,PryorsMatinePlan::Hill::SandZ),
         FRotator(0,90-FMath::RadiansToDegrees(PryorsMatinePlan::Ring.Turn),0));
     UE_LOG(LogTemp,Display,TEXT("PRYORS_LOBBY ready"));
 }
@@ -70,6 +94,7 @@ void APryorsLobbyMode::Logout(AController* Exiting)
         ReleasePlayer(*PC);
         Away.Remove(PC);
         Inside.Remove(PC);
+        Crossed.Remove(PC);
     }
     Super::Logout(Exiting);
 }
@@ -251,6 +276,29 @@ void APryorsLobbyMode::ReleasePlayer(APryorsPlayerController& PC)
     PendingCars.Remove(Key);
 }
 
+namespace
+{
+    // Start near the known feet, never on a roof or the gallery over a fighter.
+    bool PipasFloor(UWorld& World,const FVector& Feet,const FCollisionQueryParams& Query,FHitResult& Hit,double Reach=45.)
+    {
+        const FVector Up(0,0,Reach);
+        return World.LineTraceSingleByChannel(Hit,Feet+Up,Feet-Up,ECC_Pawn,Query) && !Hit.bStartPenetrating &&
+            Hit.ImpactNormal.Z>=.75 && !Cast<APawn>(Hit.GetActor()) && !Cast<APryorsCar>(Hit.GetActor());
+    }
+
+    bool BelowPipas(const APryorsCharacter& Walker)
+    {
+        const AActor* Mover=Walker.Ride ? static_cast<const AActor*>(Walker.Ride.Get()) : &Walker;
+        const FVector At=Mover->GetActorLocation();
+        if (At.Z>=-500) return false;
+        FCollisionQueryParams Query(SCENE_QUERY_STAT(PipasRescue),false,&Walker);
+        if (Walker.Ride) Query.AddIgnoredActor(Walker.Ride.Get());
+        // A low valley floor or a jump above it is legal. A miss below the
+        // terrain is a fall, including through a hole where no face was hit.
+        return !Walker.GetWorld()->LineTraceTestByChannel(At,At-FVector(0,0,5000),ECC_Pawn,Query);
+    }
+}
+
 void APryorsLobbyMode::Tick(float Dt)
 {
     Super::Tick(Dt);
@@ -278,10 +326,11 @@ void APryorsLobbyMode::Tick(float Dt)
         // What goes to the city may have changed.
         if (!Storage.IsOpen()) PC->EquipLobby(*Player);
     }
-    if (bFell || Player->GetActorLocation().Z<-500)
+    if (bFell)
     {
         bFell=false;
         Tables.Leave(*PC,true);
+        Inside.Remove(PC);
         ResetRunner(Player,true);
         return;
     }
@@ -289,13 +338,31 @@ void APryorsLobbyMode::Tick(float Dt)
     for (auto It=GetWorld()->GetPlayerControllerIterator();It;++It)
     {
         auto* Each=Cast<APryorsPlayerController>(It->Get());
-        const auto* Walker=Each ? Cast<APryorsCharacter>(Each->GetPawn()) : nullptr;
+        auto* Walker=Each ? Cast<APryorsCharacter>(Each->GetPawn()) : nullptr;
         if (!Walker || Away.Contains(Each)) continue;
+        if (BelowPipas(*Walker))
+        {
+            if (Each==PC) Tables.Leave(*Each,true);
+            if (Walker->Ride) Walker->Dismount(true);
+            Inside.Remove(Each);
+            ResetRunner(Walker,true);
+            continue;
+        }
         const double Room=Left(*Each);
         if (Room<0) { OpenMap(*Each); continue; }
         if (Room<PryorsMatinePlan::Margin) continue;
         const AActor* Mover=Walker->Ride ? static_cast<const AActor*>(Walker->Ride.Get()) : Walker;
-        Inside.Add(Each,FInside{Mover->GetActorLocation(),Mover->GetActorRotation().Yaw});
+        const FVector Here=Mover->GetActorLocation();
+        const auto* Ride=Walker->Ride.Get();
+        if (Ride ? (Ride->IsAirborne() || Ride->GetActorUpVector().Z<.92 ||
+                PryorsMatinePlan::Hill::Pedestrian(Here.Y/100,Here.X/100)) :
+                !Walker->GetCharacterMovement()->IsMovingOnGround()) continue;
+        FCollisionQueryParams Query(SCENE_QUERY_STAT(PipasSave),false,Walker);
+        if (Ride) Query.AddIgnoredActor(Ride);
+        const double Half=Ride ? 73. : Walker->GetCapsuleComponent()->GetScaledCapsuleHalfHeight();
+        FHitResult Floor;
+        if (!PipasFloor(*GetWorld(),Here-FVector(0,0,Half),Query,Floor,Ride ? 24. : 12.)) continue;
+        Inside.Add(Each,FInside{Here,Mover->GetActorRotation().Yaw,Floor.ImpactPoint.Z,Floor.GetComponent(),Walker->Ride.Get()});
     }
 }
 
@@ -312,6 +379,7 @@ void APryorsLobbyMode::OpenMap(APryorsPlayerController& PC)
     auto* Player=Cast<APryorsCharacter>(PC.GetPawn());
     if (!Player || Away.Contains(&PC)) return;
     Away.Add(&PC);
+    if (Left(PC)<0) Crossed.Add(&PC);
     // Nobody goes on moving behind the map.
     if (APryorsCar* Car=Player->Ride)
     {
@@ -327,8 +395,11 @@ void APryorsLobbyMode::Return(APryorsPlayerController& PC)
     if (!Away.Remove(&PC)) return;
     auto* Player=Cast<APryorsCharacter>(PC.GetPawn());
     // Opened with the key, the player never left the yard and stays where they are.
+    if (!Crossed.Remove(&PC) || !Player) return;
     const FInside* Last=Inside.Find(&PC);
-    if (!Player || !Last || Left(PC)>=PryorsMatinePlan::Margin) return;
+    const auto Start=PryorsMatine::Start();
+    const FInside Arrival{Start.GetLocation(),Start.Rotator().Yaw,Start.GetLocation().Z,{},{}};
+    if (!Last || !Last->Floor.IsValid()) Last=&Arrival;
     // Facing out, they would leave again at the next step.
     const FVector Ahead=Last->At+FRotator(0,Last->Yaw,0).Vector()*100;
     const bool bOut=PryorsMatinePlan::Room(Ahead.Y/100,Ahead.X/100)<PryorsMatinePlan::Room(Last->At.Y/100,Last->At.X/100);
@@ -347,17 +418,32 @@ void APryorsLobbyMode::Return(APryorsPlayerController& PC)
         FCollisionQueryParams Query(SCENE_QUERY_STAT(PipasCarReturn),false);
         Query.AddIgnoredActor(Car);
         Query.AddIgnoredActor(Player);
-        const auto CarFits=[&](const FVector& At)
+        const auto CarFits=[&](FVector& At)
         {
             if (PryorsMatinePlan::Room(At.Y/100,At.X/100)<PryorsMatinePlan::Margin) return false;
+            if (PryorsMatinePlan::Hill::Pedestrian(At.Y/100,At.X/100)) return false;
+            FHitResult Floor;
+            At.Z=Last->FloorZ;
+            if (!PipasFloor(*GetWorld(),At,Query,Floor) || Floor.ImpactNormal.Z<.97) return false;
+            At.Z=Floor.ImpactPoint.Z+73;
+            const auto Extent=Car->CollisionExtent();
+            for (double X : {-1.,1.}) for (double Y : {-1.,1.})
+            {
+                FHitResult Support;
+                const FVector Corner=Floor.ImpactPoint+Facing.RotateVector(FVector(X*Extent.X,Y*Extent.Y,0));
+                if (!PipasFloor(*GetWorld(),Corner,Query,Support,30.) || Support.ImpactNormal.Z<.9) return false;
+            }
             if (APryorsCar::IsParkingBlocked(*GetWorld(),Car->FleetIndex(),At,Query,Facing.Quaternion())) return false;
-            return !GetWorld()->OverlapBlockingTestByChannel(At,Facing.Quaternion(),ECC_Pawn,
-                FCollisionShape::MakeBox(Car->CollisionExtent()),Query);
+            // The hull already checked static geometry. Reserve space above
+            // the road for people without extending a tall roof below ground.
+            const double Bottom=-60,Top=Extent.Z;
+            return !GetWorld()->OverlapBlockingTestByChannel(At+FVector(0,0,(Bottom+Top)/2),Facing.Quaternion(),ECC_Pawn,
+                FCollisionShape::MakeBox(FVector(Extent.X,Extent.Y,(Top-Bottom)/2)),Query);
         };
-        bool bFound=CarFits(Free);
+        bool bFound=Last->Vehicle.Get()==Car && CarFits(Free);
         // The car stayed in the yard while the flat map was open. If another
         // player took its saved bay, find a clear nearby place before moving it.
-        for (int32 Ring=1;!bFound && Ring<=5;++Ring)
+        for (int32 Ring=1;!bFound && Last->Vehicle.Get()==Car && Ring<=5;++Ring)
         {
             const double Radius=Ring*240.;
             for (int32 Side=0;Side<12 && !bFound;++Side)
@@ -375,6 +461,7 @@ void APryorsLobbyMode::Return(APryorsPlayerController& PC)
             {
                 const FTransform Place=PryorsMatine::Bay(Bay);
                 Car->Stand(Place.GetLocation()+FVector(0,0,73),Place.Rotator().Yaw);
+                for (auto It=ReservedBays.CreateIterator();It;++It) if (It.Value()==Bay) It.RemoveCurrent();
                 ReservedBays.Add(&PC,Bay);
             }
             else
@@ -390,10 +477,26 @@ void APryorsLobbyMode::Return(APryorsPlayerController& PC)
     {
         Player->GetCharacterMovement()->StopMovementImmediately();
         const FRotator Facing(0,Yaw,0);
-        const FVector Base(Last->At.X,Last->At.Y,PryorsMatine::Start().GetLocation().Z+100);
+        const FVector Base(Last->At.X,Last->At.Y,Last->FloorZ);
+        const auto* Body=Player->GetCapsuleComponent();
+        const double Half=Body->GetScaledCapsuleHalfHeight();
+        const auto Shape=FCollisionShape::MakeCapsule(Body->GetScaledCapsuleRadius(),Half);
+        FCollisionQueryParams Query(SCENE_QUERY_STAT(PipasOnFoot),false,Player);
+        const auto CanStand=[&](FVector& At)
+        {
+            if (PryorsMatinePlan::Room(At.Y/100,At.X/100)<PryorsMatinePlan::Margin) return false;
+            FHitResult Floor,Support;
+            if (!PipasFloor(*GetWorld(),At,Query,Floor)) return false;
+            const FVector Centre=Floor.ImpactPoint+FVector(0,0,Half);
+            if (!GetWorld()->SweepSingleByChannel(Support,Centre+FVector(0,0,30),Centre-FVector(0,0,8),
+                FQuat::Identity,ECC_Pawn,Shape,Query) || Support.bStartPenetrating ||
+                !Player->GetCharacterMovement()->IsWalkable(Support) ||
+                Cast<APawn>(Support.GetActor()) || Cast<APryorsCar>(Support.GetActor())) return false;
+            At=Support.Location+FVector(0,0,2.2);
+            return !GetWorld()->OverlapBlockingTestByChannel(At,FQuat::Identity,ECC_Pawn,Shape,Query);
+        };
         FVector Free=Base;
-        bool bFound=GetWorld()->FindTeleportSpot(Player,Free,Facing) &&
-            PryorsMatinePlan::Room(Free.Y/100,Free.X/100)>=PryorsMatinePlan::Margin;
+        bool bFound=CanStand(Free);
         // Another player may have occupied the saved position while this player
         // was looking at the map. Search nearby yard positions before resetting.
         for (int32 Ring=1;!bFound && Ring<=3;++Ring)
@@ -403,12 +506,10 @@ void APryorsLobbyMode::Return(APryorsPlayerController& PC)
             {
                 const double Angle=Side*PI/4.;
                 Free=Base+FVector(FMath::Cos(Angle)*Radius,FMath::Sin(Angle)*Radius,0);
-                if (PryorsMatinePlan::Room(Free.Y/100,Free.X/100)<PryorsMatinePlan::Margin) continue;
-                bFound=GetWorld()->FindTeleportSpot(Player,Free,Facing) &&
-                    PryorsMatinePlan::Room(Free.Y/100,Free.X/100)>=PryorsMatinePlan::Margin;
+                bFound=CanStand(Free);
             }
         }
-        if (!bFound || !Player->TeleportTo(Free,Facing)) ResetRunner(Player);
+        if (!bFound || !Player->TeleportTo(Free,Facing,false,true)) { ResetRunner(Player); return; }
     }
     PC.ClientSetRotation(FRotator(0,Yaw,0));
     Player->ForceNetUpdate();
@@ -470,8 +571,7 @@ bool APryorsLobbyMode::Use(APryorsPlayerController& PC,int32 Model,int32 Coat,in
             TEXT("Police / You are no longer on the list."));
         break;
     case Garage: RequestCar(PC,Model,Coat,Skin); break;
-    case Roulette: case Blackjack: Tables.Join(PC,Found-Roulette); break;
-    case Fights: break;
+    case Roulette: case Blackjack: case Fights: Tables.Join(PC,Found-Roulette); break;
     default: PC.CityNotice(TEXT("Group / Nobody else is here yet.")); break;
     }
     // Closed counters and an empty group have no physical action.
@@ -527,8 +627,7 @@ void APryorsLobbyMode::Draw(AHUD& HUD,UCanvas& Canvas,const PryorsHUDCanvas::FHU
             // To the right of the body, which would hide it.
             const FVector Aside=FRotationMatrix(FRotator(0,PC.GetControlRotation().Yaw,0)).GetUnitAxis(EAxis::Y);
             const FVector Edge=Stand-Side*FMath::Sign(Across)*34+Aside*48+FVector(0,0,Place.High*100);
-            // Nobody fights in the yard yet, so that table has nothing to take.
-            if (Found==Fights) PryorsPrompt::Action(Board,PC,Edge,PryorsPrompt::Locked,TEXT("No fights yet"));
+            if (Found==Fights) PryorsPrompt::Action(Board,PC,Edge,TEXT("Fight bets"));
             else PryorsPrompt::Action(Board,PC,Edge,Found==Roulette ? TEXT("Roulette") : TEXT("Blackjack"));
             return;
         }

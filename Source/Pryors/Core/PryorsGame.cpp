@@ -1,4 +1,5 @@
 #include "PryorsGame.h"
+#include "PryorsFightDesk.h"
 #include "PryorsArena.h"
 #include "PryorsProgress.h"
 #include "Heists/PryorsCaseWatch.h"
@@ -1173,6 +1174,7 @@ void APryorsGameMode::ResolveGarageVisit(APryorsPlayerController& PC)
 
 void APryorsGameMode::LeavePlay(AController* Exiting)
 {
+    if (auto* PC=Cast<APryorsPlayerController>(Exiting)) APryorsFightDesk::Depart(*PC);
     // Restore the courier before the case check and the engine's pawn destruction.
     if (auto* Aircraft=Cast<APryorsHelicopter>(Exiting->GetPawn())) Aircraft->Disembark(true);
     // Includes TestZone deliveries and borrowed vehicles parked away from the player.

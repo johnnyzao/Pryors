@@ -1,0 +1,147 @@
+{
+  "zone_version": 4,
+  "zone_sha256": "1e2adedde3bd06106c15113c8965c91681c095c78af59251b4490297da22a3c3",
+  "source_triangles": 2332,
+  "source_card_triangles": 1176,
+  "levels": [
+    {
+      "triangles": 4544,
+      "vertices": 2295,
+      "outer_edges": 44,
+      "interior_open_edges": 0,
+      "min_area_m2": 0.0033572181973795523,
+      "area_m2": 2766486.5935458257,
+      "steepest_deg": 67.37135158638532,
+      "changed_collision_faces": 0,
+      "card_triangles": 2330,
+      "min_card_angle_deg": 22.73061063006348,
+      "flat_cards": 204
+    },
+    {
+      "triangles": 4296,
+      "vertices": 2171,
+      "outer_edges": 44,
+      "interior_open_edges": 0,
+      "min_area_m2": 0.0033572181973795523,
+      "area_m2": 2766486.593545825,
+      "steepest_deg": 67.37135158638532,
+      "changed_collision_faces": 0,
+      "card_triangles": 2228,
+      "min_card_angle_deg": 22.73061063006348,
+      "flat_cards": 204
+    },
+    {
+      "triangles": 4038,
+      "vertices": 2042,
+      "outer_edges": 44,
+      "interior_open_edges": 0,
+      "min_area_m2": 0.0033572181973795523,
+      "area_m2": 2766486.593545829,
+      "steepest_deg": 67.37135158638532,
+      "changed_collision_faces": 0,
+      "card_triangles": 1948,
+      "min_card_angle_deg": 22.73061063006348,
+      "flat_cards": 204
+    }
+  ],
+  "collision": {
+    "hulls": 2199,
+    "covered_triangles": 2927,
+    "max_error_cm": 3.77982617427719e-06,
+    "buffer_m": 4.8,
+    "low": [
+      -36.8,
+      -33.8
+    ],
+    "high": [
+      82.8,
+      76.8
+    ],
+    "fbx_error_bound_cm": 5.104337000849668e-05,
+    "source_shell_triangles": 20504
+  },
+  "walk": {
+    "way_up": {
+      "triangles_clipped": 62,
+      "max_deg": 2.1605884429114975e-10,
+      "grade_error_cm": 2.0237145292867353e-10
+    },
+    "fighters_way": {
+      "triangles_clipped": 48,
+      "max_deg": 5.710593137501567,
+      "grade_error_cm": 9.170442183403793e-12
+    },
+    "second_exit": {
+      "triangles_clipped": 157,
+      "max_deg": 11.06656076379936,
+      "grade_error_cm": 0.8175200809568323
+    },
+    "waiting_height_error_cm": 0.0,
+    "knot_error_cm": 8.030936471392636e-06,
+    "approach_pitch_deg": 28.072486935852957
+  },
+  "earth": {
+    "fill_m3": 459.8254709900971,
+    "cut_m3": 613.3385733445484,
+    "max_fill_m": 2.4000000000000057,
+    "max_cut_m": 2.7372978088012623,
+    "changed_m2": 3309.9227267553492
+  },
+  "plants_moved": 119,
+  "cards_moved": 23,
+  "fbx": [
+    {
+      "name": "SM_Pipas_Miradouro_Land.fbx",
+      "triangles": 4544,
+      "ucx": 2199,
+      "max_ucx_coordinate_error_cm": 4.726354383421949e-05,
+      "bytes": 4754492
+    },
+    {
+      "name": "SM_Pipas_Miradouro_Cards.fbx",
+      "triangles": 2330,
+      "ucx": 0,
+      "max_ucx_coordinate_error_cm": 0.0,
+      "bytes": 97084
+    },
+    {
+      "name": "SM_Pipas_Miradouro_Land_LOD1.fbx",
+      "triangles": 4296,
+      "ucx": 0,
+      "max_ucx_coordinate_error_cm": 0.0,
+      "bytes": 120908
+    },
+    {
+      "name": "SM_Pipas_Miradouro_Cards_LOD1.fbx",
+      "triangles": 2228,
+      "ucx": 0,
+      "max_ucx_coordinate_error_cm": 0.0,
+      "bytes": 94220
+    },
+    {
+      "name": "SM_Pipas_Miradouro_Land_LOD2.fbx",
+      "triangles": 4038,
+      "ucx": 0,
+      "max_ucx_coordinate_error_cm": 0.0,
+      "bytes": 113884
+    },
+    {
+      "name": "SM_Pipas_Miradouro_Cards_LOD2.fbx",
+      "triangles": 1948,
+      "ucx": 0,
+      "max_ucx_coordinate_error_cm": 0.0,
+      "bytes": 85852
+    }
+  ],
+  "sha256": {
+    "surface.json": "c7a3a9b22f8d137c2c23a63a597eefb637963820fb4f3df3742d90ec9b6331c4",
+    "lod1.json": "e89d9fc4e156c39511b655f07c9f4ae5cb43b1357872202273935ba4df799b79",
+    "lod2.json": "4899e56f17937f93b7eb23c23734b1cfb6f02ce61e8cbd9780070c05588bdf99",
+    "cards0.json": "342e7082419d4e42cec4386a73fd44dd8d8361e01008001ef21fa3d14fa82265",
+    "cards1.json": "fbc80957278f4579e17242010dfff6c61f5241481c242c7212aacbea1c530a1d",
+    "cards2.json": "0e3e254bcc573de90ebe68ee21b4c4af2b602be5165a3b77162fd320f3a0eda3",
+    "cards.json": "aec300e119b13cbbcce1ade65a2b3477ebb00d3cfdf251c835e067c0bda71b31",
+    "plants.json": "2c2248d1d9906148271ab40c8306efca767311d5a7d0187b1f00d69ae5d0e0b8",
+    "hulls.json": "39fe5e86fae9c5e38e66407efbfa24b3340185a31358103d639c0d342df6c1de"
+  }
+}

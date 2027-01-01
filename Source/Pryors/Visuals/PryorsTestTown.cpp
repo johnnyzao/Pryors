@@ -678,6 +678,20 @@ void PryorsTestTown::Build(AActor& Owner)
     PryorsTestTownParts::BuildCedarEstate(Town,Owner);
     PryorsTestTownParts::BuildCollectorHouse(Town);
     PryorsTestTownParts::BuildMarketHall(Town,Owner);
+    // West pedestrian apron. Bridge the wall at the end of the village street.
+    // The innermost step ends at -14691, clear of the outer lane line at -14100.
+    Town.Box({-16750,-1950,-80},{3500,5100,160},TEXT("shale"));
+    Town.Box({-18480,-1950,60},{40,5100,120},TEXT("concrete"));
+    for (double Side : {-1.,1.})
+    {
+        Town.Box({-16750,-1950+2530*Side,60},{3500,40,120},TEXT("concrete"));
+        for (int32 I=0;I<6;++I)
+        {
+            const double Height=(6-I)*18.;
+            Town.Box({-14950+Side*(69+I*38),0,Height*.5},{38,480,Height},TEXT("concrete"));
+        }
+    }
+    Town.Box({-14950,0,122},{100,480,4},TEXT("concrete"));
     // Independent pharmacy apron. Bridge the existing perimeter wall without cutting other routes.
     Town.Box(FVector(10000,12250,-80),FVector(4120,4900,160),TEXT("shale"));
     Town.Yard(10000,12250,.7,4120,4900,TEXT("Pad"));

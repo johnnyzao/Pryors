@@ -46,6 +46,44 @@ int main()
     std::mt19937 R(20261230);
     const auto Roll=[&]{ return std::uint32_t(R()); };
     {
+        FFightWallet Practice;
+        Money Debit=0;
+        Check(!Practice.Change(50,0,Debit) && Practice.Exchangeable(49)==0 && Practice.Exchangeable(50731)==50000,"real exchangeable balance",0);
+        Check(Practice.Change(500,1000,Debit) && Debit==500 && Practice.Change(-250,500,Debit,true,1) &&
+              !Practice.Notes && Practice.Chips==250,"partial with backpack return",0);
+        Check(Practice.Change(750,750,Debit,false,2) && Debit==750 && !Practice.Change(50,0,Debit) &&
+              Practice.Change(-500,0,Debit,false,3) && Practice.Notes==500 && Practice.Chips==500 &&
+              Practice.Change(500,0,Debit,false,4) && !Debit && !Practice.Notes && Practice.Chips==1000,"full pack credit spent once",0);
+        FFightWallet Return;
+        Return.Chips=1266;
+        Check(!Return.Hold(0,51) && !FFightBook().Place(0,0,51,1000,false),"only paper denominations",0);
+        Check(Return.Change(-1266,0,Debit,true,0) && !Return.Chips && Return.Delivered==1266,"cash out exact prize",0);
+        Return.Recover(1266); Return.Recover(1266);
+        Check(Return.Notes==1266 && !Return.Change(500,0,Debit,false,0) && Return.Change(500,0,Debit,false,1)
+              && !Return.Change(500,0,Debit,false,1) && Return.Chips+Return.Notes==1266,"reconnect and delayed replay",0);
+        Return.Delivered=90; Return.Recover(40);
+        Check(Return.Notes==806,"consumed delivery not restored",0);
+        FFightWallet Rich; Rich.Chips=Rich.Limit-1000000;
+        for (int I=0;I<25;++I) {
+            FFightBook Room;
+            Check(Room.Place(0,0,2500,Rich.Chips,false) && Rich.Hold(0,2500),"next book opens",I);
+            for (int J=1;J<=21;++J) Room.Place(J,1,2500,2500,false);
+            Check(Rich.Pay(Room.Return(Room.Bets[0],0)) && Rich.Chips<=Rich.Limit,"all accepted wins payable",I);
+        }
+        Check(Rich.Change(-50000,0,Debit) && Rich.Chips<Rich.Limit,"withdraw above buying ceiling",0);
+        FFightWallet A,C;
+        Money Used=0;
+        Check(A.Change(1000,1000,Used) && Used==1000 && !A.Change(50,0,Used),"exchange needs real funds",0);
+        C.Chips=1000;
+        FFightBook Live;
+        Check(A.Hold(0,500) && C.Hold(1,500) && !A.Hold(1,50) && !C.Hold(0,50),"one debit each",0);
+        Live.Place(0,0,500,1000,false);
+        Live.Place(1,1,500,1000,false);
+        Live.bOpen=false;
+        Check(!Live.Place(2,1,50,100,false) && A.Pay(Live.Return(Live.Bets[0],0)) &&
+              C.Pay(Live.Return(Live.Bets[1],0)) && !A.Pay(950),"closed and paid once",0);
+        Check(A.Chips+C.Chips+50==2000 && C.Hold(1,100) && C.Pay(C.Pending) && !C.Pay(100) && C.Chips==500,
+              "balances plus house, crash refund once",double(C.Chips));
         FFightBook B;
         Check(B.Place(1,0,1000,5000,false),"a bet is taken",double(B.Side(0)));
         Check(!B.Place(1,1,1000,5000,false),"one bet each",0);
@@ -59,7 +97,7 @@ int main()
         for (int T=0;T<200000;++T)
         {
             FFightBook X; const int N=1+Draw(Roll,23);
-            for (int I=0;I<N;++I) X.Place(I,int(Draw(Roll,2)),50+Draw(Roll,2451),1000000,false);
+            for (int I=0;I<N;++I) X.Place(I,int(Draw(Roll,2)),FFightBook::Chips[Draw(Roll,5)],1000000,false);
             for (int W=0;W<2;++W)
             {
                 Money In=0,Out=0;
