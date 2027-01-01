@@ -1,42 +1,72 @@
-const fs=require('fs')
-let out='#pragma once\n// Generated from the weapon GLBs by Tools/kill_icons.cjs. Coordinates on a 55 x 22 HUD grid.\nnamespace PryorsKillIcons\n{\n    struct FSpan { uint8 X,Y,W,H; };\n'
-const names=['MK4A','PX9S','R880','AWX','KA47','MX7','GR12','VX9','DesertHawk','R38','T45','LB6','G200']
-// Every weapon reads the GLB of the model in the game, in its own folder; flip is -1 when the barrel points along +X.
-// fine samples each pixel N x N and lights it from a third of coverage, so thin parts such as the trigger guard stay whole.
-const own={MK4A:{file:'Assets/Equipment/Weapons/MK4A/SM_MK4A.glb',flip:1,fine:4},PX9S:{file:'Assets/Equipment/Weapons/PX9S/SM_PX9S.glb',flip:1,fine:4},AWX:{file:'Assets/Equipment/Weapons/AWX/AWX.glb',flip:-1,fine:4},KA47:{file:'Assets/Equipment/Weapons/KA47/KA47.glb',flip:-1,fine:4},GR12:{file:'Assets/Equipment/Weapons/GR12/SM_GR12_Silhouette.glb',flip:-1},MX7:{file:'Assets/Equipment/Weapons/MX7/SM_MX7_Silhouette.glb',flip:-1},R880:{file:'Assets/Equipment/Weapons/R880/R880.glb',flip:-1},VX9:{file:'Assets/Equipment/Weapons/VX9/SM_VX9.glb',flip:-1},DesertHawk:{file:'Assets/Equipment/Weapons/DesertHawk/DesertHawk.glb',flip:-1}}
-for(const name of names.slice(9)) own[name]={file:`Assets/Equipment/Weapons/${name}/Base/export/SM_${name}.glb`,flip:-1,fine:4}
-for(const name of names){
- const b=fs.readFileSync(own[name]?.file||'Assets/Weapons/Shared/Models/'+name+'.glb'), end=20+b.readUInt32LE(12), j=JSON.parse(b.toString('utf8',20,end))
- function data(id){const a=j.accessors[id],v=j.bufferViews[a.bufferView],T=({5126:Float32Array,5123:Uint16Array,5125:Uint32Array})[a.componentType];return new T(b.buffer,b.byteOffset+end+8+(v.byteOffset||0)+(a.byteOffset||0),a.count*(a.type=='VEC3'?3:1))}
- const meshes=j.meshes.flatMap(m=>m.primitives).map(p=>[data(p.attributes.POSITION),data(p.indices)])
- if(own[name]){
-  meshes.length=0
-  for(const n of j.nodes)if(n.mesh!=null)for(const p of j.meshes[n.mesh].primitives){
-   const v=Float32Array.from(data(p.attributes.POSITION)),o=n.translation||[0,0,0]
-   for(let i=0;i<v.length;i++)v[i]=(v[i]+o[i%3])*(i%3?1:own[name].flip)
-   meshes.push([v,data(p.indices)])
-  }
- }
- let l=Infinity,r=-Infinity,t=-Infinity,d=Infinity
- for(const [v] of meshes)for(let i=0;i<v.length;i+=3){l=Math.min(l,v[i]);r=Math.max(r,v[i]);t=Math.max(t,v[i+1]);d=Math.min(d,v[i+1])}
- const f=own[name]?.fine||1,s=f*Math.min(55/(r-l),22/(t-d));let grid=Array.from({length:22*f},()=>Array(55*f).fill(0))
- for(const [v,idx] of meshes){
- const X=i=>27.5*f-s*(v[3*i]-(l+r)/2),Y=i=>11*f-s*(v[3*i+1]-(t+d)/2)
- for(let i=0;i<idx.length;i+=3){
- const a=idx[i],b=idx[i+1],c=idx[i+2],x=X(a),y=Y(a),u=X(b)-x,w=Y(b)-y,h=X(c)-x,k=Y(c)-y,det=u*k-w*h
- if(Math.abs(det)<1e-8)continue
- for(let py=Math.max(0,Math.floor(Math.min(y,y+w,y+k)));py<Math.min(22*f,Math.max(y,y+w,y+k));py++)
- for(let px=Math.max(0,Math.floor(Math.min(x,x+u,x+h)));px<Math.min(55*f,Math.max(x,x+u,x+h));px++){
- const m=((px+.5-x)*k-(py+.5-y)*h)/det,n=((py+.5-y)*u-(px+.5-x)*w)/det
- if(m>=0&&n>=0&&m+n<=1)grid[py][px]=1
- }
- }}
- if(f>1)grid=Array.from({length:22},(_,y)=>Array.from({length:55},(_,x)=>{let n=0;for(let j=0;j<f;j++)for(let i=0;i<f;i++)n+=grid[y*f+j][x*f+i];return n*3>=f*f?1:0}))
- const spans=[]
- grid.forEach((row,y)=>{for(let x=0;x<55;){if(!row[x]){x++;continue}let start=x;while(row[x])x++;let old=spans.find(p=>p[0]==start&&p[2]==x-start&&p[1]+p[3]==y);if(old)old[3]++;else spans.push([start,y,x-start,1])}})
- if(!spans.length)throw Error(name)
- console.log(name,spans.length);if(process.argv.includes(name))console.log(grid.map(row=>row.map(v=>v?'#':' ').join('')).join('\n'))
- out+='    inline constexpr FSpan '+name+'[]={\n        '+spans.map(s=>'{'+s+'}').join(',').replace(/((?:\{[^}]+\},){6})/g,'$1\n        ')+'\n    };\n'
-}
-out+='    inline TConstArrayView<FSpan> Weapon(uint8 Id)\n    {\n        switch (Id)\n        {\n'+names.map((n,i)=>'        case '+i+': return MakeArrayView('+n+');').join('\n')+'\n        default: return {};\n        }\n    }\n}\n'
-fs.writeFileSync(process.argv[2]||'Source/Pryors/UI/PryorsKillIcons.h',out)
+const {execFileSync} = require('node:child_process')
+const site = execFileSync('python', ['-B', '-c', 'import cv2,pathlib;print(pathlib.Path(cv2.__file__).parent.parent)']).toString().trim()
+const output = process.argv[2] || 'Source/Pryors/UI/PryorsKillIcons.h'
+execFileSync(process.env.BLENDER || 'blender', ['-b', '--factory-startup', '--python-exit-code', '1',
+  '--python-expr', String.raw`
+import bpy, sys, numpy as np
+from pathlib import Path
+sys.path.append(sys.argv[-2])
+import cv2
+
+names = 'MK4A PX9S R880 AWX KA47 MX7 GR12 VX9 DesertHawk R38 T45 LB6 G200'.split()
+
+def silhouette(name):
+    base = Path('Assets/Equipment/Weapons') / name / 'Base'
+    if name == 'MK4A':
+        base /= name
+    source = base / 'export' / f'SM_{name}_LOD0.fbx'
+    bpy.ops.wm.read_factory_settings(use_empty=True)
+    bpy.ops.import_scene.fbx(filepath=str(source.resolve(strict=True)), use_image_search=False)
+    parts = []
+    for obj in bpy.context.scene.objects:
+        if obj.type != 'MESH':
+            continue
+        mesh = obj.data
+        vertices = np.empty(len(mesh.vertices)*3, 'f')
+        mesh.vertices.foreach_get('co', vertices)
+        faces = np.empty(len(mesh.loop_triangles)*3, 'i')
+        mesh.loop_triangles.foreach_get('vertices', faces)
+        matrix = np.array(obj.matrix_world)
+        world = vertices.reshape(-1,3) @ matrix[:3,:3].T + matrix[:3,3]
+        parts.append(world[faces][:,[0,2]] * [1,-1])
+
+    # Preserve the approved 2400-pixel side mask and 8x coverage pass.
+    points = np.concatenate(parts).astype('f')
+    points -= points.min(0)
+    points *= np.float32(2399) / points[:,0].max()
+    height = round(points[:,1].max()) + 1
+    mask = np.zeros((height,2400), np.uint8)
+    for triangle in np.rint(points).astype('i').reshape(-1,3,2):
+        cv2.fillConvexPoly(mask, triangle, 255)
+    w = round(2400 * min(440/2400, 176/height))
+    h = round(height*w/2400)
+    canvas = np.zeros((176,440), np.uint8)
+    x, y = (440-w)//2, (176-h)//2
+    canvas[y:y+h,x:x+w] = cv2.resize(mask, (w,h), interpolation=cv2.INTER_AREA)
+    return cv2.resize(canvas, (55,22), interpolation=cv2.INTER_AREA) >= 85
+
+lines = ['#pragma once', '// Generated from thin LOD0 side projections by Tools/kill_icons.cjs. Coordinates on a 55 x 22 HUD grid.',
+         'namespace PryorsKillIcons', '{', '    struct FSpan { uint8 X,Y,W,H; };']
+for name in names:
+    spans = []
+    for y, row in enumerate(silhouette(name)):
+        for left, right in np.flatnonzero(np.diff(np.r_[False,row,False])).reshape(-1,2):
+            for span in spans:
+                x, top, width, height = span
+                if x == left and width == right-left and top+height == y:
+                    span[3] += 1
+                    break
+            else:
+                spans.append([left,y,right-left,1])
+    if not spans:
+        raise ValueError(name)
+    print(name, len(spans))
+    items = ['{%d,%d,%d,%d}' % tuple(s) for s in spans]
+    lines.append('    inline constexpr FSpan '+name+'[]={')
+    lines.append(',\n'.join('        '+','.join(items[i:i+6]) for i in range(0,len(items),6)))
+    lines.append('    };')
+lines.extend(['    inline TConstArrayView<FSpan> Weapon(uint8 Id)', '    {', '        switch (Id)', '        {'])
+lines.extend(f'        case {i}: return MakeArrayView({name});' for i,name in enumerate(names))
+lines.extend(['        default: return {};', '        }', '    }', '}', ''])
+Path(sys.argv[-1]).write_text('\n'.join(lines))
+`, '--', site, output], {stdio: 'inherit'})
