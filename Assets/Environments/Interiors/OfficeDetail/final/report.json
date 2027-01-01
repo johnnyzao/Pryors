@@ -1,0 +1,29 @@
+{
+ "LOD0": {
+  "SM_OfficeDetail_Body_LOD0": 552,
+  "total": 552,
+  "size_cm": [
+   63.45,
+   60.9,
+   45.9
+  ]
+ },
+ "LOD1": {
+  "SM_OfficeDetail_Body_LOD1": 156,
+  "total": 156,
+  "size_cm": [
+   63.45,
+   60.9,
+   45.9
+  ]
+ },
+ "LOD2": {
+  "SM_OfficeDetail_Body_LOD2": 108,
+  "total": 108,
+  "size_cm": [
+   63.45,
+   60.9,
+   45.9
+  ]
+ }
+}

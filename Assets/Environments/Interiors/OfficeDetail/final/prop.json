@@ -1,0 +1,1 @@
+{"id": "OfficeDetail", "title": "OfficeDetail", "family": "OfficeDetail", "sheet": ".", "atlas": [512, 1024], "size_cm": [60.9, 63.45, 45.9], "mount": "floor", "budget": 740, "content": "Interiors", "moves": {}, "meshes": {"": {"parts": ["Body"], "collision": []}}, "lod_screen": [1, 0.25, 0.075]}
