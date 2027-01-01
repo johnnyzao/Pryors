@@ -139,6 +139,7 @@ void PryorsArena::TestPryorsArena(APryorsGameMode& Game)
         const int32 PackCash=Units(PC->SeizablePack(),Cash);
         const int32 Taken=Previous-Left;
         const bool Holding=Input==EPaymentInput::Hold;
+        const bool Continuous=Input!=EPaymentInput::Request;
         if (Holding)
         {
             const FKey Key=PryorsKeys::Get(EPryorsAction::Use);
@@ -147,7 +148,7 @@ void PryorsArena::TestPryorsArena(APryorsGameMode& Game)
             if (PC->IsInputKeyDown(Key) || P->Ride) return Check(false,TEXT("payment_repeat_leaked"));
         }
         const bool Valid=PackCash==Carried+Taken && P->ArenaBank==Banked &&
-            (PC->bHoldingLoot==Holding || (Holding && !Left)) && (Taken==0 || Taken==FMath::Min(Previous,10000));
+            (PC->bHoldingLoot==Continuous || (Continuous && !Left)) && (Taken==0 || Taken==FMath::Min(Previous,10000));
         constexpr double Timeout=SecondContact+PryorsLootReveal::ReachCycle;
         if (!Valid || Taken || Now-Since>Timeout)
             UE_LOG(LogTemp,Display,TEXT("FFA payment %s buyer=%d table=%d->%d pack=%d->%d bank=%d->%d held=%d elapsed=%.3f"),
@@ -345,7 +346,7 @@ void PryorsArena::TestPryorsArena(APryorsGameMode& Game)
     {
         if (!AwaitPayment(0,EPaymentInput::Hold,TEXT("table"))) return;
         Use(false);
-        if (!Check(!PC->bHoldingLoot && Units(PC->SeizablePack(),Cash)==FirstRun,TEXT("release_payment"))) return;
+        if (!Check(Units(PC->SeizablePack(),Cash)==FirstRun,TEXT("release_payment"))) return;
         P->SetActorLocation(PryorsFFAScene::Safe+FVector(100,0,100));
         PC->ServerArena(Deposit,-1);
         Use(true);
@@ -497,8 +498,10 @@ void PryorsArena::TestPryorsArena(APryorsGameMode& Game)
     }
     else if (Phase==6)
     {
-        if (!Check(PryorsFFACash::Balance(*World,1)==390000 && Units(PC->SeizablePack(),Cash)==10000 &&
-            !PC->bHoldingLoot,TEXT("stopped_payment"))) return;
+        // A single tap continues collecting cash while cash remains on the table.
+        if (!Check(PryorsFFACash::Balance(*World,1)<390000 && Units(PC->SeizablePack(),Cash)>10000 &&
+            PC->bHoldingLoot,TEXT("continuous_tap_payment"))) return;
+        PC->bHoldingLoot=false;
     }
     else
     {

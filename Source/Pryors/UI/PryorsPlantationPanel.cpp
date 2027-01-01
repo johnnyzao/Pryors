@@ -135,7 +135,7 @@ namespace
         }
         else if (Station==EPage::Processing)
         {
-            C.Verb=FString::Printf(TEXT("Hold to finish (%d s)"),Rules.ManualSeconds);
+            C.Verb=FString::Printf(TEXT("Finish (%d s)"),Rules.ManualSeconds);
             if (S.Bags>=ShelfCapacity(S)) C.Reason=TEXT("Shelf full");
             else if (!S.BagDue) C.Reason=TEXT("Waiting for leaves");
         }
@@ -317,24 +317,19 @@ void FPryorsPlantationPanel::Tick(APryorsPlayerController& PC,PryorsPlantation::
     const bool Other=Press(EKeys::BackSpace) || (Click && Over(Pt,ButtonX,SecondY,ButtonW,38));
     if (Station==EPage::Processing)
     {
-        const bool Holding=PryorsKeys::Down(&PC,EPryorsAction::Use) || PC.IsInputKeyDown(EKeys::Enter) ||
-            (OnButton && PC.IsInputKeyDown(EKeys::LeftMouseButton));
-        if (!Holding)
-        {
-            bAwaitRelease=false;
-            HeldBag=0;
-            return;
-        }
-        if (bAwaitRelease) return;
+        const bool StartPress=PryorsKeys::Pressed(&PC,EPryorsAction::Use) || Press(EKeys::Enter) || (Click && OnButton);
         if (!S.BagDue || Now>=S.BagDue || (HeldBag && HeldBag!=S.BagDue))
         {
             HeldBag=0;
-            bAwaitRelease=true;
             return;
         }
-        if (!HeldBag) { HeldBag=S.BagDue; HoldStart=At; }
+        if (!HeldBag)
+        {
+            if (!StartPress) return;
+            HeldBag=S.BagDue;
+            HoldStart=At;
+        }
         if (At-HoldStart<PryorsPlantation::Rules.ManualSeconds) return;
-        bAwaitRelease=true;
         HeldBag=0;
     }
     else if (!Other && !Press(EKeys::Enter) && !(Click && OnButton)) return;
@@ -570,7 +565,7 @@ void FPryorsPlantationPanel::Draw(AHUD& HUD,UCanvas& Canvas,const APryorsPlayerC
     const auto Hint=[&](const FString& Key,const FString& Label){ Left=P.Key(Left,Y+674,Key,Label,15); };
     if (Count>1) Hint(TEXT("Tab"),TEXT("Section"));
     if (N>1) Hint(TEXT("↑ ↓"),TEXT("Select"));
-    if (Station==EPage::Processing) Hint(PryorsKeys::Name(EPryorsAction::Use),TEXT("Hold"));
+    if (Station==EPage::Processing) Hint(PryorsKeys::Name(EPryorsAction::Use),TEXT("Process"));
     else Hint(TEXT("Enter"),TEXT("Confirm"));
     if (!C.Other.IsEmpty()) Hint(TEXT("Backspace"),C.Other);
     Hint(TEXT("Esc"),TEXT("Close"));

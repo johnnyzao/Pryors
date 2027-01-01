@@ -1,5 +1,6 @@
 #include "PryorsConnection.h"
 #include "PryorsPracticeCargo.h"
+#include "PryorsPortoSales.h"
 #include "PryorsArena.h"
 #include "PryorsMaps.h"
 #include "PryorsKeys.h"
@@ -89,7 +90,6 @@ bool APryorsPlayerController::TakeCash(int32 Amount)
 
 bool APryorsPlayerController::CashKey(FKey Key,EInputEvent Event)
 {
-    if (Event==IE_Released && PryorsKeys::Is(EPryorsAction::Use,Key)) bCashHeld=false;
     if (Event==IE_Released || !bCashNear || !CashDesk.IsValid() || (Admin && Admin->bOpen)) return false;
     if (!PryorsKeys::Is(EPryorsAction::Use,Key)) return false;
     if (!CashAmount) CashPressed=GetWorld()->GetTimeSeconds();
@@ -164,10 +164,11 @@ void APryorsPlayerController::PileTick(APryorsCharacter& Runner)
     if (!bHoldingLoot && PileAsked<0) return;
     const auto* State=GetWorld()->GetGameState<APryorsGameState>();
     const double Now=GetWorld()->GetTimeSeconds();
-    const bool bCityLoot=State && !State->Block && State->bCity && !bHoldingPayment && PryorsMaps::IsCity(GetWorld());
+    const bool bCityLoot=State && !State->Block && State->bCity && PryorsMaps::IsCity(GetWorld());
     if (!State || (!State->Block && !bCityLoot) || !FieldReady() || FieldOpen() || Trading() || SaleStart>=0 ||
         bSettingsOpen || bMapOpen || (Admin && Admin->bOpen) || !Runner.OnFootNow() ||
-        Runner.Out() || Runner.Downed() || Runner.HasCase() || Runner.ShotAge()<Now-LootHeldSince)
+        Runner.Out() || Runner.Downed() || Runner.HasCase() || Runner.ShotAge()<Now-LootHeldSince ||
+        (bMessageRefused && Now<MessageUntil))
     {
         bHoldingLoot=false;
         PileAsked=-1;
@@ -203,10 +204,19 @@ void APryorsPlayerController::PileTick(APryorsCharacter& Runner)
             HoldDirectLoot(true);
             ServerArena(PryorsArena::Collect,INDEX_NONE);
         }
+        else if (PryorsMaps::IsTwin(GetWorld()))
+        {
+            if (auto* Counter=PryorsPortoSales::CashAt(Runner))
+            {
+                HoldDirectLoot(true);
+                ServerFieldAccess(0,PryorsPortoSales::CollectRequest,Counter);
+            }
+            else bHoldingLoot=false;
+        }
         else if (!PryorsPracticeCargo::TryUse(*this,Runner,true)) bHoldingLoot=false;
     }
     else if (!TryDirectLoot(Runner,State->Revision,true))
-        NextLootRequest=Now+.06; // Allow moving the aim across empty spaces between products.
+        bHoldingLoot=false;
 }
 
 void APryorsPlayerController::CashTick(APryorsCharacter& Runner)

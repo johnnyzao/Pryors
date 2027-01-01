@@ -449,16 +449,42 @@ void FPryorsRaid::Refill(APryorsPlayerController& PC)
 void FPryorsRaid::Work(APryorsPlayerController& PC,float Dt)
 {
     using namespace PryorsRaidRules;
-    const bool bFirst=PryorsKeys::Down(&PC,EPryorsAction::Use),bOther=PryorsKeys::Down(&PC,EPryorsAction::Reload);
-    if (!bFirst && !bOther) { bSpent=false; Held=0; return; }
-    if (!bFocus || bSpent) return;
-    const bool bNow=!bFirst;
-    if (bNow!=bSecond) Held=0;
-    bSecond=bNow;
+    const bool bFirstPress=PryorsKeys::Pressed(&PC,EPryorsAction::Use);
+    const bool bOtherPress=PryorsKeys::Pressed(&PC,EPryorsAction::Reload);
+    const bool bOtherDown=PryorsKeys::Down(&PC,EPryorsAction::Reload);
+    if (!bFocus) { bWorking=false; bSpent=false; Held=0; return; }
+    if (bWorking && (Focus.Spot!=WorkSpot || Focus.Index!=WorkIndex)) { bWorking=false; Held=0; }
+    if (bFirstPress)
+    {
+        bWorking=true;
+        bSpent=false;
+        bSecond=false;
+        WorkSpot=Focus.Spot;
+        WorkIndex=Focus.Index;
+        Held=0;
+    }
+    else if (bOtherPress)
+    {
+        bWorking=true;
+        bSpent=false;
+        bSecond=true;
+        WorkSpot=Focus.Spot;
+        WorkIndex=Focus.Index;
+        Held=0;
+    }
+    if (!bWorking)
+    {
+        if (!bOtherDown) bSpent=false;
+        Held=0;
+        return;
+    }
+    if (bSecond && !bOtherDown) { bWorking=false; bSpent=false; Held=0; return; }
+    if (bSpent) return;
     const FWay Way=bSecond ? Extra(Focus) : Main(Focus);
-    if (Way.How==EHow::None || Way.How==EHow::Locked) { Held=0; return; }
+    if (Way.How==EHow::None || Way.How==EHow::Locked) { bWorking=false; Held=0; return; }
     if (Way.How==EHow::Press)
     {
+        bWorking=false;
         bSpent=true;
         auto& PlantationFloor=PC.GetWorld()->GetAuthGameMode<APryorsHomeMode>()->PlantationFloor;
         const bool bGrate=Focus.Spot==ESpot::Grate;
@@ -466,24 +492,30 @@ void FPryorsRaid::Work(APryorsPlayerController& PC,float Dt)
         PlantationFloor.Visit(PC,{Haul.Plantation,PryorsNeighbourhood::LiftFrame(Raid.Kind)*Frame,Frame.TransformPosition(Out(Raid.Kind,true)*100),Frame.Rotator().Yaw},bGrate);
         return;
     }
-    if (Way.How==EHow::Hack) { OpenHack(PC); return; }
+    if (Way.How==EHow::Hack) { bWorking=false; OpenHack(PC); return; }
     if (Held==0) Raid.Started(Focus.Spot,Focus.Index);
     Held+=Dt;
     if (Focus.Spot==ESpot::Loot)
     {
-        // One thing after another while the key is held. Letting go keeps what was already taken.
+        // One thing after another from a single press until the spot is empty or the player leaves.
         const float Step=Haul.Places[Focus.Index].Step;
         if (Held<Step) return;
         Held-=Step;
         uint8 MovedKind=0;
         if (Haul.Grab(Focus.Index,&MovedKind))
             FieldSound::OnLoot(PC,MovedKind,Frame.TransformPosition(Focus.At*100));
+        else
+        {
+            bWorking=false;
+            Held=0;
+        }
         Refill(PC);
         return;
     }
     if (Held<Way.Seconds) return;
     if (Focus.Spot==ESpot::Pot || Focus.Spot==ESpot::Key || Focus.Spot==ESpot::Car)
     {
+        bWorking=false;
         Held=0;
         bSpent=true;
         const FVector Contact=Frame.TransformPosition(Focus.At*100);
@@ -502,6 +534,7 @@ void FPryorsRaid::Work(APryorsPlayerController& PC,float Dt)
         return;
     }
     Raid.Finished(Focus.Spot,Focus.Index,bSecond);
+    bWorking=false;
     Held=0;
     bSpent=true;
     PryorsSfx::Menu(&PC,PryorsSfx::EMenu::Latch);

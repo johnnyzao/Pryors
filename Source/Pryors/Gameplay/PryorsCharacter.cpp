@@ -712,8 +712,7 @@ void APryorsCharacter::GiveUpInput(bool bHeld)
 
 void APryorsCharacter::ReleaseUse()
 {
-    if (Downed()) return ServerInteract(KnockRevision(DownAt,true),true);
-    ServerRelease();
+    // Single-press E: releasing Use does not cancel revive, bag pickup, or downed syringe.
 }
 
 void APryorsCharacter::TryPickup()

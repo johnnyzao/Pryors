@@ -929,16 +929,11 @@ bool APryorsPlayerController::InputKey(const FInputKeyEventArgs& Args)
         if (Runner && Runner->LockerKey && Args.Event==IE_Released &&
             PryorsKeys::Is(Runner->LockerKey==1 ? EPryorsAction::Use : EPryorsAction::Reload,Key))
         {
+            const uint8 ReleasedKey=Runner->LockerKey;
             Runner->LockerKey=0;
-            Runner->ServerLocker(0);
+            if (ReleasedKey==2) Runner->ServerLocker(0);
             MenuKeys.Remove(Key);
             return true;
-        }
-        // Before the menus take the key, or the drawer would go on opening by itself.
-        if (Args.Event==IE_Released && PryorsKeys::Is(EPryorsAction::Use,Key))
-        {
-            bHoldingLoot=false;
-            LetGoOfRecords();
         }
         if (Args.Event==IE_Released && Key==EKeys::LeftMouseButton) SettingsRelease();
         if (bMapOpen && Runner && PryorsMaps::IsTwin(GetWorld()))

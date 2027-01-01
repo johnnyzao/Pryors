@@ -1530,12 +1530,7 @@ bool APryorsPlayerController::FieldInput(const FInputKeyEventArgs& Args,APryorsC
         FieldSweepTick();
         EndFieldSweep();
     }
-    if (Args.Event==IE_Released && PryorsKeys::Is(EPryorsAction::Use,Args.Key)) bHoldingLoot=false;
-    if (bHoldingFurniture && Args.Event==IE_Released && PryorsKeys::Is(EPryorsAction::Use,Args.Key))
-    {
-        RequestField(0);
-        return true;
-    }
+    // Single-press E: releasing Use does not cancel continuous looting or furniture opening.
     const auto* State=GetWorld()->GetGameState<APryorsGameState>();
     if (!State || !State->bCity || (State->Block && !State->Block->Shop.bLab && !AdminMode()) || !bFieldReady || Trading() || SettingsOpen() || MapOpen())
         return false;
@@ -1556,6 +1551,7 @@ bool APryorsPlayerController::FieldInput(const FInputKeyEventArgs& Args,APryorsC
     {
         if (auto* Counter=PryorsPortoSales::CashAt(Runner))
         {
+            HoldDirectLoot(true);
             ServerFieldAccess(0,PryorsPortoSales::CollectRequest,Counter);
             return true;
         }

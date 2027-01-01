@@ -75,6 +75,10 @@ private:
     FTransform Frame;
     FSpotAt Focus;
     bool bOn=false,bFocus=false,bHacking=false,bSecond=false,bBelow=false,bCar=false,bAway=false,bBeaten=false;
+    // Active timed/continuous raid interaction started by a single press.
+    bool bWorking=false;
+    ESpot WorkSpot=ESpot::Gate;
+    int32 WorkIndex=0;
     // Both keys have to be let go before the next action.
     bool bSpent=false;
     float Held=0;

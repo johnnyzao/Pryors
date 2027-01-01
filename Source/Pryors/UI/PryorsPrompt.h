@@ -100,7 +100,8 @@ namespace PryorsPrompt
         At.Y+=Line*42+6*(1-Shown);
         const float X=At.X-Total*.5f;
         const bool bLocked=Key==Locked;
-        PryorsKeyArt::Key(B,X,At.Y,Cap,High,Px,Key,bLocked ? .5f*Shown : Shown,Seconds>0);
+        PryorsKeyArt::Key(B,X,At.Y,Cap,High,Px,Key,bLocked ? .5f*Shown : Shown,
+            Seconds>0 && Key!=PryorsKeys::Name(EPryorsAction::Use));
         Ink(B,Text,X+Cap+10,At.Y,Px,PryorsInk::Bone.CopyWithNewOpacity(Shown));
         if (bLong) Ink(B,Time,X+Cap+20+Words,At.Y,Px,PryorsInk::Steel.CopyWithNewOpacity(Shown));
     }
@@ -146,7 +147,7 @@ namespace PryorsPrompt
         const float First=UseKey.IsEmpty() ? Wide(B,Use,20) : Held(B,0,0,UseKey,Use,false);
         const float From=X-(First+Gap+Held(B,0,0,Space,Quit,false))*.5f;
         if (UseKey.IsEmpty()) Ink(B,Use,From,Y+141,20,PryorsInk::Bone);
-        else Held(B,From,Y+141,UseKey,Use,true);
+        else Held(B,From,Y+141,UseKey,Use,true,false);
         Held(B,From+First+Gap,Y+141,Space,Quit,true);
     }
 
