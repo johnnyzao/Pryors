@@ -4372,7 +4372,10 @@ void UPryorsBodyMesh::FinalizeBoneTransform()
             !Runner->Downed() && !CarFloored(*Runner) && !IsSimulatingPhysics() && SurrenderLift<=0.f;
         auto& Settled=GetEditableComponentSpaceTransforms();
         TArray<FTransform> Before;
-        if (bArmed || Relief.Share[0]>0. || Relief.Share[1]>0. || Steady.Busy()) Before=Settled;
+        // From the moment the aim is let go until the weapon is down the support arm is pulled almost straight.
+        const bool bBolt=BoltShot.At>=0., bLowers=bArmed && ShootTarget<=0.f && ShootWeight>0.f && !bBolt;
+        LetGo=FMath::FInterpConstantTo(LetGo,bLowers ? 1.f : 0.f,PoseDelta,bLowers ? 10.f : 7.f);
+        if (bArmed || Relief.Share[0]>0. || Relief.Share[1]>0. || Steady.Busy() || Calm.Busy()) Before=Settled;
         // The R-38 is worked crouched with the elbow down: turned up to the ear it was no relief.
         const double Low=Before.Num() && bArmed && FPryorsCylinder::Loads(int32(Runner->DesignIndex())) ? 12.*FMath::Clamp(double(CrouchUpper),0.,1.) : 0.;
         bool bEased=Before.Num() && PryorsReloadClip::Relieve(Relief,Settled,Mesh->GetRefSkeleton(),bRavenHands,bArmed,PoseDelta,
@@ -4381,6 +4384,11 @@ void UPryorsBodyMesh::FinalizeBoneTransform()
         LoadedAgo=Runner->Clock()<Runner->ReloadUntil ? 0.f : LoadedAgo+PoseDelta;
         const bool bLoads=bArmed && LoadedAgo<.9f;
         if (Before.Num() && PryorsReloadClip::Steady(Steady,Settled,Mesh->GetRefSkeleton(),bRavenHands,bLoads,PoseDelta)) bEased=true;
+        // A body that fell or was not posed for a while starts again. A reload has its own limit: here the rest only runs out.
+        if (GFrameCounter>CalmFrame+8 || Runner->Downed() || IsSimulatingPhysics()) Calm={};
+        CalmFrame=GFrameCounter;
+        if (Before.Num() && PryorsReloadClip::Calm(Calm,Settled,Mesh->GetRefSkeleton(),bRavenHands,
+            bLoads ? 0. : FMath::SmoothStep(0.,1.,double(LetGo)),!bLoads && bArmed && (bBolt || LetGo>0.f),PoseDelta)) bEased=true;
         if (Before.Num() && PryorsSupportGrip::ForearmApart(Settled,Mesh->GetRefSkeleton(),false,ForearmTurn.X)) bEased=true;
         if (Before.Num() && PryorsSupportGrip::ForearmApart(Settled,Mesh->GetRefSkeleton(),true,ForearmTurn.Y)) bEased=true;
         if (bEased && UnderGesture.Num()!=Settled.Num())

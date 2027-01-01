@@ -104,4 +104,19 @@ namespace PryorsReloadClip
     // While a reload lasts, no elbow goes round its arm faster than an elbow can: what is left to go is made up in the next
     // frames. Shoulders and hands stay. True when it moved an arm.
     bool Steady(FSteady& State,TArray<FTransform>& Pose,const FReferenceSkeleton& Ref,bool bRaven,bool bReloading,double Dt);
+
+    // What an arm shows of its pose while the weapon goes down: the side of the elbow, the roll of its bones beside that side,
+    // what the wrist turns against the forearm, and the turns still to be unwound.
+    struct FCalm
+    {
+        FVector Way[2]={FVector::ZeroVector,FVector::ZeroVector}, Side[2]={FVector::ZeroVector,FVector::ZeroVector};
+        double Left[2]={0.,0.}, Roll[2][6]={}, Held[2]={0.,0.}, Slip[2]={0.,0.};
+        bool bOn[2]={false,false};
+        bool Busy() const { return bOn[0] || bOn[1]; }
+    };
+    // Lowering the weapon pulls the support arm almost straight. Its elbow then says little about the side it bends to, could go
+    // right round the arm between two frames, and folded all at once when the hand came back. Share of 1: near its full reach the
+    // arm gives up to 3 % in length and stays bent. bLimited: no bone goes round its arm faster than an arm can, and the less it
+    // is bent the less it follows. Shoulders and hands stay. True when it moved an arm.
+    bool Calm(FCalm& State,TArray<FTransform>& Pose,const FReferenceSkeleton& Ref,bool bRaven,double Share,bool bLimited,double Dt);
 }

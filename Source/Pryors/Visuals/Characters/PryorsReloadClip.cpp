@@ -713,6 +713,139 @@ bool PryorsReloadClip::Relieve(FRelief& S,TArray<FTransform>& Pose,const FRefere
     return bMoved;
 }
 
+bool PryorsReloadClip::Calm(FCalm& S,TArray<FTransform>& Pose,const FReferenceSkeleton& Ref,bool bRaven,double Share,bool bLimited,double Dt)
+{
+    if (!bLimited && !S.Busy() && Share<=0.) return false;
+    FSkeleton B;
+    if (!Takes().bValid || !B.Find(Ref,Pose.Num())) return false;
+    // Parts of the full reach, radians a second and centimetres.
+    constexpr double Free=.93, Most=.98, Pace=5., Unwind=12., Straight=1., Bent=9., Done=.01, Wrung=3.9;
+    constexpr double Full=2.*UE_DOUBLE_PI;
+    constexpr int32 Bones[6]={Upper,UpperTwist1,UpperTwist2,Lower,LowerTwist2,LowerTwist1};
+    const double Part[6]={0.,0.,0.,0.,1./3.,2./3.};
+    bool bMoved=false;
+    for (int32 I=0;I<2;++I)
+    {
+        const int32* Arm=B.Arm[I];
+        const FRest& Rest=Takes().Rest[bRaven ? 0 : 1][I];
+        if (!bLimited && !S.bOn[I] && Share<=0.) continue;
+        const auto At=[&](int32 Bone){ return Pose[Arm[Bone]].GetLocation(); };
+        const FVector Shoulder=At(Upper), Elbow=At(Lower), Wrist=At(Hand), U=Elbow-Shoulder, F=Wrist-Elbow;
+        const double A=U.Size(), C=F.Size(), Far=(Wrist-Shoulder).Size();
+        if (A<1. || C<1. || Far<1.) { S.bOn[I]=false; continue; }
+        const FVector Way=(Wrist-Shoulder)/Far;
+        const auto Across=[&](const FVector& V){ return (V-Way*(V|Way)).GetSafeNormal(1.e-4); };
+        // The side of the last frame, carried along with the hand. Quite straight the pose has none of its own.
+        const FVector Bow=U-Way*(U|Way), Was=S.bOn[I] ? Across(FQuat::FindBetweenNormals(S.Way[I],Way).RotateVector(S.Side[I])) : FVector::ZeroVector;
+        const FVector Out=Bow.Size()>.05 || Was.IsNearlyZero() ? Bow.GetSafeNormal() : Was;
+        if (Out.IsNearlyZero()) { S.bOn[I]=false; continue; }
+
+        // The roll of each bone beside an arm that bends to that side, and what the wrist turns against the forearm.
+        const auto Frame=[](const FVector& X,const FVector& Y){ return FRotationMatrix::MakeFromXZ(X,X^Y).ToQuat(); };
+        const FQuat StillU=Frame(Rest.U,Rest.Z).Inverse(), StillF=Frame(Rest.F,Rest.Z).Inverse();
+        const FVector AlongU=U/A, AlongF=F/C, Hinge=Out^Way;
+        const FQuat High=Frame(AlongU,Hinge)*StillU, Low=Frame(AlongF,Hinge)*StillF;
+        const FQuat Palm=Pose[Arm[Hand]].GetRotation(), PalmTurn=Palm*Rest.Bone[Hand].Inverse();
+        double Roll[6];
+        for (int32 K=0;K<6;++K)
+            Roll[K]=About((Pose[Arm[Bones[K]]].GetRotation()*((K<3 ? High : Low)*Rest.Bone[Bones[K]]).Inverse()).GetNormalized(),K<3 ? AlongU : AlongF);
+        const auto WristTurn=[&](const FQuat& Under,const FVector& Axis,double Lowest){ return About((PalmTurn*(FQuat(Axis,Lowest)*Under).Inverse()).GetNormalized(),Axis); };
+        double Held=WristTurn(Low,AlongF,Roll[3]);
+        // The two bones of the forearm tell which way round the wrist got there. Kept: what they differ from an even share.
+        double Even[2]={}, Least=MAX_dbl, Turned=Held;
+        for (const double Try:{Held,Held-Full,Held+Full})
+        {
+            const double One=FMath::UnwindRadians(Roll[4]-Roll[3]-Part[4]*Try), Two=FMath::UnwindRadians(Roll[5]-Roll[3]-Part[5]*Try);
+            const double Sum=FMath::Abs(One)+FMath::Abs(Two)+.01*FMath::Abs(Try);
+            if (Sum<Least) { Least=Sum; Turned=Try; Even[0]=One; Even[1]=Two; }
+        }
+        Held=Turned;
+        const double Wanted[6]={Roll[0],Roll[1],Roll[2],Roll[3],Even[0],Even[1]};
+
+        double Left=0.;
+        bool bBusy=false;
+        if (!S.bOn[I])
+        {
+            S.Slip[I]=0.;
+            for (int32 K=0;K<6;++K) S.Roll[I][K]=Wanted[K];
+        }
+        else
+        {
+            // Almost straight the pose itself does not know its side, and the arm keeps the one it has.
+            const double Trust=bLimited ? FMath::SmoothStep(Straight,Bent,Bow.Size()) : 1., Step=Pace*FMath::Max(0.,Dt)*Trust;
+            Left=Was.IsNearlyZero() ? 0. : FMath::Atan2((Out^Was)|Way,Out|Was);
+            // Of the two ways round it takes the one that does not lift the elbow over the shoulder, and keeps it.
+            const auto Cost=[&](double Round)
+            {
+                double Top=-1.;
+                for (int32 K=1;K<8;++K) Top=FMath::Max(Top,FQuat(Way,Round*K/8.).RotateVector(Out).Z);
+                return FMath::Abs(Round)/UE_DOUBLE_PI+3.*FMath::Max(0.,Top-FMath::Max3(.2,Out.Z,Was.Z))-(S.Left[I]*Round>0. && FMath::Abs(S.Left[I])>.5 ? .4 : 0.);
+            };
+            const double Other=Left-(Left>0. ? Full : -Full);
+            if (FMath::Abs(Left)>1. && Cost(Other)<Cost(Left)) Left=Other;
+            Left=FMath::FInterpConstantTo(Left,0.,1.,Step);
+            bBusy|=FMath::Abs(Left)>Done;
+            for (int32 K=0;K<6;++K)
+            {
+                const double Apart=FMath::UnwindRadians(Wanted[K]-S.Roll[I][K]);
+                S.Roll[I][K]+=FMath::Clamp(Apart,-Step,Step);
+                bBusy|=FMath::Abs(Apart)>Step+Done;
+            }
+        }
+        const FVector Side=Left!=0. ? FQuat(Way,Left).RotateVector(Out) : Out;
+
+        const double Reach=Far/(A+C), Long=Reach<=Free || Share<=0. ? 1. : 1.+Share*(Reach/(Free+(Most-Free)*(1.-FMath::Exp(-(Reach-Free)/(Most-Free))))-1.);
+        const double Along=(Long*Long*(A*A-C*C)+Far*Far)/(2.*Far);
+        const FVector NewElbow=Shoulder+Way*Along+Side*FMath::Sqrt(FMath::Max(0.,Long*Long*A*A-Along*Along));
+        const FVector NewU=(NewElbow-Shoulder).GetSafeNormal(), NewF=(Wrist-NewElbow).GetSafeNormal(), NewHinge=Side^Way;
+        const FQuat NewHigh=Frame(NewU,NewHinge)*StillU, NewLow=Frame(NewF,NewHinge)*StillF;
+
+        // The turn of the wrist goes on from the last frame, and back by the other side before the forearm is wrung.
+        double Now=WristTurn(NewLow,NewF,S.Roll[I][3]);
+        if (!S.bOn[I]) Now=Held;
+        else
+        {
+            Now+=Full*FMath::RoundToInt((S.Held[I]-Now)/Full);
+            double Goal=Now;
+            if (!bLimited && !bBusy) Goal=Held+FMath::UnwindRadians(Now-Held);
+            else if (FMath::Abs(Now)>FMath::DegreesToRadians(186.)) Goal=Now-(Now>0. ? Full : -Full);
+            S.Slip[I]+=Now-Goal;
+            Now=Goal;
+            S.Slip[I]=FMath::FInterpConstantTo(S.Slip[I],0.,1.,Unwind*FMath::Max(0.,Dt));
+            bBusy|=FMath::Abs(S.Slip[I])>Done;
+        }
+        S.Held[I]=Now;
+        S.Way[I]=Way;
+        S.Side[I]=Side;
+        S.Left[I]=Left;
+        const bool bWas=S.bOn[I];
+        S.bOn[I]=bLimited || (bWas && bBusy);
+        if (Long==1. && (!bWas || (!bLimited && !bBusy))) continue;
+
+        const double Places[6]={0.,((At(UpperTwist1)-Shoulder)|U)/(A*A),((At(UpperTwist2)-Shoulder)|U)/(A*A),0.,
+            ((At(LowerTwist2)-Elbow)|F)/(C*C),((At(LowerTwist1)-Elbow)|F)/(C*C)};
+        // Never wrung so far that the next layer has to part the two bones.
+        const double Shown=FMath::Clamp(Now+S.Slip[I],-Wrung,Wrung);
+        FQuat To[6];
+        for (int32 K=0;K<6;++K)
+        {
+            const double Angle=K<4 ? S.Roll[I][K] : S.Roll[I][3]+Part[K]*Shown+S.Roll[I][K];
+            const FQuat& Old=K<3 ? High : Low;
+            const FQuat& New=K<3 ? NewHigh : NewLow;
+            To[K]=(FQuat(K<3 ? NewU : NewF,Angle)*New*(FQuat(K<3 ? AlongU : AlongF,Roll[K])*Old).Inverse()*Pose[Arm[Bones[K]]].GetRotation()).GetNormalized();
+        }
+        for (int32 K=0;K<6;++K)
+        {
+            Branch(Pose,Ref,Arm[Bones[K]],To[K]);
+            if (K) Shift(Pose,Ref,Arm[Bones[K]],K<3 ? FMath::Lerp(Shoulder,NewElbow,Places[K]) : FMath::Lerp(NewElbow,Wrist,Places[K]));
+        }
+        Branch(Pose,Ref,Arm[Hand],Palm);
+        Shift(Pose,Ref,Arm[Hand],Wrist);
+        bMoved=true;
+    }
+    return bMoved;
+}
+
 bool PryorsReloadClip::Steady(FSteady& S,TArray<FTransform>& Pose,const FReferenceSkeleton& Ref,bool bRaven,bool bReloading,double Dt)
 {
     FSkeleton B;

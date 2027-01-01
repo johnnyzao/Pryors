@@ -273,6 +273,10 @@ private:
     // The elbows brought back to a plain bend.
     PryorsReloadClip::FRelief Relief;
     PryorsReloadClip::FSteady Steady;
+    PryorsReloadClip::FCalm Calm;
+    // How much of the limits of a weapon that goes down is on.
+    float LetGo=0.f;
+    uint64 CalmFrame=0;
     float LoadedAgo=10.f;
     // How much of the room for a reload over a crouch is on.
     float ReloadRoom=0.f;
