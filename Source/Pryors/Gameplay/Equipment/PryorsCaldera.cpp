@@ -43,7 +43,7 @@ namespace
     const TCHAR* IDs[]={TEXT("Mist"),TEXT("Tremor"),TEXT("Glare"),TEXT("Pitch"),TEXT("Beacon"),TEXT("Kelp"),TEXT("Echo")};
     // Time since activation. The same envelope drives the material and game rules.
     constexpr double Lifetime[]={30.,3.4,5.4,10.,12.,10.,9.};
-    constexpr double Radius[]={245.,720.,1750.,260.,0.,320.,1800.};
+    constexpr double Radius[]={245.,720.,700.,260.,0.,320.,1800.};
     static_assert(UE_ARRAY_COUNT(Lifetime)==Caldera::Count && UE_ARRAY_COUNT(Radius)==Caldera::Count);
     constexpr double Fade=1.2;
     constexpr double Spread=1.35;
@@ -880,7 +880,7 @@ void APryorsCloud::Affect()
             const double Look=FVector::DotProduct(P.GetBaseAimRotation().Vector(),(Center-Eyes).GetSafeNormal());
             if (Look>.0 || D<310)
             {
-                const double Duration=1.1+4.1*(1.-D/Radius[Light])*(Look>0. ? 1. : .50);
+                const double Duration=1.1+(3.5-1.1)*(1.-D/Radius[Light])*(Look>0. ? 1. : .50);
                 P.FlashSource=Source;
                 P.BlindUntil=FMath::Max(double(P.BlindUntil),Now)+Duration;
                 if (&P!=Source) bBlindedOther=true;
