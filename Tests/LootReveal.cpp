@@ -11,7 +11,7 @@ using namespace PryorsLootReveal;
 #define CHECK(X) do { if (!(X)) { std::printf("FAIL line %d: %s\n",__LINE__,#X); std::exit(1); } } while (0)
 
 // Every item has Sides cells of width plus height, or from 2 to 6 in turn when it is zero.
-static double Run(int Count,double Wait,double Frame,int StagesCount=1,int Sides=2)
+static double Run(int Count,double Wait,double Frame,int StagesCount=1,int Sides=2,bool bPerson=false)
 {
     FClock Clock;
     int Next=0,Drawn=0;
@@ -19,16 +19,20 @@ static double Run(int Count,double Wait,double Frame,int StagesCount=1,int Sides
     while (Next<Count)
     {
         const int Step=StageOf(Next,Count,StagesCount);
-        const double Length=CountFor(Sides ? Sides : 2+Next%5);
+        const double Length=CountFor(Sides ? Sides : 2+Next%5,bPerson);
         if (Clock.Reveal(Step,Length,Drawn))
         {
             CHECK(std::abs(Time-Start-Length)<=Frame+1e-8);
             ++Next;
             if (Next<Count && StageOf(Next,Count,StagesCount)==Step)
             {
-                Clock.Next(Wait);
-                CHECK(!Clock.Counts() && !Clock.bPulling);
-                Start+=Length+Wait;
+                if (!bPerson)
+                {
+                    Clock.Next(Wait);
+                    CHECK(!Clock.Counts() && !Clock.bPulling);
+                    Start+=Length+Wait;
+                }
+                else Start+=Length;
             }
             else Start+=Length+Ready;
         }
@@ -67,9 +71,13 @@ int main(int Count,char** Args)
 
     // A larger item takes longer: 1x1, 2x2 and 3x2, and nothing takes longer than that.
     static_assert(CountFor(2)==.50 && CountFor(3)==.75 && CountFor(4)==1. && CountFor(5)==1.25 && CountFor(9)==1.25);
+    static_assert(PersonCount==.65 && CountFor(2,true)==.65 && CountFor(4,true)==.65 && CountFor(9,true)==.65);
     static_assert(MinPause==.07 && MaxPause==.47);
     const double Plain=Run(5,MinPause,1/60.),Rich=Run(5,MaxPause,1/60.);
     CHECK(Rich>Plain && Run(30,MinPause,1/30.)>16. && Run(5,MinPause,1/60.,1,5)>Plain+3.7);
+    // Dropped player bags reveal every item in a fixed 0.65 s with no size penalty or random pause.
+    CHECK(std::abs(Run(10,MaxPause,1/60.,1,0,true)-Ready-10*PersonCount)<.02);
+    CHECK(std::abs(Run(20,MaxPause,1/60.,1,0,true)-Ready-20*PersonCount)<.02);
     CHECK(std::abs(Run(5,MaxPause,1/20.)-Rich)<.051);
     CHECK(std::abs(Run(1,MinPause,1/144.)-Ready-CountFor(2))<.007);
     CHECK(std::abs(Run(3,MinPause,1/60.,3)-3*(CountFor(2)+Ready))<.02);

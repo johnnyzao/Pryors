@@ -363,6 +363,7 @@ void APryorsFieldCache::Search()
     int32 Opened=Drawn;
     uint8 Lit=0,Sides=2;
     int32 Counting=0;
+    const bool bPerson=Kind==Person;
     while (Hidden.Num())
     {
         const auto* Item=Stock.FindByPredicate([Id=Hidden[0]](const FPryorsFieldItem& Entry){return Entry.Id==Id;});
@@ -370,7 +371,7 @@ void APryorsFieldCache::Search()
         {
             const int32 Rarity=RarityOf(*Item);
             const auto Def=PryorsFieldGrid::Describe(Item->Kind);
-            if (!Clock.Reveal(Shelf.FindRef(Item->Id),LootRules::CountFor(Def.Width+Def.Height),Opened))
+            if (!Clock.Reveal(Shelf.FindRef(Item->Id),LootRules::CountFor(Def.Width+Def.Height,bPerson),Opened))
             {
                 if (Clock.Counts())
                 {
@@ -380,7 +381,7 @@ void APryorsFieldCache::Search()
                 }
                 break;
             }
-            if (Hidden.Num()>1 && Shelf.FindRef(Hidden[1])<Opened)
+            if (!bPerson && Hidden.Num()>1 && Shelf.FindRef(Hidden[1])<Opened)
                 Clock.Next(FMath::FRandRange(LootRules::MinPause,LootRules::MaxPause));
         }
         Hidden.RemoveAt(0);
@@ -1255,7 +1256,7 @@ void APryorsFieldCache::TendGlow(float Delta)
     // The light climbs with the reel in the window, rarity by rarity. The idle state stays dark.
     static constexpr float Levels[]={0,.2f,.4f,.8f,1,1};
     const int32 Lift=Glow ? LootRules::Climb((GetWorld()->GetTimeSeconds()-LitAt)/
-        (LootRules::CountFor(CountSides)*FMath::Max(.01f,SearchPace)),Glow-1).Step : 0;
+        (LootRules::CountFor(CountSides,Kind==Person)*FMath::Max(.01f,SearchPace)),Glow-1).Step : 0;
     const float Wanted=Levels[Lift];
     Shine=FMath::FInterpTo(Shine,Wanted,Delta,Wanted>Shine ? 14.f : 7.f);
     if (!Glow && Shine<.01f) Shine=0;

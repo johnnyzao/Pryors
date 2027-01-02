@@ -443,6 +443,8 @@ PryorsFieldInventoryUI::FView APryorsPlayerController::FieldView() const
                 V.External[I].Price=SaleValue(FieldExternal[I]);
             }
         const double Pace=FMath::Max(.01f,FieldPace);
+        const auto* LootBox=Cast<APryorsFieldCache>(FieldSource.Get());
+        const bool bPerson=LootBox && LootBox->Kind==APryorsFieldCache::Person;
         for (const auto& Entry:FieldClosed)
         {
             const auto* Spin=FieldSpins.Find(Entry.Id);
@@ -454,7 +456,7 @@ PryorsFieldInventoryUI::FView APryorsPlayerController::FieldView() const
             Reel.Turn=float(Spin->Turn);
             if (Spin->Dropped>0) Reel.Fall=float((PulseNow-Spin->Dropped)/Pace);
             if (!Entry.Lit || Spin->Counting<=0) continue;
-            const auto At=Rules::Climb((PulseNow-Spin->Counting)/(Rules::CountFor(Entry.Width+Entry.Height)*Pace),Entry.Lit-1);
+            const auto At=Rules::Climb((PulseNow-Spin->Counting)/(Rules::CountFor(Entry.Width+Entry.Height,bPerson)*Pace),Entry.Lit-1);
             Reel.Step=At.Step;
             Reel.Ease=float(At.Ease);
             Reel.Price=Rules::PriceAt(At,Entry.Lit-1,Entry.Price);
@@ -1331,7 +1333,7 @@ void APryorsPlayerController::FieldRevealTick()
             bCounting=true;
             const int32 Rarity=FMath::Min(Entry.Lit-1,5);
             if (Spin->Counting<=0) Spin->Counting=Now;
-            const double Length=Rules::CountFor(Entry.Width+Entry.Height)*Pace, Done=Now-Spin->Counting;
+            const double Length=Rules::CountFor(Entry.Width+Entry.Height,Box->Kind==APryorsFieldCache::Person)*Pace, Done=Now-Spin->Counting;
             Step=Rules::Climb(Done/Length,Rarity).Step;
             if (Rarity>=Rules::FirstReel && !Spin->bHeard && Length-Done<=Rules::ReelSound[Rarity])
             {

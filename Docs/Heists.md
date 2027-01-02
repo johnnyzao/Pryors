@@ -194,7 +194,7 @@ A larger item takes longer: **0.25 s for each cell of its width and of its heigh
 | Next drawer | Its 0.45 s landing replaces the random pause. |
 | A reel stops | The server releases the item. The picture settles over 0.26 s and the price leaves over 0.30 s. These effects overlap the following sequence. |
 
-The initial wait excludes any time spent unlocking the container. A full container keeps the same cadence, with no six-second cap. Dropped bags and bodies use the same timing. Vehicle boots and the base safe still show everything immediately.
+The initial wait excludes any time spent unlocking the container. A full furniture container keeps the same cadence, with no six-second cap. Since 2 January 2027, dropped player bags and bodies (`APryorsFieldCache::Person`) reveal every item at a **fixed 0.65 s per item** after the initial 0.45 s landing, with no size penalty and no random pause between items. Vehicle boots and the base safe still show everything immediately.
 
 The [game rule](Rules/Game.md#loot-reel-timing) applies to every container with reels. Run `python Tests/loot_reveal.py` for the clock and animation curves. Run `python Tools/RunTest.py -n 1 -- python -B Tests/field_inventory.py --reveal` for the TestZone pickup check.
 

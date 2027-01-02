@@ -16,8 +16,12 @@ namespace PryorsLootReveal
     inline constexpr double Lock=.26, Paid=.30;
     // One count per item, longer for a larger one: a quarter of a second for each cell of its width and of its height.
     // The next drawer's original fall already fills the pause between counts.
-    inline constexpr double PerSide=.25, LongestCount=1.25, MinPause=.07, MaxPause=.47;
-    constexpr double CountFor(int Sides) { return Sides*PerSide<LongestCount ? Sides*PerSide : LongestCount; }
+    // Dropped player bags reveal every item at a fixed 0.65 s cadence with no size penalty or random pause.
+    inline constexpr double PerSide=.25, LongestCount=1.25, PersonCount=.65, MinPause=.07, MaxPause=.47;
+    constexpr double CountFor(int Sides,bool bPerson=false)
+    {
+        return bPerson ? PersonCount : (Sides*PerSide<LongestCount ? Sides*PerSide : LongestCount);
+    }
     inline constexpr int MostStages=3;
 
     // Dial, wheel and bolts turn during the last seconds of the wait, so the door can follow at once.
