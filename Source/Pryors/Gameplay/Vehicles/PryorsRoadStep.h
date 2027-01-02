@@ -34,14 +34,15 @@ namespace PryorsRoad
             const float limit=LockLimit(u,ratio,car);
             const float rate=bike ? Degree*(154.f-76.f*ratio)*car.Steering : box.Rate;
             // A hit on the tail takes the wheel for a moment, past the high-speed lock limit.
-            const bool forced=q.Pit>PryorsPit::Recover;
+            const bool forced=PryorsPit::Swinging(q.Pit);
             const float pit=PryorsPit::Weight(q.Pit,q.Shove);
+            const float held=PryorsPit::Held(q.Pit);
             if (forced)
             {
                 const float full=Degree*PryorsPit::Lock*car.Steering*pit, reach=full>limit ? full : limit;
                 q.Lock=Approach(q.Lock,q.Shove<0 ? -reach : reach,h*Degree*PryorsPit::LockRate);
             }
-            else q.Lock=Approach(q.Lock,steer*limit,h*rate);
+            else q.Lock=Approach(q.Lock,steer*limit*(1.f-held),h*rate);
             q.Pit=Approach(q.Pit,0,h);
             rack=Cap(q.Lock/limit,-1.f,1.f)*(1.f-.65f*lift);
             // The rider cannot hold a curvature whose lateral demand exceeds
@@ -84,15 +85,15 @@ namespace PryorsRoad
             const bool stop=hand && pedal<0;
             const bool braking=stop || pedal*u<-.08f;
             q.Burnout=lift==0 && hand && pedal>0 && Abs(u)<(q.Burnout ? 4.f : 1.8f) &&
-                Abs(spin)<(q.Burnout ? 2.2f : .45f) && (bike ? q.Load[2] : q.Load[2]+q.Load[3])>0;
+                Abs(spin)<(q.Burnout ? 2.2f : .45f) && held==0 && (bike ? q.Load[2] : q.Load[2]+q.Load[3])>0;
             // Blend from a straight rear lock into a powered slide. Keep
             // burnouts, collision spins and unloaded rear axles independent.
-            const float slide=hand && pedal>0 && !bike && !q.Burnout && pit==0 && q.Load[2]+q.Load[3]>0 ?
+            const float slide=hand && pedal>0 && !bike && !q.Burnout && held==0 && q.Load[2]+q.Load[3]>0 ?
                 Cap((u-2.f)/4.f,0.f,1.f)*Cap(Abs(rack)*3.f+Abs(v)*.5f,0.f,1.f) : 0.f;
             const float gears[]={12.4f,9.3f,6.1f};
             const float pull=bike ? gears[q.Gear]*(tune.Launch/11.8f)*(1.f+.08f*lift) : box.Engine*box.Gears[q.Gear].Pull;
             const float drive=braking || q.Shift>0 ? 0 : pedal*(pedal<0 ? (bike ? 1.6f : box.Back) : pull)*
-                Cap(((pedal<0 ? tune.ReverseSpeed*.01f : top)*Abs(pedal)-Abs(u))*1.6f,0.f,1.f);
+                Cap(((pedal<0 ? tune.ReverseSpeed*.01f : top)*Abs(pedal)-Abs(u))*1.6f,0.f,1.f)*(1.f-held);
             // Transfer is a share of the total normal load, including aerodynamic load.
             const float normal=bike ? Gravity+.0025f*u*u : 10.f+car.Downforce*Abs(u);
             const float support=bike ? Gravity : normal;
@@ -152,9 +153,20 @@ namespace PryorsRoad
                 const float X=fx*c-fy*s, Y=fx*s+fy*c;
                 ax+=X; ay+=Y; torque+=x*Y-y*X;
             }
+            // A car knocked sideways bleeds its speed. Never past a standstill.
+            if (held>0)
+            {
+                const float pace=Sqrt(u*u+v*v);
+                if (pace>.1f)
+                {
+                    const float drag=Cap(PryorsPit::Scrub*held*Abs(q.Shove),0.f,pace/h)/pace;
+                    ax-=u*drag; ay-=v*drag;
+                }
+            }
             q.Ax+=h*16.f*(ax-q.Ax);
             q.Ay+=h*16.f*(ay-q.Ay);
-            spin=Cap(spin+h*(torque/yawInertia-spin*(.78f+.018f*Abs(u))),-3.8f,3.8f);
+            const float settle=PryorsPit::Swinging(q.Pit) ? 0.f : PryorsPit::Settle*held;
+            spin=Cap(spin+h*(torque/yawInertia-spin*(.78f+.018f*Abs(u)+settle)),-3.8f,3.8f);
             // A rider balances around the contact line. Limit yaw to attainable
             // curvature and close the slip angle when the rear tyre hooks up.
             if (bike)

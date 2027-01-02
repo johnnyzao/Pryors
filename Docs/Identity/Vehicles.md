@@ -134,11 +134,11 @@ Across five sites on both maps, both peers recorded release for both cars on sim
 At the player's request, a nose against the tail of a car ahead now turns it around. Damage, dents and collision sounds did not change. The rules are in `PryorsPit.h`.
 
 - **When.** Both cars have a driver, stand on their wheels and go the same way, within 40°. The contact is on the last third of the car ahead and on the front of the other. Their speeds add up to at least 79 km/h and they close at 6 km/h or more. Motorcycles, empty cars, centred pushes and touches on the door or the nose keep the ordinary collision.
-- **What.** For 0.5 s the steering of the car ahead locks towards the side the hit turns it, and its rear tyres lose up to 60% of their side grip. In the next 0.5 s the player has the wheel back and the grip returns. The push goes into the speed, slip and spin that the tyres use, for both cars. A harder hit has more effect.
+- **What.** The effect lasts 2.5 s, decided by the player on 2 January 2027. For the first 0.5 s the steering of the car ahead locks towards the side the hit turns it, and its rear tyres lose up to 60% of their side grip. The car then slides, loses speed and neither drives nor answers the wheel. Engine and steering return over the last 0.6 s. The push goes into the speed, slip and spin that the tyres use, for both cars. A harder hit has more effect.
 - **Network.** The server decides. While it lasts, the driver of the car ahead sees the server's movement instead of the local prediction.
 - **In flight.** A push in the air no longer fades by itself, and the player has no control of a car in the air. Height and tilt follow the section below.
 
-`Tests/FleetPit.cpp` runs outside Unreal with the game's own headers. It passed 2400 pits with the ten cars at 30, 60 and 120 Hz. With the throttle held and the Stern as the car behind, a tap at 60 km/h turns the car 51° to 109° and one at 110 km/h turns it 82° to 145°. It covers one contact and not the two bodies pressing on each other. The pit and the network were not tested in the game.
+`Tests/FleetPit.cpp` runs outside Unreal with the game's own headers. On 2 January 2027 it passed 2400 pits with the ten cars at 30, 60 and 120 Hz, and checks that 2 s after the hit the car ahead has not driven away with the throttle held. In sample taps at 60 and 110 km/h the car turned about 60° to 115°. It covers one contact and not the two bodies pressing on each other. The 2.5 s version compiled in Development. It was not measured in the game or over the network by an agent.
 
 ## Rigid body on four springs · 23 December 2026
 

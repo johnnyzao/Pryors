@@ -6,18 +6,29 @@
 namespace PryorsPit
 {
     using namespace PryorsDriving;
-    constexpr float Duration=1.f;       // whole effect
-    constexpr float Recover=.5f;        // last part: the wheel is back and the rear grip returns
+    constexpr float Duration=2.5f;      // whole effect
+    constexpr float Turn=.5f;           // first part: the hit holds the wheel and swings the tail
+    constexpr float Recover=.6f;        // last part: engine and grip return
     constexpr float RearLoss=.6f;       // share of rear side grip lost at full strength
+    constexpr float RearFade=.35f;      // the rear grip comes back this long after the swing
+    constexpr float Scrub=5.f;          // metres per second squared lost while the car slides
+    constexpr float Settle=3.f;         // extra spin damping once the swing is over
     constexpr float Lock=34.f, LockRate=300.f;
     constexpr float MinClosing=170.f;   // same threshold as a collision that counts
     constexpr float MinSpeeds=2200.f;   // both forward speeds added, about 40 km/h each
     constexpr float MinAlign=.766f;     // 40 degrees between the two cars
     constexpr float MinKick=4.f;        // a centred push stays straight
 
+    // How much of the car the hit still holds, whatever its strength. Engine and drag follow it.
+    constexpr float Held(float left)
+    {
+        return left<=0 ? 0.f : Cap(left/Recover,0.f,1.f);
+    }
+    constexpr bool Swinging(float left) { return left>Duration-Turn; }
+    // Rear grip loss and forced steering, by strength.
     constexpr float Weight(float left,float shove)
     {
-        return left<=0 ? 0.f : Abs(shove)*Cap(left/Recover,0.f,1.f);
+        return left<=0 ? 0.f : Abs(shove)*Cap((left-(Duration-Turn-RearFade))/RearFade,0.f,1.f);
     }
 
     // Signed strength for the car ahead, or zero. Arms run along each car's own nose.

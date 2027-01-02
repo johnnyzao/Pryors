@@ -66,7 +66,10 @@ int main()
         const float shove=Tap(car,by,side,angle,-.75f);
         if (!shove || shove*side<=0) { printf("no pit %d by %d\n",Ids[i],Ids[by]); return 1; }
         const float before=car.Speed;
-        car.Run(2.5f,hz,1);
+        car.Run(2.f,hz,1);
+        // With the throttle held the car has still not driven away.
+        if (Abs(car.Speed)>1200) { printf("drove off %d by %d at %.0f: %.0f\n",Ids[i],Ids[by],km,car.Speed*.036f); return 9; }
+        car.Run(1.f,hz,1);
         // Turned well off its line, towards the side it was hit from, without gaining energy from the hit.
         if (car.Peak<45 || car.Yaw*side<=0) { printf("weak %d by %d at %.0f: %.0f\n",Ids[i],Ids[by],km,car.Peak); return 2; }
         if (!(Abs(car.Speed)<=(before>car.Setup.ForwardSpeed ? before : car.Setup.ForwardSpeed)*1.05f)) return 3;
