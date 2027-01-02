@@ -2688,7 +2688,6 @@
 {TEXT("Exit blocked"),TEXT("Saída bloqueada")},
 {TEXT("Large metal locker"),TEXT("Cacifo metálico grande")},
 {TEXT("Collect payment at the table"),TEXT("Recolhe o pagamento na mesa")},
-{TEXT("Collect the cash first"),TEXT("Recolhe primeiro o dinheiro")},
 {TEXT("Your offer"),TEXT("A tua oferta")},
 {TEXT("Clear offer"),TEXT("Limpar oferta")},
 {TEXT("Not for sale"),TEXT("Não está à venda")},

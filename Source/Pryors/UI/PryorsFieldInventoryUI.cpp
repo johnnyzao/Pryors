@@ -1290,9 +1290,7 @@ namespace
                 Row(TEXT("Bonus"),TEXT("+$")+Thousands(V.FenceBonus),51,21,V.FenceBonus ? Gold : Pale);
                 B.Line(Left,Y+90*S,Right,Y+90*S,Paint(0xffffff,.22f),S);
                 Row(TEXT("Total"),TEXT("$")+Thousands(V.FenceQuote),132,34,V.FenceQuote ? Lime : Pale);
-                if (V.FenceTableCash>0)
-                    B.DrawLabel(TEXT("Collect the cash first"),Left,Y+170*S,17*S,Alert,Span,0,EFace::Label,0);
-                if (V.FenceQuote>0 && !V.FenceTableCash)
+                if (V.FenceQuote>0)
                 {
                     B.Panel(Left-5*S,MidY-20*S,175*S,40*S,Paint(0xb8f25a,.13f),3*S);
                     KeyCap(B,L,Left,PryorsKeys::Name(EPryorsAction::Use),TEXT("Sell"),Over.Zone==EZone::Action && Over.Cell==2);

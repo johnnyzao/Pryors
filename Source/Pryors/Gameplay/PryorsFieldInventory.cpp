@@ -900,7 +900,7 @@ void APryorsPlayerController::ServerFence_Implementation(int32 Request,const TAr
     }
     auto* Post=Cast<APryorsPracticeCargo>(FieldTarget.Get());
     if (!Post || (PryorsMaps::IsTwin(GetWorld()) && Post!=PryorsPortoSales::Post(*Runner))) return;
-    if (Post->Payment) { CityNotice(TEXT("Collect the cash first"),true); return; }
+    if (Quote>PryorsTrade::Limit-Post->Payment) return;
     // Stage all three containers before changing the loadout. If the pouch goes, its unsold contents must fit.
     auto Pack=FieldPack;
     auto Gear=FieldEquipment;
@@ -975,7 +975,7 @@ void APryorsPlayerController::ServerFence_Implementation(int32 Request,const TAr
         Runner->ReloadUntil=Runner->EquipUntil=0;
         FieldDefaultWeapon(*Runner);
     }
-    Post->SetStock(Post->bCrateReady,Quote);
+    Post->SetStock(Post->bCrateReady,Post->Payment+Quote);
     // Consume this visit before the client's close request arrives.
     FieldTarget.Reset();
     Post->MulticastSale(SellerWindow(*Post),Post->NextSaleCue);

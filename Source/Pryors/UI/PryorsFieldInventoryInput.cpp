@@ -1579,12 +1579,6 @@ bool APryorsPlayerController::FieldInput(const FInputKeyEventArgs& Args,APryorsC
         auto ConfirmSale=[this]()
         {
             const auto Current=FieldView();
-            if (Current.FenceTableCash>0)
-            {
-                PryorsSfx::Menu(this,PryorsSfx::EMenu::Back);
-                CityNotice(TEXT("Collect the cash first"),true);
-                return;
-            }
             if (Current.FenceQuote<=0) return;
             ServerFence(FieldRequest,FenceSelection,Current.FenceQuote,FenceCounts);
             CloseFieldInventory();
