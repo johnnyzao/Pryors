@@ -4,6 +4,7 @@
 #include "PryorsCharacter.h"
 #include "PryorsConnection.h"
 #include "PryorsFieldCache.h"
+#include "PryorsFieldInventoryUI.h"
 #include "PryorsInteraction.h"
 #include "PryorsKeys.h"
 #include "Camera/CameraActor.h"
@@ -263,6 +264,17 @@ namespace
                 Check(P->GetVelocity().Size2D()>0,TEXT("movement_survives_close"));
                 Travel(EPryorsAction::Run,false);
                 Travel(EPryorsAction::Backward,false);
+                P->SetActorLocation(Base+FVector(-115,-90,98));
+                Aim(Low);
+                PC->FieldInput(FInputKeyEventArgs(W->GetGameViewport()->Viewport,FInputDeviceId::CreateFromInternalId(0),
+                    PryorsKeys::Get(EPryorsAction::Inventory),IE_Pressed,1.f,false,FPlatformTime::Cycles64()),*P);
+                break;
+            case 37:
+                Check(PC->FieldOpen() && PC->FieldView().Mode==PryorsFieldInventoryUI::EMode::Player,TEXT("inventory_opens"));
+                Use();
+                break;
+            case 38:
+                Check(!PC->FieldOpen(),TEXT("E_closes_player_inventory"));
                 UE_LOG(LogTemp,Display,TEXT("INTERACTION_TEST %s errors=%d"),Errors ? TEXT("FAIL") : TEXT("PASS"),Errors);
                 return false;
             }

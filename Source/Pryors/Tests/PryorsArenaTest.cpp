@@ -180,6 +180,12 @@ void PryorsArena::TestPryorsArena(APryorsGameMode& Game)
         Use(true);
         Use(false);
         if (!Check(PC->bFenceOpen && PC->FieldView().FenceQuote==0,TEXT("seller_open"))) return false;
+        Use(true);
+        Use(false);
+        if (!Check(!PC->FieldOpen(),TEXT("seller_close_use"))) return false;
+        Use(true);
+        Use(false);
+        if (!Check(PC->bFenceOpen && PC->FieldView().FenceQuote==0,TEXT("seller_reopen"))) return false;
         for (const auto& Item:PC->SeizablePack())
         {
             if (!Limit || !FencePrice(Item,BuyerPriceList)) continue;
@@ -188,8 +194,7 @@ void PryorsArena::TestPryorsArena(APryorsGameMode& Game)
             PC->FenceCounts.Add(Count);
             Limit-=Count;
         }
-        Use(true);
-        Use(false);
+        Enter();
         return Check(!PC->FieldOpen(),TEXT("seller_confirm"));
     };
     if (Phase==90)

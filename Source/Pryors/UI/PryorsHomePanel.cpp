@@ -164,6 +164,12 @@ void FPryorsHomePanel::Tick(APryorsPlayerController& PC)
         else Leave(PC);
         return;
     }
+    if (Page!=EPage::Rent && Doomed.Room==INDEX_NONE && Parting.Room==INDEX_NONE && MeiPending==INDEX_NONE &&
+        PryorsKeys::Pressed(&PC,EPryorsAction::Use))
+    {
+        Close(PC);
+        return;
+    }
     if (!PC.GetPawn() || (Page==EPage::KeyRack && !PryorsNeighbourhood::CanUseKeyRack(*PC.GetPawn()))) { Close(PC); return; }
 
     if (bAtMei && Page!=EPage::Safe) TickMei(PC);

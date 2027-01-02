@@ -260,7 +260,8 @@ void FPryorsPlantationPanel::Tick(APryorsPlayerController& PC,PryorsPlantation::
     const auto Press=[&](const FKey& Key){ return PC.WasInputKeyJustPressed(Key); };
     const FVector2D Pt=PryorsStore::Pointer(PC);
     const bool Click=Press(EKeys::LeftMouseButton);
-    if (Press(EKeys::Escape) || (Click && Over(Pt,1090,30,112,54)) || !PC.GetPawn())
+    if (Press(EKeys::Escape) || (Station!=EPage::Processing && PryorsKeys::Pressed(&PC,EPryorsAction::Use)) ||
+        (Click && Over(Pt,1090,30,112,54)) || !PC.GetPawn())
     {
         Close(PC);
         return;

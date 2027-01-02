@@ -1596,9 +1596,9 @@ bool APryorsPlayerController::FieldInput(const FInputKeyEventArgs& Args,APryorsC
             CloseFieldCard();
             PryorsSfx::Menu(this,PryorsSfx::EMenu::Back);
         }
-        else if (Press && (Key==EKeys::Escape || PryorsKeys::Is(EPryorsAction::Inventory,Key)))
+        else if (Press && (Key==EKeys::Escape || Use || PryorsKeys::Is(EPryorsAction::Inventory,Key)))
             CloseFieldInventory();
-        else if (Args.Event==IE_Pressed && (Use || Key==EKeys::Enter))
+        else if (Args.Event==IE_Pressed && Key==EKeys::Enter)
             ConfirmSale();
         // Keep both modifier edges in PlayerInput even though the trade dialog consumes other keys.
         else if (Key==EKeys::LeftControl || Key==EKeys::RightControl || Key==EKeys::X ||
@@ -1811,13 +1811,14 @@ bool APryorsPlayerController::FieldInput(const FInputKeyEventArgs& Args,APryorsC
         RequestField(FieldLocalMode==Mode(EMode::Player) ? 0 : Mode(EMode::Player));
         return true;
     }
-    if (!Runner.Downed() && !DirectMove && Press && PryorsKeys::Is(EPryorsAction::Use,Key))
+    if (!DirectMove && Press && PryorsKeys::Is(EPryorsAction::Use,Key))
     {
-        if (FieldLocalMode>Mode(EMode::Player))
+        if (FieldOpen())
         {
             RequestField(0);
             return true;
         }
+        if (Runner.Downed()) return false;
         const bool bGallery=PortoJ1::Near(GetWorld(),Runner.GetActorLocation());
         if ((State->Block || bGallery) && !FieldOpen() && SaleStart<0)
             if (auto* Entrance=APryorsLegendaryEntrance::Nearby(Runner))
@@ -1861,7 +1862,6 @@ bool APryorsPlayerController::FieldInput(const FInputKeyEventArgs& Args,APryorsC
             RequestField(Mode(EMode::Vehicle),Car);
             return true;
         }
-        if (FieldOpen()) return true;
     }
     if (FieldOpen() && Press && Key==EKeys::Escape)
     {
