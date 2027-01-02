@@ -13,13 +13,26 @@ struct FPryorsBlockShop
     inline static const FVector Counter{-1500,555,0};
     // Cars is the catalogue on its page. Showroom looks at the turntable, see PryorsTurntable.h.
     enum class EView : uint8 { Closed, Shop, Inventory, Cars, Showroom, Teams, CombatKits, CarDraw };
+    struct FWeaponRoll { int32 Design=0; uint8 Level=0; };
+    TArray<FWeaponRoll> DrawPrimaries;
+    TArray<FWeaponRoll> DrawSidearms;
     TArray<int32> DrawCars;
+    int32 PendingDrawCar=INDEX_NONE;
+    bool bDrawSubmitted=false;
+    int32 LastReelStep[3]={INDEX_NONE,INDEX_NONE,INDEX_NONE};
+    bool bReelLocked[3]={false,false,false};
+    float LastTickSoundAt=-1.f;
+    int32 TickSoundIndex=0;
     float DrawTime=0;
-    static constexpr float SpinSeconds=1.2f;
-    static constexpr float RevealSeconds=.4f;
+    static constexpr float PrimarySpinSeconds=1.15f;
+    static constexpr float SidearmSpinSeconds=1.65f;
+    static constexpr float SpinSeconds=2.15f;
+    static constexpr float RevealSeconds=.65f;
     void BeginCarDraw(APryorsPlayerController& PC);
     void TickCarDraw(APryorsPlayerController& PC,float Delta);
-    float ReelPosition() const;
+    float ReelStopTime(int32 Reel) const { return Reel==0 ? PrimarySpinSeconds : Reel==1 ? SidearmSpinSeconds : SpinSeconds; }
+    float ReelPosition(int32 Reel=2) const;
+    int32 RolledKit() const;
     bool bLab=false;
     inline static const FVector EquipmentDesk{-3850,825,0};
     // Kiosk of the car dealer, in front of the turntable.

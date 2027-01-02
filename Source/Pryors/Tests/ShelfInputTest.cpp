@@ -43,10 +43,7 @@ namespace ShelfInputTest
             if (Phase==0 && Arena)
             {
                 P->SetActorLocation(PryorsFFAScene::Counter+FVector(175,0,100));
-                auto& Shop=GS->Block->Shop;
-                Shop.OpenKits(*PC);
-                Shop.Row=2;
-                Shop.Input(*PC,EKeys::Enter);
+                PC->ServerArena(PryorsArena::Kit,2);
                 P->SetActorLocation(PryorsFFAScene::Exit+FVector(0,-195,100));
                 PC->ServerArena(PryorsArena::Walk,-1);
                 Phase=1;

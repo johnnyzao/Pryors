@@ -42,7 +42,12 @@ namespace PryorsWeaponLevels
 
     inline constexpr bool Has(int32 Weapon) { return Weapon>=0 && Weapon<WeaponDesigns::Count && Parts[Weapon].bReady; }
 
-    inline bool Open(const UWorld* World) { return World && World->GetMapName().EndsWith(TEXT("TestZone")); }
+    inline bool Open(const UWorld* World)
+    {
+        if (!World) return false;
+        const FString Name=World->GetMapName();
+        return Name.EndsWith(TEXT("TestZone")) || Name.EndsWith(TEXT("FFA"));
+    }
 
     // ZINGUT brings its own magazine and the film of GETAWAY is mapped to the approved one, so both keep the
     // approved model at every level. The sound still follows the level.

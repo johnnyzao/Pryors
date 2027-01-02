@@ -203,12 +203,20 @@ PryorsFieldInventoryUI::EHandCue PryorsFieldInventoryUI::WearCue(uint8 Kind)
     return IsVest(Kind) ? EHandCue::VestOn : IsPistol(Kind) ? EHandCue::Pistol : IsWeapon(Kind) ? EHandCue::LongGun : EHandCue::Cloth;
 }
 
-PryorsFieldInventoryUI::FItem PryorsFieldInventoryUI::KitCard(uint8 Kind,int32 Count)
+PryorsFieldInventoryUI::FItem PryorsFieldInventoryUI::KitCard(uint8 Kind,int32 Count,uint8 Level)
 {
     FPryorsFieldItem Item{1,Kind,0,true};
     Item.Rarity=PryorsFieldGrid::Mythic;
+    Item.Level=Level;
     Item.Count=Count;
-    return Card(Item);
+    auto Result=Card(Item);
+    if (IsWeapon(Kind))
+    {
+        const int32 Design=Kind-WeaponBase;
+        Result.bLevelParts=PryorsWeaponLevels::Has(Design);
+        Result.Cutout=HotbarCutout(Design,Level);
+    }
+    return Result;
 }
 
 PryorsFieldInventoryUI::FItem PryorsFieldInventoryUI::StoredCard(const FPryorsFieldItem& Item)

@@ -386,7 +386,8 @@ void APryorsPlayerController::TakeKitBack(APryorsCharacter& Runner)
 bool APryorsPlayerController::ChooseCombatKit(APryorsCharacter& Runner,int32 Choice)
 {
     auto* Shop=FPryorsBlockShop::For(Runner);
-    if (!Shop || !Shop->bLab || Shop->View!=FPryorsBlockShop::EView::CombatKits ||
+    if (!Shop || !Shop->bLab ||
+        (Shop->View!=FPryorsBlockShop::EView::CombatKits && Shop->View!=FPryorsBlockShop::EView::CarDraw) ||
         GetNetMode()!=NM_Standalone || !AdminMode() || !ApplyCombatKit(Runner,Choice)) return false;
     RoomKit=Choice;
     return true;
@@ -396,11 +397,11 @@ bool APryorsPlayerController::ApplyCombatKit(APryorsCharacter& Runner,int32 Choi
 {
     namespace Kits=PryorsCombatKits;
     auto* Game=GetWorld()->GetAuthGameMode<APryorsGameMode>();
+    Kits::FLoadout Loadout;
     if (!Game || GetPawn()!=&Runner || !bFieldReady ||
-        Choice<0 || Choice>=Kits::Count || FieldShortcuts.Num()<2) return false;
+        !Kits::Decode(Choice,Loadout) || FieldShortcuts.Num()<2) return false;
 
     // Stage against the actual entry pack. Keep grenade stacks, supplies, vest and shortcut IDs.
-    const auto Pair=Kits::Choices[Choice];
     const int32 Cells=FieldPackCells();
     auto Gear=FieldEquipment;
     auto Pack=FieldPack;
@@ -424,12 +425,13 @@ bool APryorsPlayerController::ApplyCombatKit(APryorsCharacter& Runner,int32 Choi
     }
     for (int32 Slot=0;Slot<2;++Slot)
     {
-        const int32 Design=Slot ? Pair.Sidearm : Pair.Primary;
+        const int32 Design=Slot ? Loadout.Sidearm : Loadout.Primary;
+        const uint8 Level=Slot ? Loadout.SidearmLevel : Loadout.PrimaryLevel;
         auto* Weapon=Find(Gear,FieldShortcuts[Slot]);
         if (!Weapon || Weapon->Cell!=Slot || !IsWeapon(Weapon->Kind)) return false;
         Weapon->Kind=uint8(WeaponBase+Design);
         Weapon->Rarity=LowestRarity(Design);
-        Weapon->Level=0;
+        Weapon->Level=Level;
         Weapon->Loaded=INDEX_NONE;
         if (!AddUnits(Pack,AmmoOf(Design),Kits::Reserve(Design),true,Allocate,Cells)) return false;
     }
@@ -437,9 +439,9 @@ bool APryorsPlayerController::ApplyCombatKit(APryorsCharacter& Runner,int32 Choi
     FieldPack=MoveTemp(Pack);
     Wallet.Carry=Carry;
     MagazineItem[0]=MagazineItem[1]=0;
-    Runner.PrimaryDesign=Pair.Primary;
-    Runner.SidearmDesign=Pair.Sidearm;
-    Runner.SelectDesign(Pair.Primary);
+    Runner.PrimaryDesign=Loadout.Primary;
+    Runner.SidearmDesign=Loadout.Sidearm;
+    Runner.SelectDesign(Loadout.Primary);
     SyncMagazines(Runner);
     SyncFieldPack(Runner);
     for (const uint8 Kind : {uint8(PryorsTrade::Plate),uint8(PryorsTrade::MedicKit),

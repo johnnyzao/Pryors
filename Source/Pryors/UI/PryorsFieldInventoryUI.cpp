@@ -1293,7 +1293,7 @@ namespace
                 if (V.FenceQuote>0)
                 {
                     B.Panel(Left-5*S,MidY-20*S,175*S,40*S,Paint(0xb8f25a,.13f),3*S);
-                    KeyCap(B,L,Left,PryorsKeys::Name(EPryorsAction::Use),TEXT("Sell"),Over.Zone==EZone::Action && Over.Cell==2);
+                    KeyCap(B,L,Left,PryorsKeys::Name(EKeys::Enter),TEXT("Sell"),Over.Zone==EZone::Action && Over.Cell==2);
                 }
                 else
                 {
@@ -1853,37 +1853,115 @@ PryorsTide::FButton SplitBar(float Width,float Height)
 
 void DrawCarDraw(const PryorsHUDCanvas::FHUDText& B,float Width,float Height,const FPryorsBlockShop& Shop)
 {
-    const float X=Width*.5f,Y=Height*.5f;
-    const float Position=Shop.ReelPosition();
-    const int32 Centre=FMath::RoundToInt(Position);
-    const int32 Count=Shop.DrawCars.Num();
-    if (!Count) return;
-    const bool Locked=Shop.DrawTime>=Shop.SpinSeconds;
+    namespace Kits=PryorsCombatKits;
+    if (Shop.DrawPrimaries.IsEmpty() || Shop.DrawSidearms.IsEmpty() || Shop.DrawCars.IsEmpty()) return;
+    static const TCHAR* const LevelNames[]={TEXT("Standard"),TEXT("Enhanced"),TEXT("Masterwork")};
+    static const TCHAR* const ReelTitles[]={TEXT("Primary"),TEXT("Sidearm"),TEXT("Vehicle")};
+    const FView V{};
+    const FLayout L(V,Width,Height);
+    const float CX=Width*.5f, CY=Height*.5f;
+    const bool AllLocked=Shop.DrawTime>=Shop.SpinSeconds;
+    const float PanelW=742.f, PanelH=556.f;
+    const float PX=CX-PanelW*.5f, PY=CY-PanelH*.5f;
     B.Panel(0,0,Width,Height,Paint(0x060d18,.68f),0);
-    B.Panel(X-359,Y-147,718,294,Paint(0x141414,.97f),4);
-    B.DrawLabel(Caps(Locked ? TEXT("Your car") : TEXT("Car draw")),X-340,Y-116,22,White,460,0,EFace::Title,0);
-    B.DrawLabel(TEXT("TESTZONE"),X+340,Y-116,16,Gold,190,2,EFace::Label,0);
-    const FArea Window{X-345,Y-74,690,148};
-    for (int32 I=Centre-2;I<=Centre+2;++I)
+    B.Panel(PX,PY,PanelW,PanelH,Paint(0x141414,.97f),4);
+    B.DrawLabel(Caps(AllLocked ? TEXT("Your kit") : TEXT("Kit draw")),PX+20,PY+28,22,White,460,0,EFace::Title,0);
+    B.DrawLabel(PryorsArena::Active(B.HUD.GetWorld()) ? TEXT("FFA") : TEXT("TESTZONE"),PX+PanelW-20,PY+28,16,Gold,190,2,EFace::Label,0);
+
+    const float ColW=224.f, ColGap=15.f;
+    const float ColStartX=CX-(ColW*3.f+ColGap*2.f)*.5f;
+    const float ReelY=PY+82.f, ReelH=240.f;
+    const float CardH=98.f, StepY=106.f;
+    const float ReelMidY=ReelY+ReelH*.5f;
+
+    for (int32 R=0;R<3;++R)
     {
-        const float Offset=(I-Position)*232.f;
-        const int32 Model=Shop.DrawCars[(I%Count+Count)%Count];
-        const FArea Card{X+Offset-112,Y-70,224,140};
-        const float Left=FMath::Max(X-345,Card.X),Right=FMath::Min(X+345,Card.X+Card.W);
-        if (Right<=Left) continue;
-        B.Panel(Left,Card.Y,Right-Left,Card.H,Paint(0x242424),0);
-        UTexture* Image=nullptr;
-        PryorsStudio::Photo(PryorsStudio::Car(Model+1),Image);
-        const float Light=1.f-.55f*FMath::Min(1.f,FMath::Abs(Offset)/232.f);
-        if (Image)
-            B.HUD.DrawTexture(Image,Left*B.Scale,Card.Y*B.Scale,(Right-Left)*B.Scale,Card.H*B.Scale,
-                (Left-Card.X)/Card.W,0,(Right-Left)/Card.W,1,FLinearColor(Light,Light,Light),BLEND_Translucent);
-        else if (I==Centre)
-            B.DrawLabel(APryorsCar::FleetName(Model),X+Offset,Y,17,White,210,1,EFace::Label,0);
+        const float ColX=ColStartX+R*(ColW+ColGap);
+        const float ColCX=ColX+ColW*.5f;
+        const bool Locked=Shop.DrawTime>=Shop.ReelStopTime(R);
+        const float Pos=Shop.ReelPosition(R);
+        const int32 Centre=FMath::RoundToInt(Pos);
+        const int32 Count=R==0 ? Shop.DrawPrimaries.Num() : R==1 ? Shop.DrawSidearms.Num() : Shop.DrawCars.Num();
+
+        B.DrawLabel(Caps(ReelTitles[R]),ColCX,ReelY-14.f,14,Locked ? White : Pale,ColW,1,EFace::Label,0);
+        B.Panel(ColX,ReelY,ColW,ReelH,Paint(0x1c1c1c),3);
+
+        for (int32 I=Centre-1;I<=Centre+1;++I)
+        {
+            const float Offset=(I-Pos)*StepY;
+            const float CardY=ReelMidY+Offset-CardH*.5f;
+            const float Top=FMath::Max(ReelY+2.f,CardY);
+            const float Bottom=FMath::Min(ReelY+ReelH-2.f,CardY+CardH);
+            if (Bottom<=Top) continue;
+            const int32 Idx=(I%Count+Count)%Count;
+            const float Dist=FMath::Min(1.f,FMath::Abs(Offset)/StepY);
+            const float Dim=Locked && I!=Centre ? .72f : .58f*Dist;
+            const FArea Card{ColX+6.f,CardY,ColW-12.f,CardH};
+
+            if (R<2)
+            {
+                const auto Roll=R==0 ? Shop.DrawPrimaries[Idx] : Shop.DrawSidearms[Idx];
+                const auto Gun=KitCard(uint8(PryorsFieldGrid::WeaponBase+Roll.Design),1,Roll.Level);
+                if (CardY>=ReelY && CardY+CardH<=ReelY+ReelH)
+                    Tile(B,V,L,Card,Gun,false,false,FString(),FString::Printf(TEXT("×%d"),Kits::Reserve(Roll.Design)));
+                else
+                {
+                    B.Panel(Card.X,Top,Card.W,Bottom-Top,Paint(0x262525,.85f),2);
+                    if (Bottom-Top>22.f)
+                        B.DrawLabel(WeaponDesigns::Designs[Roll.Design].Name,ColCX,(Top+Bottom)*.5f,15,Pale,Card.W-12.f,1,EFace::Label,0);
+                }
+                if (Dim>.01f) B.Panel(Card.X,Top,Card.W,Bottom-Top,Paint(0x141414,Dim),2);
+            }
+            else
+            {
+                const int32 Model=Shop.DrawCars[Idx];
+                B.Panel(Card.X,Top,Card.W,Bottom-Top,Paint(0x242424),2);
+                UTexture* Image=nullptr;
+                PryorsStudio::Photo(PryorsStudio::Car(Model+1),Image);
+                const float Light=1.f-Dim;
+                if (Image)
+                    B.HUD.DrawTexture(Image,Card.X*B.Scale,Top*B.Scale,Card.W*B.Scale,(Bottom-Top)*B.Scale,
+                        0,(Top-CardY)/CardH,1,(Bottom-Top)/CardH,FLinearColor(Light,Light,Light),BLEND_Translucent);
+                else if (Bottom-Top>22.f)
+                    B.DrawLabel(APryorsCar::FleetName(Model),ColCX,(Top+Bottom)*.5f,16,White,Card.W-12.f,1,EFace::Label,0);
+            }
+        }
+
+        // Centre slot frame and side markers.
+        const FArea Focus{ColX+4.f,ReelMidY-CardH*.5f-2.f,ColW-8.f,CardH+4.f};
+        Outline(B,Focus,Locked ? White : Paint(0xffffff,.45f),Locked ? 3.f : 1.5f,3.f);
+        B.Panel(ColX-2.f,ReelMidY-3.f,8.f,6.f,Locked ? White : Pale,1.f);
+        B.Panel(ColX+ColW-6.f,ReelMidY-3.f,8.f,6.f,Locked ? White : Pale,1.f);
+
+        const int32 WinIdx=(Centre%Count+Count)%Count;
+        const float NameY=ReelY+ReelH+20.f;
+        if (R<2)
+        {
+            const auto Roll=R==0 ? Shop.DrawPrimaries[WinIdx] : Shop.DrawSidearms[WinIdx];
+            B.DrawLabel(WeaponDesigns::Designs[Roll.Design].Name,ColCX,NameY,19,White,ColW,1,EFace::Title,0);
+            B.DrawLabel(PryorsText::Show(LevelNames[FMath::Clamp<int32>(Roll.Level,0,2)]),
+                ColCX,NameY+21.f,14,Locked ? White : Pale,ColW,1,EFace::Label,0);
+        }
+        else
+        {
+            const int32 Model=Shop.DrawCars[WinIdx];
+            B.DrawLabel(APryorsCar::FleetName(Model),ColCX,NameY+8.f,19,White,ColW,1,EFace::Title,0);
+        }
     }
-    Outline(B,{X-114,Window.Y,228,Window.H},Gold,Locked ? 4 : 2,3);
-    B.Panel(X-3,Y-82,6,18,Gold,1);
-    B.DrawLabel(APryorsCar::FleetName(Shop.DrawCars[Centre%Count]),X,Y+115,24,White,670,1,EFace::Title,0);
+
+    const float Footer=PY+PanelH-146.f;
+    B.Panel(PX+20.f,Footer-8.f,PanelW-40.f,1.f,Paint(0xffffff,.14f),0);
+    B.DrawLabel(Caps(TEXT("Included in every kit")),PX+20.f,Footer+14.f,15,Pale,660,0,EFace::Label,0);
+    const float SupplyStart=CX-(110.f*6.f+6.f*5.f)*.5f;
+    for (int32 I=0;I<int32(UE_ARRAY_COUNT(Kits::Supplies));++I)
+    {
+        const uint8 Kind=Kits::Supplies[I];
+        const int32 Amount=Kits::SupplyCount(Kind);
+        const auto Item=KitCard(Kind,Amount);
+        const float Start=SupplyStart+116.f*I;
+        Tile(B,V,L,{Start,Footer+32.f,110.f,66.f},Item,false,false,FString(),FString::FromInt(Amount));
+        B.DrawLabel(PryorsText::Show(Item.Name),Start+55.f,Footer+113.f,14,White,110.f,1,EFace::Label,0);
+    }
 }
 
 void DrawRoomTeams(const PryorsHUDCanvas::FHUDText& B,float Width,float Height,int32 Row,const APryorsPlayerController& PC)

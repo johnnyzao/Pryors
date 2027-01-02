@@ -239,8 +239,10 @@ void PryorsArena::TestPryorsArena(APryorsGameMode& Game)
         if (!Check(!PC->ArenaLife.CanFight(),TEXT("no_bypass"))) return;
         P->SetActorLocation(PryorsFFAScene::Counter+FVector(175,0,100));
         Shop.OpenKits(*PC);
-        Shop.Row=2;
-        Shop.Input(*PC,EKeys::Enter);
+        if (!Check(Shop.View==FPryorsBlockShop::EView::CarDraw && !Shop.DrawPrimaries.IsEmpty() &&
+            !Shop.DrawSidearms.IsEmpty() && !Shop.DrawCars.IsEmpty(),TEXT("kit_draw"))) return;
+        Shop.SetView(*PC,FPryorsBlockShop::EView::Closed);
+        PC->ServerArena(Kit,2);
         if (!Check(PC->RoomKit==2 && !Shop.Open() && P->PrimaryDesign==PryorsCombatKits::Choices[2].Primary,TEXT("counter"))) return;
         P->SetActorLocation(PryorsFFAScene::Exit+FVector(0,-195,100));
         PC->ServerArena(Walk,-1);

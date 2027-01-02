@@ -148,39 +148,127 @@ int32 FPryorsBlockShop::ClearDeliveredCars(APryorsPlayerController& PC)
 
 void FPryorsBlockShop::BeginCarDraw(APryorsPlayerController& PC)
 {
+    namespace Kits=PryorsCombatKits;
+    DrawPrimaries.Reset();
+    for (const int32 Design : Kits::Primaries)
+        for (uint8 Level=0;Level<Kits::LevelCount;++Level)
+            DrawPrimaries.Add({Design,Level});
+    DrawSidearms.Reset();
+    for (const int32 Design : Kits::Sidearms)
+        for (uint8 Level=0;Level<Kits::LevelCount;++Level)
+            DrawSidearms.Add({Design,Level});
     DrawCars.Reset();
     for (int32 Id:APryorsCar::GarageCars)
         if (APryorsCar::IsCivilianCar(Id) && APryorsCar::IsFourWheeled(Id)) DrawCars.Add(Id);
-    if (DrawCars.IsEmpty())
+    if (DrawPrimaries.IsEmpty() || DrawSidearms.IsEmpty() || DrawCars.IsEmpty())
     {
         SetView(PC,EView::Closed);
         PC.CityNotice(TEXT("Model unavailable"),true);
         return;
     }
-    // A shuffled ring ends at index zero. The same ID drives the HUD and delivery.
+    // Each shuffled ring ends at index zero. The same IDs drive the HUD and delivery.
+    for (int32 I=DrawPrimaries.Num()-1;I>0;--I) DrawPrimaries.Swap(I,FMath::RandRange(0,I));
+    for (int32 I=DrawSidearms.Num()-1;I>0;--I) DrawSidearms.Swap(I,FMath::RandRange(0,I));
     for (int32 I=DrawCars.Num()-1;I>0;--I) DrawCars.Swap(I,FMath::RandRange(0,I));
+    PryorsFleetMeshes::PrepareGarageCar(DrawCars[0]);
     DrawTime=0;
+    bDrawSubmitted=false;
+    LastTickSoundAt=-1.f;
+    TickSoundIndex=0;
+    for (int32 R=0;R<3;++R) { LastReelStep[R]=INDEX_NONE; bReelLocked[R]=false; }
     SetView(PC,EView::CarDraw);
     PC.bShowMouseCursor=false;
     PC.SetInputMode(FInputModeGameOnly().SetConsumeCaptureMouseDown(false));
-    UE_LOG(LogTemp,Display,TEXT("TESTZONE_DRAW model=%d pool=%d"),DrawCars[0],DrawCars.Num());
+    UE_LOG(LogTemp,Display,TEXT("TESTZONE_DRAW primary=%d:%d sidearm=%d:%d model=%d pool=%d"),
+        DrawPrimaries[0].Design,int32(DrawPrimaries[0].Level),
+        DrawSidearms[0].Design,int32(DrawSidearms[0].Level),DrawCars[0],DrawCars.Num());
 }
 
-float FPryorsBlockShop::ReelPosition() const
+float FPryorsBlockShop::ReelPosition(int32 Reel) const
 {
-    const float Left=1.f-FMath::Clamp(DrawTime/SpinSeconds,0.f,1.f);
-    return DrawCars.Num()*(2.f-.6f*Left*Left);
+    const int32 Count=Reel==0 ? DrawPrimaries.Num() : Reel==1 ? DrawSidearms.Num() : DrawCars.Num();
+    if (Count<=0) return 0.f;
+    const float Stop=ReelStopTime(Reel);
+    const float Left=1.f-FMath::Clamp(DrawTime/Stop,0.f,1.f);
+    const float Span=Reel==0 ? 1.15f : Reel==1 ? 1.45f : 1.75f;
+    return float(Count)*2.f-Span*float(Count)*Left*Left*Left;
+}
+
+int32 FPryorsBlockShop::RolledKit() const
+{
+    if (DrawPrimaries.IsEmpty() || DrawSidearms.IsEmpty()) return 0;
+    return PryorsCombatKits::Pack({DrawPrimaries[0].Design,DrawSidearms[0].Design,
+        DrawPrimaries[0].Level,DrawSidearms[0].Level});
 }
 
 void FPryorsBlockShop::TickCarDraw(APryorsPlayerController& PC,float Delta)
 {
     if (View!=EView::CarDraw) return;
+    if (DrawPrimaries.IsEmpty() || DrawSidearms.IsEmpty() || DrawCars.IsEmpty())
+    {
+        SetView(PC,EView::Closed);
+        return;
+    }
     DrawTime+=FMath::Min(Delta,.1f);
+    if (PryorsSfx::CanPlay(PC.GetWorld()))
+    {
+        static const TCHAR* const Ticks[]={TEXT("Menu_Move1"),TEXT("Menu_Move2"),TEXT("Menu_Move3"),TEXT("Menu_Move4")};
+        for (int32 R=0;R<3;++R)
+        {
+            const float Stop=ReelStopTime(R);
+            const bool Locked=DrawTime>=Stop;
+            const int32 Step=FMath::FloorToInt(ReelPosition(R));
+            if (!Locked && LastReelStep[R]!=INDEX_NONE && Step!=LastReelStep[R] && DrawTime-LastTickSoundAt>=.045f)
+            {
+                if (auto* Wave=PryorsSfx::Load(Ticks[TickSoundIndex%UE_ARRAY_COUNT(Ticks)]))
+                {
+                    const float Pitch=.95f+.05f*R+.02f*(TickSoundIndex%3);
+                    UGameplayStatics::PlaySound2D(&PC,Wave,.20f,Pitch);
+                }
+                LastTickSoundAt=DrawTime;
+                ++TickSoundIndex;
+            }
+            if (Locked && !bReelLocked[R])
+            {
+                bReelLocked[R]=true;
+                if (R<2)
+                {
+                    if (auto* Wave=PryorsSfx::Load(TEXT("SFX_MenuConfirm")))
+                        UGameplayStatics::PlaySound2D(&PC,Wave,.24f,1.f+.10f*R);
+                    else PryorsSfx::Menu(&PC,PryorsSfx::EMenu::Latch);
+                }
+                else PryorsSfx::PurchaseCue(&PC);
+            }
+            LastReelStep[R]=Step;
+        }
+    }
     const int32 Model=DrawCars[0];
     const bool Ready=PryorsFleetMeshes::PrepareGarageCar(Model);
-    if (DrawTime<SpinSeconds+RevealSeconds || (!Ready && DrawTime<15.f)) return;
+    if (bDrawSubmitted || DrawTime<SpinSeconds+RevealSeconds || (!Ready && DrawTime<15.f)) return;
+    bDrawSubmitted=true;
+    const int32 Kit=RolledKit();
+    if (PryorsArena::Active(PC.GetWorld()))
+    {
+        SetView(PC,EView::Closed);
+        PC.ServerArenaDraw(Kit,Model);
+        return;
+    }
+    if (PC.bChoosingReturn)
+    {
+        PendingDrawCar=Model;
+        PC.RoomKit=Kit;
+        SetView(PC,EView::Closed);
+        PC.ServerChooseReturn(Kit);
+        return;
+    }
+    auto* Runner=Cast<APryorsCharacter>(PC.GetPawn());
+    if (Runner && !PC.ChooseCombatKit(*Runner,Kit))
+    {
+        SetView(PC,EView::Closed);
+        PC.CityNotice(TEXT("Backpack full"),true);
+        return;
+    }
     SetView(PC,EView::Closed);
-    const auto* Runner=Cast<APryorsCharacter>(PC.GetPawn());
     if (!Ready || !Runner || !Available(*Runner))
     {
         PC.CityNotice(TEXT("Car delivery unavailable"),true);
@@ -421,9 +509,7 @@ void FPryorsBlockShop::OpenTeams(APryorsPlayerController& PC)
 
 void FPryorsBlockShop::OpenKits(APryorsPlayerController& PC)
 {
-    SetView(PC,EView::CombatKits);
-    Row=FMath::Max(0,PC.RoomKit);
-    LastKitHover=HoverKit(PC);
+    BeginCarDraw(PC);
 }
 
 int32 FPryorsBlockShop::HoverKit(const APryorsPlayerController& PC) const

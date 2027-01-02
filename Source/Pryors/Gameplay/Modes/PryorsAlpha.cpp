@@ -163,7 +163,7 @@ void APryorsPlayerController::ServerChooseReturn_Implementation(int32 Kit)
     if (PryorsArena::Active(GetWorld())) return;
     const bool bReturn=bAwaitingReturn && Runner && Runner->Out();
     if ((!bReturn && !bArrivalChoice) || !Runner || !Mode || !PryorsAlpha::Equips(GetWorld()) ||
-        Kit<0 || Kit>=PryorsCombatKits::Count) return;
+        !PryorsCombatKits::Valid(Kit)) return;
     RoomKit=Kit;
     Mode->ResetRunner(Runner,true);
     if (Runner->Out()) return;
@@ -178,7 +178,23 @@ void APryorsPlayerController::ClientReturnReady_Implementation()
     bChoosingReturn=false;
     auto* State=GetWorld()->GetGameState<APryorsGameState>();
     if (!State || !State->Block) return;
-    State->Block->Shop.BeginCarDraw(*this);
+    auto& Shop=State->Block->Shop;
+    if (Shop.PendingDrawCar!=INDEX_NONE)
+    {
+        const int32 Model=Shop.PendingDrawCar;
+        Shop.PendingDrawCar=INDEX_NONE;
+        const auto* Runner=Cast<APryorsCharacter>(GetPawn());
+        if (!Runner || !FPryorsBlockShop::Available(*Runner))
+        {
+            CityNotice(TEXT("Car delivery unavailable"),true);
+            return;
+        }
+        const int32 Skin=UPryorsConnection::CarSkin(Model);
+        if (HasAuthority()) Shop.DeliverCar(*this,Model,INDEX_NONE,true,Skin);
+        else ServerTestZoneCar(Model,INDEX_NONE,true,Skin);
+        return;
+    }
+    Shop.BeginCarDraw(*this);
 }
 
 void PryorsAlpha::Step(APryorsGameMode& Game)

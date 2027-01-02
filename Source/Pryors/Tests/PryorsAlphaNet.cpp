@@ -106,9 +106,10 @@ void FPryorsAlphaNet::CheckGuestCash(APryorsPlayerController& PC)
         {
             Shop.Row=PryorsCombatKits::ContinueRow;
             Shop.Input(PC,EKeys::Enter);
-            if (Shop.View!=FPryorsBlockShop::EView::CombatKits) { Finish(TEXT("missing return kit")); return; }
-            Shop.Row=0;
-            Shop.Input(PC,EKeys::Enter);
+            if (Shop.View!=FPryorsBlockShop::EView::CarDraw) { Finish(TEXT("missing return kit")); return; }
+            Shop.PendingDrawCar=INDEX_NONE;
+            Shop.SetView(PC,FPryorsBlockShop::EView::Closed);
+            PC.ServerChooseReturn(Shop.RolledKit());
         }
         else if (!PC.bChoosingReturn && Shop.View==FPryorsBlockShop::EView::CarDraw && !Body->Out())
         {
@@ -222,10 +223,7 @@ void FPryorsAlphaNet::Tick(UPryorsConnection& Link)
                 UE_LOG(LogTemp,Display,TEXT("ALPHA_NET solo entry verified"));
                 auto& Shop=Block.Shop;
                 // Teams only exist inside a room.
-                if (Shop.View!=FPryorsBlockShop::EView::CombatKits) { Finish(TEXT("missing kit menu")); return; }
-                Shop.Row=bHost ? 2 : 0;
-                Shop.Input(*PC,EKeys::Enter);
-                if (Shop.View!=FPryorsBlockShop::EView::CarDraw) { Finish(TEXT("kit selection")); return; }
+                if (Shop.View!=FPryorsBlockShop::EView::CarDraw) { Finish(TEXT("missing kit draw")); return; }
                 // This fixture opens a room immediately, before solo practice starts.
                 Shop.SetView(*PC,FPryorsBlockShop::EView::Closed);
             }
@@ -286,9 +284,10 @@ void FPryorsAlphaNet::Tick(UPryorsConnection& Link)
                 if (!Waited(1.)) return;
                 Shop.Row=PryorsCombatKits::ContinueRow;
                 Shop.Input(*PC,EKeys::Enter);
-                if (Shop.View!=FPryorsBlockShop::EView::CombatKits) { Finish(TEXT("arrival kit missing")); return; }
-                Shop.Row=bHost ? 2 : 0;
-                Shop.Input(*PC,EKeys::Enter);
+                if (Shop.View!=FPryorsBlockShop::EView::CarDraw) { Finish(TEXT("arrival kit missing")); return; }
+                Shop.PendingDrawCar=INDEX_NONE;
+                Shop.SetView(*PC,FPryorsBlockShop::EView::Closed);
+                PC->ServerChooseReturn(Shop.RolledKit());
                 Arrived=true;
                 Since=FPlatformTime::Seconds();
                 return;
@@ -330,9 +329,7 @@ void FPryorsAlphaNet::Tick(UPryorsConnection& Link)
                 if (PryorsAlpha::Members(World,1).Num()!=2) return;
                 Shop.Row=PryorsCombatKits::ContinueRow;
                 Shop.Input(*PC,EKeys::Enter);
-                if (Shop.View!=FPryorsBlockShop::EView::CombatKits) { Finish(TEXT("return kit missing")); return; }
-                Shop.Row=1;
-                Shop.Input(*PC,EKeys::Enter);
+                if (Shop.View!=FPryorsBlockShop::EView::CarDraw) { Finish(TEXT("return kit missing")); return; }
                 return;
             }
             if (!bHost && (PC->bChoosingReturn || Shop.Open())) return;
@@ -340,7 +337,9 @@ void FPryorsAlphaNet::Tick(UPryorsConnection& Link)
             {
                 if (bHost && *It==PC) continue;
                 auto* Body=Cast<APryorsCharacter>(It->GetPawn());
-                if (!Body || Body->Out() || Me->RoomTeam!=PryorsAlpha::FirstTeam+1 || PryorsAlpha::Members(World,1).Num()!=2 || !It->FieldOwnsDesign(PryorsCombatKits::Choices[1].Primary)) return;
+                PryorsCombatKits::FLoadout Loadout;
+                if (!Body || Body->Out() || Me->RoomTeam!=PryorsAlpha::FirstTeam+1 || PryorsAlpha::Members(World,1).Num()!=2 ||
+                    !PryorsCombatKits::Decode(It->RoomKit,Loadout) || !It->FieldOwnsDesign(Loadout.Primary)) return;
                 if (!Body->Ride || Body->Ride->Driver!=Body || Body->RideSeat!=0) return;
                 if (!bHost && (Shop.DrawCars.IsEmpty() || Body->Ride->FleetIndex()!=Shop.DrawCars[0] || PC->bShowMouseCursor)) return;
                 Advance(Stage,TEXT("death-team-kit-car"));
@@ -480,7 +479,7 @@ void FPryorsAlphaNet::Tick(UPryorsConnection& Link)
                     }
                     else if (PC->bFenceOpen)
                     {
-                        PC->InputKey(FInputKeyEventArgs::CreateSimulated(EKeys::E,IE_Pressed,1.f));
+                        PC->InputKey(FInputKeyEventArgs::CreateSimulated(EKeys::Enter,IE_Pressed,1.f));
                         Retry=World->GetTimeSeconds()+.8;
                     }
                 }

@@ -218,7 +218,7 @@ namespace PryorsFieldInventoryUI
     // The dialog that splits a stack, and the bar that chooses the quantity.
     PryorsTide::FLayout SplitDialog(float Width,float Height);
     PryorsTide::FButton SplitBar(float Width,float Height);
-    FItem KitCard(uint8 Kind,int32 Count);
+    FItem KitCard(uint8 Kind,int32 Count,uint8 Level=0);
     // The card of an object kept at home.
     FItem StoredCard(const FPryorsFieldItem& Item);
     // What the hands do in the inventory. One family of recordings, approved by the player on 30 December 2026.

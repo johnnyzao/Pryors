@@ -355,6 +355,7 @@ public:
     UFUNCTION(Server,Reliable) void ServerLobbyReturn();
     PryorsFFA::FLife ArenaLife;
     UFUNCTION(Server,Reliable) void ServerArena(int32 Action,int32 Selection);
+    UFUNCTION(Server,Reliable) void ServerArenaDraw(int32 Kit,int32 Car);
     UFUNCTION(Client,Reliable) void ClientArenaKit(int32 Selection);
     bool bRoomOpen=false;
     int32 RoomRow=0,RoomKit=INDEX_NONE;

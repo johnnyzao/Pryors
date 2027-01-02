@@ -23,7 +23,8 @@ namespace PryorsFFA
         // Check the physical counter and garage access on the server before calling.
         bool Select(FSelection Choice, int KitCount, bool CarAvailable)
         {
-            if (State != EPhase::Shop || Choice.Kit < 0 || Choice.Kit >= KitCount ||
+            const bool bKitValid = Choice.Kit >= 0 && (Choice.Kit < KitCount || Choice.Kit >= 1000);
+            if (State != EPhase::Shop || !bKitValid ||
                 Choice.Car < -1 || (Choice.Car != -1 && !CarAvailable)) return false;
             Pending = Choice;
             return true;

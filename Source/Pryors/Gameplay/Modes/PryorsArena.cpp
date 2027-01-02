@@ -132,6 +132,87 @@ void APryorsPlayerController::ClientArenaKit_Implementation(int32 Selection)
         GS->Block->Shop.SetView(*this,FPryorsBlockShop::EView::Closed);
 }
 
+void APryorsPlayerController::ServerArenaDraw_Implementation(int32 Kit,int32 Car)
+{
+    using namespace PryorsArena;
+    auto* World=GetWorld();
+    auto* Game=World->GetAuthGameMode<APryorsGameMode>();
+    auto* GS=World->GetGameState<APryorsGameState>();
+    auto* P=Cast<APryorsCharacter>(GetPawn());
+    if (!PryorsArena::Active(World) || !Game || !P || !GS || !GS->Block || !FieldReady()) return;
+    if (!GS->ArenaWinner.IsEmpty() || P->Out() || ArenaLife.Phase()!=PryorsFFA::EPhase::Shop) return;
+    const auto Spot=Near(*P);
+    if (Spot!=PryorsArena::Kit && Spot!=PryorsArena::Drive) return;
+    if (!PryorsCombatKits::Valid(Kit) || !APryorsCar::IsCivilianCar(Car) || !APryorsCar::IsFourWheeled(Car)) return;
+    auto& Shop=GS->Block->Shop;
+    if (!ApplyCombatKit(*P,Kit)) return;
+    RoomKit=Kit;
+    if (!ArenaLife.Select({RoomKit,Car},PryorsCombatKits::Count,true)) return;
+    if (!PryorsFleetMeshes::PrepareGarageCar(Car))
+    {
+        if (!Shop.PendingCars.Contains(this))
+        {
+            Shop.PendingCars.Add(this,++Shop.NextOrder);
+            World->GetTimerManager().SetTimerForNextTick(FTimerDelegate::CreateWeakLambda(this,[this,Kit,Car,World]
+            {
+                if (GetWorld()!=World) return;
+                auto* State=World->GetGameState<APryorsGameState>();
+                if (State && State->Block && State->Block->Shop.PendingCars.Remove(this))
+                    ServerArenaDraw_Implementation(Kit,Car);
+            }));
+        }
+        return;
+    }
+    const double Now=P->Clock();
+    const bool bDeployed=ArenaLife.Deploy(Now,[&](PryorsFFA::FSelection Choice)
+    {
+        const FCollisionQueryParams Query(SCENE_QUERY_STAT(FFASpawn),false,P);
+        FVector Best;
+        double BestScore=-1;
+        for (const FVector& Floor:PryorsFFAScene::ArenaSpawns)
+        {
+            const FVector Point=Floor+FVector(0,0,73);
+            if (APryorsCar::IsParkingBlocked(*World,Choice.Car,Point,Query)) continue;
+            double Distance=12000;
+            for (TActorIterator<APryorsCharacter> It(World);It;++It)
+                if (*It!=P && !It->Out() && !Protected(**It))
+                    Distance=FMath::Min(Distance,FVector::Dist2D(Point,It->GetActorLocation()));
+            const double Score=Distance+FMath::FRandRange(0.f,600.f);
+            if (Score>BestScore) { BestScore=Score; Best=Point; }
+        }
+        if (BestScore<0) return false;
+        const FRotator Facing=FRotator::ZeroRotator;
+        FActorSpawnParameters Params;
+        Params.Owner=this;
+        Params.SpawnCollisionHandlingOverride=ESpawnActorCollisionHandlingMethod::AlwaysSpawn;
+        auto* Vehicle=World->SpawnActor<APryorsCar>(Best,Facing,Params);
+        if (!Vehicle || !Vehicle->SelectFleetCar(Choice.Car))
+        {
+            if (Vehicle) Vehicle->Destroy();
+            return false;
+        }
+        Vehicle->SetGarageHome(Best);
+        Vehicle->ResetMotion();
+        Vehicle->bEast=P->East();
+        Best+=FVector(0,-Vehicle->CollisionExtent().Y-80,30);
+        Shop.ClearDeliveredCars(*this);
+        RoomKit=Choice.Kit;
+        P->StartLife(Best,Facing);
+        ResetTestZoneInventory(*P);
+        P->ShieldUntil=P->Clock()+3.;
+        SetControlRotation(Facing);
+        ClientSetRotation(Facing,true);
+        Shop.Fleet.Add(Vehicle);
+        Shop.Deliveries.Add(Vehicle,this);
+        P->ServerUseVehicle(Vehicle,Facing);
+        CityNotice(TEXT("Kit ready"));
+        ClientArenaKit(RoomKit);
+        UE_LOG(LogTemp,Display,TEXT("PRYORS_FFA draw_deployed kit=%d car=%d seated=%d at=%s"),RoomKit,Choice.Car,int32(P->Ride!=nullptr),*Best.ToCompactString());
+        return true;
+    });
+    if (!bDeployed) CityNotice(TEXT("Spawn blocked"),true);
+}
+
 void APryorsPlayerController::ServerArena_Implementation(int32 Action,int32 Selection)
 {
     using namespace PryorsArena;
@@ -176,7 +257,7 @@ void APryorsPlayerController::ServerArena_Implementation(int32 Action,int32 Sele
         if (ArenaLife.Phase()!=PryorsFFA::EPhase::Shop) return;
         if (Action==Kit)
         {
-            if (Selection<0 || Selection>=PryorsCombatKits::Count || !ApplyCombatKit(*P,Selection)) return;
+            if (!PryorsCombatKits::Valid(Selection) || !ApplyCombatKit(*P,Selection)) return;
             RoomKit=Selection;
             ClientArenaKit(RoomKit);
             CityNotice(TEXT("Kit ready"));
