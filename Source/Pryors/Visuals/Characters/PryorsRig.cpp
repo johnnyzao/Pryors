@@ -689,7 +689,7 @@ void APryorsCharacter::UpdateRig(float Dt)
     double& SightAsked=CastChecked<UPryorsBodyMesh>(GetMesh())->SightAskedAt;
     if (Local ? bAiming : bAimPose) SightAsked=Now;
     const double ShownShot=Local ? LastShotAt : RemoteAt;
-    const bool bLetGo=DrawIn>4.f && SightAsked<Now && SightAsked>ShownShot && Now-ShownShot>PryorsFps::ShotAimLock+.1 &&
+    const bool bLetGo=DrawIn>4.f && SightAsked<Now && SightAsked>ShownShot && Now-ShownShot>.35 &&
         Design!=PryorsPump::Design && Design!=PryorsBolt::Design;
     const bool bSightUp=!Sprinting() && !Drinking() && !Smashing() && ((!bLetGo && Now-ShownShot<PryorsFps::ShotHoldSeconds(Design,bIsCrouched)) ||
         // Fired in a row, the AWX came down and jumped back to the shoulder with every shot.

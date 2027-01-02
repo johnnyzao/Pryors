@@ -83,6 +83,7 @@ struct FPryorsScopeTest
     static void Press(APryorsCharacter& Runner) { Runner.StartFire(); }
     static void Release(APryorsCharacter& Runner) { Runner.ReleaseFire(); }
     static double ShotTime(const APryorsCharacter& Runner) { return Runner.LastShotAt; }
+    static bool Aiming(const APryorsCharacter& Runner) { return Runner.bAiming; }
     static FVector Barrel(const APryorsCharacter& Runner) { return Runner.MuzzlePoint(); }
 };
 
@@ -189,6 +190,89 @@ namespace PryorsWalkthrough
         static TWeakObjectPtr<ACameraActor> RearLens;
         const bool AllBoots=FParse::Param(FCommandLine::Get(),TEXT("FleetBootCheck"));
         static double StandingZ=0.;
+        if (FParse::Param(FCommandLine::Get(),TEXT("AimReleaseFireTest")))
+        {
+            static int32 AmmoAtRelease=0;
+            if (Step==0)
+            {
+                if (Age<.55) return;
+                PlaceBox(Start-FVector(0,0,118),FVector(30000,900,20));
+                Runner.StartLife(Start,FRotator::ZeroRotator);
+                PC.SetControlRotation(FRotator::ZeroRotator);
+                Runner.PerspectiveOptions.bAimToggle=false;
+                if (auto* Ctrl=Cast<APryorsPlayerController>(&PC); !Ctrl || !Ctrl->EquipTestZoneItem(Runner,0)) return Finish(false);
+                return Next();
+            }
+            switch (Step)
+            {
+            case 1:
+                if (Age<.3) return;
+                Key(EKeys::RightMouseButton,true);
+                return Next();
+            case 2:
+                if (Age<.35) return;
+                if (!FPryorsScopeTest::Aiming(Runner) || !AimsOverShoulder()) return Finish(false);
+                AmmoBefore=Runner.Ammo();
+                Key(EKeys::LeftMouseButton,true);
+                return Next();
+            case 3:
+                if (Age<.25) return;
+                if (!FPryorsScopeTest::Aiming(Runner) || Runner.Ammo()>=AmmoBefore) return Finish(false);
+                AmmoAtRelease=Runner.Ammo();
+                Key(EKeys::RightMouseButton,false);
+                return Next();
+            case 4:
+                if (Age<.05) return;
+                if (FPryorsScopeTest::Aiming(Runner)) return Finish(false);
+                return Next();
+            case 5:
+                if (Age<.35) return;
+                UE_LOG(LogTemp,Display,TEXT("PRYORS_PERSPECTIVE aim-release-fire mode=hold aiming=%d aim=%.2f fov=%.2f ammo_before=%d ammo_release=%d ammo_now=%d"),
+                    int(FPryorsScopeTest::Aiming(Runner)),Runner.Aim,View.FOV,AmmoBefore,AmmoAtRelease,Runner.Ammo());
+                Key(EKeys::LeftMouseButton,false);
+                if (FPryorsScopeTest::Aiming(Runner) || Runner.Aim>.05f || !FMath::IsNearlyEqual(View.FOV,Runner.BaseFov,.5f) || Runner.Ammo()>=AmmoAtRelease)
+                    return Finish(false);
+                Step=10;
+                Changed=Now;
+                Runner.PerspectiveOptions.bAimToggle=true;
+                return;
+            case 10:
+                if (Age<.25) return;
+                Key(EKeys::RightMouseButton,true);
+                return Next();
+            case 11:
+                if (Age<.35) return;
+                if (!FPryorsScopeTest::Aiming(Runner) || !AimsOverShoulder()) return Finish(false);
+                Key(EKeys::RightMouseButton,false);
+                return Next();
+            case 12:
+                if (Age<.15) return;
+                if (!FPryorsScopeTest::Aiming(Runner) || !AimsOverShoulder()) return Finish(false);
+                AmmoBefore=Runner.Ammo();
+                Key(EKeys::LeftMouseButton,true);
+                return Next();
+            case 13:
+                if (Age<.25) return;
+                if (!FPryorsScopeTest::Aiming(Runner) || Runner.Ammo()>=AmmoBefore) return Finish(false);
+                AmmoAtRelease=Runner.Ammo();
+                Key(EKeys::RightMouseButton,true);
+                return Next();
+            case 14:
+                if (Age<.05) return;
+                Key(EKeys::RightMouseButton,false);
+                if (FPryorsScopeTest::Aiming(Runner)) return Finish(false);
+                return Next();
+            case 15:
+                if (Age<.35) return;
+                UE_LOG(LogTemp,Display,TEXT("PRYORS_PERSPECTIVE aim-release-fire mode=toggle aiming=%d aim=%.2f fov=%.2f ammo_before=%d ammo_release=%d ammo_now=%d"),
+                    int(FPryorsScopeTest::Aiming(Runner)),Runner.Aim,View.FOV,AmmoBefore,AmmoAtRelease,Runner.Ammo());
+                Key(EKeys::LeftMouseButton,false);
+                Runner.PerspectiveOptions.bAimToggle=false;
+                return Finish(!FPryorsScopeTest::Aiming(Runner) && Runner.Aim<=.05f && FMath::IsNearlyEqual(View.FOV,Runner.BaseFov,.5f) && Runner.Ammo()<AmmoAtRelease);
+            default:
+                return Finish(false);
+            }
+        }
         if (FParse::Param(FCommandLine::Get(),TEXT("IronTest")))
         {
             if (Age<.55) return;

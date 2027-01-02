@@ -629,14 +629,11 @@ void APryorsCharacter::StartAim()
     }
     if (PerspectiveOptions.bAimToggle && bAiming)
     {
-        // Toggle: a second press leaves the sight, held after a shot like a released button.
-        if (Clock()-LastShotAt<PryorsFps::ShotAimLock) bAimReleasePending=!bAimReleasePending;
-        else EndAim();
+        EndAim();
         return;
     }
     bAimButtonHeld=OnFootNow() && !HasCase();
     if (WeaponStrikeBlockingShot()) return;
-    bAimReleasePending=false;
     bAiming=bAimButtonHeld;
     UpdatePace();
 }
@@ -645,13 +642,11 @@ void APryorsCharacter::ReleaseAim()
     bAimButtonHeld=false;
     if (PerspectiveOptions.bAimToggle) return;
     if (Utility) { if (PreparingThrow()) StopPreparingThrow(); return; }
-    if (bAiming && Clock()-LastShotAt<PryorsFps::ShotAimLock) bAimReleasePending=true;
-    else EndAim();
+    EndAim();
 }
 void APryorsCharacter::EndAim()
 {
     bAimButtonHeld=false;
-    bAimReleasePending=false;
     if (bAiming) { bAiming=false; UpdatePace(); }
 }
 void APryorsCharacter::ToggleGuide(){ bShowGuide=!bShowGuide; }
@@ -1128,8 +1123,6 @@ void APryorsCharacter::Tick(float DeltaSeconds)
     }
     // In a ring the same button keeps the guard up with free hands.
     if (bHolstered && !Utility && !APryorsBout::Of(*this)) EndAim();
-    // Firing keeps the released sight up; it leaves once the shots stop for ShotAimLock.
-    if (bAimReleasePending && Now-LastShotAt>=PryorsFps::ShotAimLock) EndAim();
     if (bCanLook)
     {
         for (bool Alt : {false,true})
@@ -1145,7 +1138,7 @@ void APryorsCharacter::Tick(float DeltaSeconds)
     }
     if (PC)
     {
-        const bool Toggle=bCanLook && bAiming && !bAimReleasePending && OnFootNow() && !Utility &&
+        const bool Toggle=bCanLook && bAiming && OnFootNow() && !Utility &&
             !bHolstered && !HasCase() && SupportsIronSight() && Now>=ReloadUntil && Now>=EquipUntil &&
             PryorsKeys::Pressed(PC,EPryorsAction::Sight);
         static const FString LocalProfile(TEXT("Local"));

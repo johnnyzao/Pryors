@@ -64,7 +64,6 @@ bool APryorsCharacter::WeaponStrikeBlockingShot() const
 
 void APryorsCharacter::CancelAimForStrike()
 {
-    bAimReleasePending=false;
     if (bAiming) { bAiming=false; UpdatePace(); }
 }
 
@@ -80,7 +79,6 @@ void APryorsCharacter::FinishWeaponStrike()
         HasCase() || FPryorsBlockShop::EmptyHands(*this) || PC->SettingsOpen() || PC->bRoomOpen ||
         PC->Trading() || PC->MapOpen() || PC->FieldOpen()) return;
     if (const auto* Shop=FPryorsBlockShop::For(*this); Shop && Shop->Open()) return;
-    bAimReleasePending=false;
     bAiming=true;
     UpdatePace();
 }
