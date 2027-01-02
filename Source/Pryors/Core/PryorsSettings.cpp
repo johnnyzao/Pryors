@@ -39,6 +39,7 @@
 #include "Engine/World.h"
 #include "Framework/Application/SlateApplication.h"
 #include "GenericPlatform/ICursor.h"
+#include "Null/NullPlatformApplicationMisc.h"
 #include "GameFramework/PlayerInput.h"
 #include "InputKeyEventArgs.h"
 #include "Misc/ConfigCacheIni.h"
@@ -641,7 +642,8 @@ void PryorsSettings::ResetCustomCursor()
 
 void PryorsSettings::ApplyCustomCursor()
 {
-    if (!FApp::CanEverRender() || IsRunningDedicatedServer()) return;
+    // Offscreen Slate can render frames but has no native cursor.
+    if (!FApp::CanEverRender() || IsRunningDedicatedServer() || FNullPlatformApplicationMisc::IsUsingNullApplication()) return;
     UGameViewportClient* Viewport=GEngine ? GEngine->GameViewport : nullptr;
     if (!Viewport) return;
     if (CustomCursor())
