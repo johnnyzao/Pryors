@@ -461,7 +461,7 @@ bool APryorsPlayerController::ApplyCombatKit(APryorsCharacter& Runner,int32 Choi
             for (auto& Entry : FieldPack) if (Entry.Id==Item->Id) Entry.Cell=HotbarCell;
         }
     }
-    SortTestZonePack(FieldPack,Pair.Primary,Cells);
+    SortTestZonePack(FieldPack,Loadout.Primary,Cells);
     Runner.ForceNetUpdate();
     ForceNetUpdate();
     return true;
