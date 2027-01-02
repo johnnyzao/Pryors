@@ -121,10 +121,26 @@ namespace Pryors
             catch (UnauthorizedAccessException) { }
         }
 
+        // Windows can briefly deny a rename while another handle is closing.
+        // Retry only the rename, never the download, save copy or cleanup.
+        static void MoveGame(string source, string destination)
+        {
+            for (int attempt = 0; ; attempt++)
+            {
+                try { Directory.Move(source, destination); return; }
+                catch (Exception error) when (attempt < 6 &&
+                    (error is IOException || error is UnauthorizedAccessException) &&
+                    Directory.Exists(source) && !Directory.Exists(destination) && !File.Exists(destination))
+                {
+                    Thread.Sleep(50 << attempt);
+                }
+            }
+        }
+
         // A power cut between the two renames leaves the previous game in "old".
         public void Recover()
         {
-            if (!Directory.Exists(Folder) && Directory.Exists(At("old"))) Directory.Move(At("old"), Folder);
+            if (!Directory.Exists(Folder) && Directory.Exists(At("old"))) MoveGame(At("old"), Folder);
         }
 
         HttpWebResponse Open(string name, long from)
@@ -298,9 +314,9 @@ namespace Pryors
                 if (Directory.Exists(Folder))
                 {
                     Erase(At("old"));
-                    Directory.Move(Folder, At("old"));
+                    MoveGame(Folder, At("old"));
                 }
-                try { Directory.Move(At("next"), Folder); }
+                try { MoveGame(At("next"), Folder); }
                 catch { Recover(); throw; }
                 File.WriteAllText(Stamp, release.Version);
                 Log("installed " + release.Version);
