@@ -52,6 +52,8 @@ public:
     void TestLockdown();
 #endif
     void Crime(APryorsCharacter& Runner,bool bTaken=false);
+    // Smashing a shopfront window triggers the active alarm immediately (skipped if security was disabled or during a blackout).
+    void BreakWindowAlarm(APryorsCharacter& Runner);
 private:
     TArray<TWeakObjectPtr<APryorsFieldCache>> Boxes;
     FTimerHandle Maintenance;

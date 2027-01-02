@@ -22,6 +22,7 @@
 #include "PryorsWeaponDesigns.h"
 #include "PryorsWeaponBank.h"
 #include "PryorsWeaponStrike.h"
+#include "PryorsShopGlass.h"
 #include "GameFramework/CharacterMovementComponent.h"
 #include "GameFramework/PlayerController.h"
 #include "Engine/World.h"
@@ -1404,6 +1405,12 @@ uint16 APryorsCharacter::TraceAttempt(FRotator View,float Third,float ShoulderAi
             Address=0;
             PryorsShot::Resolve(GetWorld(),Path.Origin,End,Params,Hit,Kind,Address,Age,Path.Skip);
             if (Visual || !Hit.bBlockingHit || Kind!=PryorsContact::Glass) break;
+            if (auto* ShopGlass=Cast<APryorsShopGlass>(Hit.GetActor()))
+            {
+                if (!ShopGlass->BreakAt(Hit.GetComponent(),Hit.ImpactPoint,this)) break;
+                ++Panes;
+                continue;
+            }
             auto* Car=Cast<APryorsCar>(Hit.GetActor());
             if (!Car || !Car->BreakPane(Address)) break;
             ++Panes;

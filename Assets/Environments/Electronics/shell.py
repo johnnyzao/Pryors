@@ -20,8 +20,7 @@ def shop_glazing(side, index, left, right):
     box('navy', cx, -12.418, .525, width, .125, .07)
     box('navy', cx, -12.418, head, width, .128, .093)
     box('wall', cx, -12.399, 3.542, width, .198, .916)
-    face('clear', [(cx+u, -12.42, v) for u, v in
-                   ((-width*.5, bottom), (width*.5, bottom), (width*.5, head), (-width*.5, head))])
+    # Shopfront glass panes are spawned at runtime by APryorsShopGlass so they shatter and open.
     # Off-centre mullions keep the largest continuous panes over the merchandise.
     for offset in (-width*.5+.037, width*.5-.037, side*width*(.212 if index else -.224)):
         edge = abs(offset) > width*.4
@@ -63,18 +62,20 @@ def shop_portal(side, half):
         for z, h in ((.124, .209), (2.92, .124)):
             box('enamel', x, y_leaf, z, half, .065, h)
         if side < 0:
-            face('clear', [(x+u, y_leaf, v) for u,v in
-                           ((-half*.5+.034,.217),(half*.5-.034,.217),
-                            (half*.5-.034,2.898),(-half*.5+.034,2.898))])
+            # Front open sliding glass door leaves are spawned at runtime by APryorsShopGlass.
+            for sign in (-1, 1):
+                clash(x+sign*(half*.5-.034), y_leaf, 1.5, .068, .116, 2.965)
+            for z, h in ((.124, .209), (2.92, .124)):
+                clash(x, y_leaf, z, half, .116, h)
         else:
             box('gate', x, y_leaf, 1.534, half-.117, .045, 2.69)
             for i in range(7):
                 box('steel', x, y_leaf+.029, .432+i*.352, half-.141, .012, .015, 1)
+            clash(x, side*12.558, 1.5, half, .116, 3)
         hx = s*(half+.139)
         for z in (.904, 1.397):
             bar('steel', (hx,y_leaf,z), (hx,y_leaf+.086*side,z), .015, 0)
         bar('steel', (hx,y_leaf+.086*side,.902), (hx,y_leaf+.086*side,1.399), .019, 1)
-        clash(x, side*12.558, 1.5, half, .116, 3)
     box('stone', 0, side*12.644, -.024, 2*half+.052, .30, .044)
     box('rubber', 0, side*11.708, .005, 2*half-.07, 1.13, .01, 1)
     for j in range(23):
@@ -90,13 +91,18 @@ def retail_shell():
         slab('wall', s*6.75, 12.4, 2, 10.5, .20, 4)
         box('navy', s*11.786, 0, .065, .028, 24.596, .13)
         box('navy', s*6.648, 12.286, .065, 10.27, .028, .13)
-        # One continuous collision run on each side, covering all piers and panes.
-        clash(s*6.90, -12.405, 2, 10.2, .21, 4)
+        # Pier, plinth, mullion and header collisions leave the 8 shopfront glass panes open.
         for x, w in ((2.025,.45), (6.85,.40), (11.775,.45)):
             box('stone', x*s, -12.4, 2, w, .2, 4)
             box('stone', x*s, -12.507, .232, w, .016, .46, 1)
+            clash(x*s, -12.405, 2, w, .24, 4)
         for i, bounds in enumerate(SHOP_BAYS):
             shop_glazing(s, i, *bounds)
+            bw = bounds[1] - bounds[0]
+            cx = s * (bounds[0] + bounds[1]) * .5
+            clash(cx, -12.405, .28, bw, .24, .56)
+            clash(cx, -12.405, 3.53, bw, .24, .94)
+            clash(cx + s*bw*(.212 if i else -.224), -12.423, 1.81, .055, .14, 2.50)
     shop_portal(-1, 1.8)
     shop_portal(1, 1.5)
 

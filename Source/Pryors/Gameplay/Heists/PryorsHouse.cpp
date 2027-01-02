@@ -17,6 +17,7 @@
 #include "PryorsCharacter.h"
 #include "PryorsConnection.h"
 #include "PryorsFieldCache.h"
+#include "PryorsShopGlass.h"
 #include "PryorsRecords.h"
 #include "PryorsGameMode.h"
 #include "PryorsGameState.h"
@@ -157,6 +158,8 @@ void APryorsHouse::Fill()
     if (SiteId==33) RefreshCode();
     CloseAt=0;
     if (Security.IsValid()) Security->ResetSecurity();
+    for (TActorIterator<APryorsShopGlass> It(GetWorld());It;++It)
+        if (FVector::DistSquared2D(It->GetActorLocation(),SitePoint)<=FMath::Square(2500.)) It->ResetAll();
     Cycle={};
     Cycle.HasSensor=SiteId<6 && FMath::RandRange(1,3)==1;
     bool Vacant=SiteId>0 && SiteId<6 && FMath::RandRange(1,12)==1;
@@ -255,6 +258,29 @@ void APryorsHouse::Crime(APryorsCharacter& Runner,bool bTaken)
     if (Offline) Cycle.Alert={};
     if (!GetWorldTimerManager().IsTimerActive(Maintenance))
         GetWorldTimerManager().SetTimer(Maintenance,this,&APryorsHouse::Check,1.f,true);
+}
+
+void APryorsHouse::BreakWindowAlarm(APryorsCharacter& Runner)
+{
+    auto* State=Runner.GetPlayerState<APryorsPlayerState>();
+    if (!HasAuthority() || !State || SiteId==37) return;
+    const auto* Events=AHeistEvents::Find(GetWorld());
+    if (Events && Events->Blackout(SitePoint)) return;
+    // Security already disabled via panel: breaking glass stays silent.
+    if (Cycle.Alert.State==BayHeists::Alarm::Closed) return;
+    Crime(Runner,true);
+    const double Now=GetWorld()->GetTimeSeconds();
+    if (SiteStatus!=2)
+    {
+        Cycle.Alert={BayHeists::Alarm::Pending,Now,State->GetPlayerId()};
+        Check();
+    }
+    if (SiteStatus==2 && Cycle.Alert.State!=BayHeists::Alarm::Loud)
+    {
+        Cycle.Alert.State=BayHeists::Alarm::Loud;
+        AlertEnds=FMath::Max(AlertEnds,Now+90.);
+        Publish(2);
+    }
 }
 
 bool APryorsHouse::AdminCommand(int32 Action,APryorsCharacter& Runner)

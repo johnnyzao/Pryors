@@ -1,6 +1,7 @@
 #include "PryorsPortoElectronics.h"
 #include "PryorsElectronics.h"
 #include "PryorsFieldCache.h"
+#include "PryorsShopGlass.h"
 #include "PryorsGameMode.h"
 #include "PryorsMaps.h"
 #include "PryorsScenery.h"
@@ -132,7 +133,11 @@ void UPryorsPortoElectronics::OnWorldBeginPlay(UWorld& World)
     Mesh->SetMobility(EComponentMobility::Static);
     const int32 Removed=PortoElectronics::ClearFrontage(World,Shop);
     if (World.GetNetMode()!=NM_DedicatedServer) PortoElectronics::Dress(*Hall);
-    if (auto* GM=World.GetAuthGameMode<APryorsGameMode>()) PortoElectronics::Furnish(*GM,Shop);
+    if (auto* GM=World.GetAuthGameMode<APryorsGameMode>())
+    {
+        PortoElectronics::Furnish(*GM,Shop);
+        APryorsShopGlass::Install(World,EPryorsShopGlassPreset::Electronics,Shop);
+    }
     UE_LOG(LogTemp,Display,TEXT("E2 hall at %s removed=%d expected=71"),*Hall->GetActorLocation().ToString(),Removed);
 #if !UE_BUILD_SHIPPING
     if ((World.GetNetMode()==NM_ListenServer || World.GetNetMode()==NM_Client) &&

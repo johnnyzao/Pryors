@@ -102,9 +102,16 @@ def room():
         box('plinth',side*15.018,0,.275,.032,27,.55)
     box('render',0,13.505,2.08,30,.012,4.16)
     box('granite',0,-13.40,3.68,29.60,.20,.64,solid=True)
-    # Continuous exterior wall collisions, no intermediate strips or gameplay colliders inside.
+    # Shopfront pier, plinth, top rail and central mullion collisions leave the 10 breakable glass bays open.
     for side in (-1,1):
-        collide(side*8.32,-13.4,1.68,12.96,.20,3.36)
+        for c,w in ((2.25,.60),(5.,.50),(10.,.50),(14.75,.50)):
+            collide(side*c,-13.40,1.68,w,.30,3.36)
+        for lo,hi in BAYS:
+            x,w=side*(lo+hi)/2,hi-lo
+            collide(x,-13.40,.325,w,.28,.65)
+            collide(x,-13.40,3.32,w,.20,.08)
+            if w>3:
+                collide(x,-13.40,1.965,.06,.14,2.63)
 
 
 def shopfront():
@@ -127,7 +134,7 @@ def shopfront():
                 box('rubber',x,-13.45,z+(.044 if z<1 else -.044),w-.12,.04,.019,1)
             for x1 in (lo+.034,hi-.034):
                 box('green',s*x1,-13.412,1.966,.068,.142,2.645)
-            box('glass',x,-13.40,1.965,w-.120,.008,2.644)
+            # Ground-floor shopfront glass panes are spawned at runtime by APryorsShopGlass so they can shatter and open.
             if w>3:
                 box('green',x,-13.407,1.965,.059,.127,2.64)
                 box('rubber',x,-13.476,1.965,.023,.013,2.63,1)
@@ -145,10 +152,13 @@ def shopfront():
     for s in (-1,1):
         group='Open leaf '+str(s)
         x=s*HINGE
-        for z,h in ((.133,.170),(2.704,.092)): box('green',x,-12.46,z,.070,1.88,h)
-        for y in (-13.360,-11.56): box('green',x,y,1.437,.072,.080,2.442)
-        box('glass',x,-12.46,1.437,.009,1.727,2.45)
-        collide(x,-12.46,1.399,.08,1.88,2.702)
+        for z,h in ((.133,.170),(2.704,.092)):
+            box('green',x,-12.46,z,.070,1.88,h)
+            collide(x,-12.46,z,.08,1.88,h)
+        for y in (-13.360,-11.56):
+            box('green',x,y,1.437,.072,.080,2.442)
+            collide(x,y,1.437,.08,.08,2.442)
+        # Door leaf glass is spawned at runtime by APryorsShopGlass so it can shatter like the shopfront panes.
         for sign in (-1,1):
             a=x+sign*.083
             rod('steel',(a,-11.56,.861),(a,-11.56,1.391),.015,1)

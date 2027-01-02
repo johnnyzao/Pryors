@@ -45,4 +45,7 @@ namespace PryorsGlass
     FVector Point(const FPane& Pane,const FIntPoint& Struck);
     // The pane in pieces round the blow, in the space of the intact mesh. Null without the materials.
     UStaticMesh* Shatter(const FPane& Pane,const FIntPoint& Struck);
+    // A breakable shopfront pane in local space (+X outward, +Y along width, +Z up), centered at origin.
+    // Shards fall down to -Height/2 - Sill (ground level) and leave jagged teeth around the frame.
+    UStaticMesh* ShatterWindow(int32 Seed,double Width,double Height,double Sill,const FVector2D& Blow);
 }

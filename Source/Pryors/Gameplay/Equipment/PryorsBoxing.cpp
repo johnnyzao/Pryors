@@ -7,6 +7,7 @@
 #include "PryorsConnection.h"
 #include "PryorsGameState.h"
 #include "PryorsShot.h"
+#include "PryorsShopGlass.h"
 #include "PryorsPlayerState.h"
 #include "PryorsCity.h"
 #include "GameFramework/CharacterMovementComponent.h"
@@ -120,6 +121,11 @@ void APryorsCharacter::TickBoxing()
     uint64 Address=0;
     const FCollisionQueryParams Query(SCENE_QUERY_STAT(Boxing),false,this);
     PryorsShot::Resolve(GetWorld(),Start,End,Query,Hit,Kind,Address);
+    if (auto* ShopGlass=Cast<APryorsShopGlass>(Hit.GetActor()))
+    {
+        ShopGlass->BreakAt(Hit.GetComponent(),Hit.ImpactPoint,this);
+        return;
+    }
     if (!Hit.bBlockingHit)
     {
         // At arm's length the shoulder ray can be a torso width away from the fist.

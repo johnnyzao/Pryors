@@ -263,4 +263,123 @@ namespace PryorsGlass
         Params.PerLODOverrides.AddDefaulted_GetRef().bUseFullPrecisionUVs=true;
         return Mesh->BuildFromMeshDescriptions({&Build.Mesh},Params) ? Mesh : nullptr;
     }
+
+    UStaticMesh* ShatterWindow(int32 Seed,double Width,double Height,double Sill,const FVector2D& BlowIn)
+    {
+        auto* Broken=LoadObject<UMaterialInterface>(nullptr,TEXT("/Game/Pryors/Environments/Interiors/M_BrokenGlass.M_BrokenGlass"));
+        if (!Broken || Width<20. || Height<20.) return nullptr;
+        const double HalfW=Width*.5, HalfH=Height*.5;
+        const double X0=-HalfW, X1=HalfW, Z0=-HalfH, Z1=HalfH;
+        const FVector2D Blow(FMath::Clamp(BlowIn.X,X0+6.,X1-6.),FMath::Clamp(BlowIn.Y,Z0+6.,Z1-6.));
+        FRandomStream Random(HashCombine(GetTypeHash(Seed),HashCombine(GetTypeHash(FMath::RoundToInt32(Blow.X)),GetTypeHash(FMath::RoundToInt32(Blow.Y)))));
+        const auto R=[&Random] { return double(Random.FRand()); };
+        FBuild Build;
+        Build.Blow=Blow;
+        Build.bTop=false;
+        Build.Level=0.;
+        Build.Pivot=FVector::ZeroVector;
+        Build.Attributes.Register();
+        Build.Attributes.GetVertexInstanceUVs().SetNumChannels(6);
+        const FName Slot(TEXT("Broken"));
+        Build.Pieces=Build.Mesh.CreatePolygonGroup();
+        Build.Attributes.GetPolygonGroupMaterialSlotNames()[Build.Pieces]=Slot;
+
+        // Concentric Voronoi rings around the impact point: denser near the strike, larger plates near the frame.
+        TArray<FVector2D> Seeds;
+        const double Far=FVector2D(FMath::Max(Blow.X-X0,X1-Blow.X),FMath::Max(Blow.Y-Z0,Z1-Blow.Y)).Size();
+        static constexpr int32 Around[]={6,8,9,10,10,9,8};
+        int32 Ring=0;
+        for (double Radius=10.;Radius<Far;Radius*=1.58,++Ring)
+        {
+            const int32 Count=Around[FMath::Min<int32>(Ring,UE_ARRAY_COUNT(Around)-1)];
+            const double First=R()*UE_DOUBLE_TWO_PI;
+            for (int32 I=0;I<Count;++I)
+            {
+                const double Angle=First+(I+.34*(R()-.5))/Count*UE_DOUBLE_TWO_PI, Out=Radius*(1.+.28*(R()-.5));
+                const FVector2D At=Blow+FVector2D(FMath::Cos(Angle),FMath::Sin(Angle))*Out;
+                if (At.X>X0+4. && At.X<X1-4. && At.Y>Z0+4. && At.Y<Z1-4.) Seeds.Add(At);
+            }
+        }
+        if (Seeds.IsEmpty()) Seeds.Add(Blow);
+        const double GroundZ=Z0-FMath::Max(0.,Sill)+1.5;
+        const auto Fall=[](double Z,double Up,double Floor) { return (Up+FMath::Sqrt(Up*Up+4.*490.*FMath::Max(1.,Z-Floor)))/980.; };
+        for (const FVector2D& Site:Seeds)
+        {
+            FShape Shape={{X0,Z0},{X1,Z0},{X1,Z1},{X0,Z1}};
+            for (const FVector2D& Other:Seeds) if (&Other!=&Site && Shape.Num()) Shape=Cut(Shape,Site,Other);
+            if (Shape.Num()<3) continue;
+            FBuild::FShard Shard;
+            FVector2D Middle=FVector2D::ZeroVector;
+            for (const FVector2D& P:Shape) Middle+=P/Shape.Num();
+            double Size=0;
+            for (const FVector2D& P:Shape) Size=FMath::Max(Size,FVector2D::Distance(P,Middle));
+            const double Away=FVector2D::Distance(Middle,Blow), Near=FMath::Exp(-Away/65.);
+            // Most shards burst inward into the shop; a fraction scatter outward onto the sidewalk.
+            const bool bInside=R()<.72+.20*Near;
+            const double Up=Near*65.*(R()-.15)-10.*R();
+            Shard.Middle=Middle;
+            Shard.Land=Fall(Middle.Y,Up,GroundZ+R()*2.);
+            const double Travel=bInside ? (22.+R()*95.+Near*75.) : -(16.+R()*58.+Near*35.);
+            const double Drift=((Middle.X-Blow.X)/FMath::Max(Away,1e-3)*Near*55.+(R()-.5)*22.)*Shard.Land;
+            Shard.Speed=FVector(Drift/Shard.Land,Up,Travel/Shard.Land);
+            Shard.Spin=FVector(R()-.5,R()-.5,R()-.5)*(Size>28. ? 4.2 : 11.5);
+            const FVertexInstanceID Centre=Build.Corner(Shard,Middle,1.);
+            TArray<FVertexInstanceID,TInlineAllocator<16>> Rim;
+            for (const FVector2D& P:Shape) Rim.Add(Build.Corner(Shard,P,0.));
+            for (int32 I=0;I<Rim.Num();++I) Build.Mesh.CreateTriangle(Build.Pieces,{Centre,Rim[I],Rim[(I+1)%Rim.Num()]});
+        }
+        const auto Chip=[&Build](const FBuild::FShard& Shard,const FVector2D& A,const FVector2D& B,const FVector2D& C)
+        {
+            Build.Mesh.CreateTriangle(Build.Pieces,{Build.Corner(Shard,A,.6),Build.Corner(Shard,B,0.),Build.Corner(Shard,C,0.)});
+        };
+        // Fast splinters burst out from the strike and vanish in under a second.
+        for (int32 I=0;I<34;++I)
+        {
+            const double Angle=R()*UE_DOUBLE_TWO_PI, Out=2.+R()*22., Size=1.2+R()*2.8, Turn=R()*UE_DOUBLE_TWO_PI;
+            FBuild::FShard Shard;
+            Shard.Middle=Blow+FVector2D(FMath::Cos(Angle),FMath::Sin(Angle))*Out;
+            const double Side=R()<.7 ? 1. : -1.;
+            Shard.Speed.X=FMath::Cos(Angle)*(45.+R()*130.);
+            Shard.Speed.Z=Side*(55.+R()*140.);
+            Shard.Speed.Y=30.+R()*140.;
+            Shard.Spin=FVector(R()-.5,R()-.5,R()-.5)*32.;
+            Shard.Land=9.;
+            Shard.Kind=1;
+            FVector2D P[3];
+            for (int32 K=0;K<3;++K)
+            {
+                const double A=Turn+K*2.1+R();
+                P[K]=Shard.Middle+FVector2D(FMath::Cos(A),FMath::Sin(A))*Size;
+            }
+            Chip(Shard,P[0],P[1],P[2]);
+        }
+        // Jagged glass teeth stay in the perimeter frame after the pane shatters.
+        const auto Teeth=[&](const FVector2D& From,const FVector2D& To,const FVector2D& In)
+        {
+            const int32 Count=FMath::Max(4,FMath::RoundToInt32(FVector2D::Distance(From,To)/22.));
+            for (int32 I=0;I<Count;++I)
+            {
+                if (R()<.24) continue;
+                const double A=(I+R()*.22)/Count, B=(I+.78+R()*.22)/Count, Wild=R();
+                const double Tall=3.0+Wild*Wild*11.5, Tip=A+(B-A)*(.25+.5*R());
+                FBuild::FShard Shard;
+                Shard.Middle=FMath::Lerp(From,To,Tip);
+                Shard.Kind=2;
+                Chip(Shard,Shard.Middle+In*Tall,FMath::Lerp(From,To,A),FMath::Lerp(From,To,B));
+            }
+        };
+        Teeth({X0,Z0},{X1,Z0},{0,1});
+        Teeth({X1,Z0},{X1,Z1},{-1,0});
+        Teeth({X1,Z1},{X0,Z1},{0,-1});
+        Teeth({X0,Z1},{X0,Z0},{1,0});
+
+        auto* Mesh=NewObject<UStaticMesh>(GetTransientPackage(),NAME_None,RF_Transient);
+        Mesh->GetStaticMaterials().Emplace_GetRef(Broken,Slot).UVChannelData=FMeshUVChannelInfo(1.f);
+        UStaticMesh::FBuildMeshDescriptionsParams Params;
+        Params.bMarkPackageDirty=false;
+        Params.bCommitMeshDescription=false;
+        Params.bFastBuild=true;
+        Params.PerLODOverrides.AddDefaulted_GetRef().bUseFullPrecisionUVs=true;
+        return Mesh->BuildFromMeshDescriptions({&Build.Mesh},Params) ? Mesh : nullptr;
+    }
 }

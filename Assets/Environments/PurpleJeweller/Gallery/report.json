@@ -1,6 +1,6 @@
 {
   "SM_PJ_Gallery_L0": {
-    "triangles": 51326,
+    "triangles": 51314,
     "slots": [
       "SteelProps",
       "Granite",
@@ -13,7 +13,7 @@
     ]
   },
   "SM_PJ_Gallery_L1": {
-    "triangles": 28704,
+    "triangles": 28692,
     "slots": [
       "SteelProps",
       "Granite",
@@ -26,7 +26,7 @@
     ]
   },
   "SM_PJ_Gallery_L2": {
-    "triangles": 7334,
+    "triangles": 7322,
     "slots": [
       "SteelProps",
       "Granite",

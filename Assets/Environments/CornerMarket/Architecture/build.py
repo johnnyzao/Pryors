@@ -121,7 +121,9 @@ for s in (-1,1):
         front(GREEN,331,506,437,446,z,z+h)
     for a,b in ((149,325),(331,506)):
         for z,t in ((69,226),(231,256)):
-            front(WINDOW,a,b,441.1,441.7,z,t)
+            # Lower shopfront glass (69..226) is spawned at runtime by APryorsShopGlass.
+            if z>=231:
+                front(WINDOW,a,b,441.1,441.7,z,t)
             for h in (z,t-1.4):
                 front(BLACK,a,b,439.3,444,h,h+1.4)
     # Open leaves slide against the inner side of the display wall.
@@ -135,7 +137,12 @@ for s in (-1,1):
     for h in (77,123):
         C(STEEL,(111*s,420,h),(111*s,413,h),1.25)
     C(STEEL,(111*s,413,76),(111*s,413,124),1.43)
-    hull('Shopfront',100*s,600*s,430,450,4,303)
+    # Pier, plinth, mullion and header collisions leave the 4 main shopfront bays open.
+    for a,b in ((100,149),(506,600)):
+        hull('Shopfront pier',a*s,b*s,430,450,4,303)
+    hull('Shopfront plinth',149*s,506*s,430,450,4,69)
+    hull('Shopfront header',149*s,506*s,430,450,226,303)
+    hull('Shopfront mullion',325*s,331*s,435,447,69,226)
 B(STONE,-106,106,430,450,254,303)
 B(GREEN,-100,100,431,451,254,260)
 B(GREEN,-208,208,418,430,254.2,260)

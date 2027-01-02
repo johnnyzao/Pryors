@@ -155,9 +155,9 @@
         0.9,
         0.94
       ],
-      "base": "../../../Environments/CornerMarket/Architecture/maps/T_Floor_BaseColor.png",
-      "normal": "../../../Environments/CornerMarket/Architecture/maps/T_Floor_Normal.png",
-      "orm": "../../../Environments/CornerMarket/Architecture/maps/T_Floor_ORM.png"
+      "base": "../Architecture/maps/T_Floor_BaseColor.png",
+      "normal": "../Architecture/maps/T_Floor_Normal.png",
+      "orm": "../Architecture/maps/T_Floor_ORM.png"
     },
     "MarketRender": {
       "color": [
@@ -235,7 +235,7 @@
         1,
         1
       ],
-      "base": "../../../Environments/CornerMarket/Architecture/maps/T_Canvas_BaseColor.png",
+      "base": "../Architecture/maps/T_Canvas_BaseColor.png",
       "normal": "../../../Shared/Materials/Dock07/ochre/ochre_normal.png",
       "orm": "../../../Shared/Materials/Dock07/ochre/ochre_orm.png"
     },
@@ -245,7 +245,7 @@
         0.49,
         0.39
       ],
-      "base": "../../../Environments/CornerMarket/Architecture/maps/T_Canvas_BaseColor.png",
+      "base": "../Architecture/maps/T_Canvas_BaseColor.png",
       "normal": "../../../Shared/Materials/Dock07/ochre/ochre_normal.png",
       "orm": "../../../Shared/Materials/Dock07/ochre/ochre_orm.png"
     },
@@ -255,9 +255,9 @@
         1,
         1
       ],
-      "base": "../../../Environments/CornerMarket/Architecture/maps/T_Ceramic_BaseColor.png",
-      "normal": "../../../Environments/CornerMarket/Architecture/maps/T_Ceramic_Normal.png",
-      "orm": "../../../Environments/CornerMarket/Architecture/maps/T_Ceramic_ORM.png"
+      "base": "../Architecture/maps/T_Ceramic_BaseColor.png",
+      "normal": "../Architecture/maps/T_Ceramic_Normal.png",
+      "orm": "../Architecture/maps/T_Ceramic_ORM.png"
     },
     "MarketRoof": {
       "color": [
@@ -265,9 +265,9 @@
         0.22,
         0.115
       ],
-      "base": "../../../Environments/Shared/Town/T_Town_RoofTile_BaseColor.png",
-      "normal": "../../../Environments/CornerMarket/Architecture/maps/T_Roof_Normal.png",
-      "orm": "../../../Environments/Shared/Town/T_Town_RoofTile_ORM.png",
+      "base": "../../Shared/Town/T_Town_RoofTile_BaseColor.png",
+      "normal": "../Architecture/maps/T_Roof_Normal.png",
+      "orm": "../../Shared/Town/T_Town_RoofTile_ORM.png",
       "unreal": "/Game/Pryors/Art/Town/MI_Town_Roof_terracotta"
     },
     "MarketClay": {
@@ -291,7 +291,7 @@
       "orm": "../../../Shared/Materials/Dock07/wall/wall_orm.png"
     }
   },
-  "triangles": 42896,
+  "triangles": 42800,
   "slot_order": [
     "MarketPlinth",
     "MarketGranite",
@@ -315,7 +315,7 @@
     "Shop shell": 264,
     "Ceiling services": 5340,
     "Distribution": 232,
-    "Shop windows": 3560,
+    "Shop windows": 3464,
     "Fascia and awnings": 3224,
     "Upper facade": 9352,
     "Balconies": 12216,
@@ -619,10 +619,10 @@
     },
     {
       "name": "UCX_SM_K1Hall_06",
-      "label": "Shopfront",
+      "label": "Shopfront pier",
       "vertices_cm": [
         [
-          -1290.0,
+          -275.0,
           860.0,
           4.0
         ],
@@ -637,12 +637,12 @@
           4.0
         ],
         [
-          -1290.0,
+          -275.0,
           880.0,
           4.0
         ],
         [
-          -1290.0,
+          -275.0,
           860.0,
           380.0
         ],
@@ -657,7 +657,7 @@
           380.0
         ],
         [
-          -1290.0,
+          -275.0,
           880.0,
           380.0
         ]
@@ -665,7 +665,375 @@
     },
     {
       "name": "UCX_SM_K1Hall_07",
-      "label": "Shopfront",
+      "label": "Shopfront pier",
+      "vertices_cm": [
+        [
+          -776.0,
+          860.0,
+          4.0
+        ],
+        [
+          -716.0,
+          860.0,
+          4.0
+        ],
+        [
+          -716.0,
+          880.0,
+          4.0
+        ],
+        [
+          -776.0,
+          880.0,
+          4.0
+        ],
+        [
+          -776.0,
+          860.0,
+          380.0
+        ],
+        [
+          -716.0,
+          860.0,
+          380.0
+        ],
+        [
+          -716.0,
+          880.0,
+          380.0
+        ],
+        [
+          -776.0,
+          880.0,
+          380.0
+        ]
+      ]
+    },
+    {
+      "name": "UCX_SM_K1Hall_08",
+      "label": "Shopfront pier",
+      "vertices_cm": [
+        [
+          -1290.0,
+          860.0,
+          4.0
+        ],
+        [
+          -1224.0,
+          860.0,
+          4.0
+        ],
+        [
+          -1224.0,
+          880.0,
+          4.0
+        ],
+        [
+          -1290.0,
+          880.0,
+          4.0
+        ],
+        [
+          -1290.0,
+          860.0,
+          380.0
+        ],
+        [
+          -1224.0,
+          860.0,
+          380.0
+        ],
+        [
+          -1224.0,
+          880.0,
+          380.0
+        ],
+        [
+          -1290.0,
+          880.0,
+          380.0
+        ]
+      ]
+    },
+    {
+      "name": "UCX_SM_K1Hall_09",
+      "label": "Shopfront plinth",
+      "vertices_cm": [
+        [
+          -716.0,
+          860.0,
+          4.0
+        ],
+        [
+          -268.0,
+          860.0,
+          4.0
+        ],
+        [
+          -268.0,
+          880.0,
+          4.0
+        ],
+        [
+          -716.0,
+          880.0,
+          4.0
+        ],
+        [
+          -716.0,
+          860.0,
+          69.0
+        ],
+        [
+          -268.0,
+          860.0,
+          69.0
+        ],
+        [
+          -268.0,
+          880.0,
+          69.0
+        ],
+        [
+          -716.0,
+          880.0,
+          69.0
+        ]
+      ]
+    },
+    {
+      "name": "UCX_SM_K1Hall_10",
+      "label": "Shopfront header",
+      "vertices_cm": [
+        [
+          -716.0,
+          860.0,
+          273.0
+        ],
+        [
+          -268.0,
+          860.0,
+          273.0
+        ],
+        [
+          -268.0,
+          880.0,
+          273.0
+        ],
+        [
+          -716.0,
+          880.0,
+          273.0
+        ],
+        [
+          -716.0,
+          860.0,
+          380.0
+        ],
+        [
+          -268.0,
+          860.0,
+          380.0
+        ],
+        [
+          -268.0,
+          880.0,
+          380.0
+        ],
+        [
+          -716.0,
+          880.0,
+          380.0
+        ]
+      ]
+    },
+    {
+      "name": "UCX_SM_K1Hall_11",
+      "label": "Shopfront mullion",
+      "vertices_cm": [
+        [
+          -495.5,
+          865.0,
+          69.0
+        ],
+        [
+          -488.5,
+          865.0,
+          69.0
+        ],
+        [
+          -488.5,
+          877.0,
+          69.0
+        ],
+        [
+          -495.5,
+          877.0,
+          69.0
+        ],
+        [
+          -495.5,
+          865.0,
+          273.0
+        ],
+        [
+          -488.5,
+          865.0,
+          273.0
+        ],
+        [
+          -488.5,
+          877.0,
+          273.0
+        ],
+        [
+          -495.5,
+          877.0,
+          273.0
+        ]
+      ]
+    },
+    {
+      "name": "UCX_SM_K1Hall_12",
+      "label": "Shopfront plinth",
+      "vertices_cm": [
+        [
+          -1224.0,
+          860.0,
+          4.0
+        ],
+        [
+          -776.0,
+          860.0,
+          4.0
+        ],
+        [
+          -776.0,
+          880.0,
+          4.0
+        ],
+        [
+          -1224.0,
+          880.0,
+          4.0
+        ],
+        [
+          -1224.0,
+          860.0,
+          69.0
+        ],
+        [
+          -776.0,
+          860.0,
+          69.0
+        ],
+        [
+          -776.0,
+          880.0,
+          69.0
+        ],
+        [
+          -1224.0,
+          880.0,
+          69.0
+        ]
+      ]
+    },
+    {
+      "name": "UCX_SM_K1Hall_13",
+      "label": "Shopfront header",
+      "vertices_cm": [
+        [
+          -1224.0,
+          860.0,
+          273.0
+        ],
+        [
+          -776.0,
+          860.0,
+          273.0
+        ],
+        [
+          -776.0,
+          880.0,
+          273.0
+        ],
+        [
+          -1224.0,
+          880.0,
+          273.0
+        ],
+        [
+          -1224.0,
+          860.0,
+          380.0
+        ],
+        [
+          -776.0,
+          860.0,
+          380.0
+        ],
+        [
+          -776.0,
+          880.0,
+          380.0
+        ],
+        [
+          -1224.0,
+          880.0,
+          380.0
+        ]
+      ]
+    },
+    {
+      "name": "UCX_SM_K1Hall_14",
+      "label": "Shopfront mullion",
+      "vertices_cm": [
+        [
+          -1003.5,
+          865.0,
+          69.0
+        ],
+        [
+          -996.5,
+          865.0,
+          69.0
+        ],
+        [
+          -996.5,
+          877.0,
+          69.0
+        ],
+        [
+          -1003.5,
+          877.0,
+          69.0
+        ],
+        [
+          -1003.5,
+          865.0,
+          273.0
+        ],
+        [
+          -996.5,
+          865.0,
+          273.0
+        ],
+        [
+          -996.5,
+          877.0,
+          273.0
+        ],
+        [
+          -1003.5,
+          877.0,
+          273.0
+        ]
+      ]
+    },
+    {
+      "name": "UCX_SM_K1Hall_15",
+      "label": "Shopfront pier",
       "vertices_cm": [
         [
           220.0,
@@ -673,12 +1041,12 @@
           4.0
         ],
         [
-          1290.0,
+          275.0,
           860.0,
           4.0
         ],
         [
-          1290.0,
+          275.0,
           880.0,
           4.0
         ],
@@ -693,12 +1061,12 @@
           380.0
         ],
         [
-          1290.0,
+          275.0,
           860.0,
           380.0
         ],
         [
-          1290.0,
+          275.0,
           880.0,
           380.0
         ],
@@ -710,7 +1078,375 @@
       ]
     },
     {
-      "name": "UCX_SM_K1Hall_08",
+      "name": "UCX_SM_K1Hall_16",
+      "label": "Shopfront pier",
+      "vertices_cm": [
+        [
+          716.0,
+          860.0,
+          4.0
+        ],
+        [
+          776.0,
+          860.0,
+          4.0
+        ],
+        [
+          776.0,
+          880.0,
+          4.0
+        ],
+        [
+          716.0,
+          880.0,
+          4.0
+        ],
+        [
+          716.0,
+          860.0,
+          380.0
+        ],
+        [
+          776.0,
+          860.0,
+          380.0
+        ],
+        [
+          776.0,
+          880.0,
+          380.0
+        ],
+        [
+          716.0,
+          880.0,
+          380.0
+        ]
+      ]
+    },
+    {
+      "name": "UCX_SM_K1Hall_17",
+      "label": "Shopfront pier",
+      "vertices_cm": [
+        [
+          1224.0,
+          860.0,
+          4.0
+        ],
+        [
+          1290.0,
+          860.0,
+          4.0
+        ],
+        [
+          1290.0,
+          880.0,
+          4.0
+        ],
+        [
+          1224.0,
+          880.0,
+          4.0
+        ],
+        [
+          1224.0,
+          860.0,
+          380.0
+        ],
+        [
+          1290.0,
+          860.0,
+          380.0
+        ],
+        [
+          1290.0,
+          880.0,
+          380.0
+        ],
+        [
+          1224.0,
+          880.0,
+          380.0
+        ]
+      ]
+    },
+    {
+      "name": "UCX_SM_K1Hall_18",
+      "label": "Shopfront plinth",
+      "vertices_cm": [
+        [
+          268.0,
+          860.0,
+          4.0
+        ],
+        [
+          716.0,
+          860.0,
+          4.0
+        ],
+        [
+          716.0,
+          880.0,
+          4.0
+        ],
+        [
+          268.0,
+          880.0,
+          4.0
+        ],
+        [
+          268.0,
+          860.0,
+          69.0
+        ],
+        [
+          716.0,
+          860.0,
+          69.0
+        ],
+        [
+          716.0,
+          880.0,
+          69.0
+        ],
+        [
+          268.0,
+          880.0,
+          69.0
+        ]
+      ]
+    },
+    {
+      "name": "UCX_SM_K1Hall_19",
+      "label": "Shopfront header",
+      "vertices_cm": [
+        [
+          268.0,
+          860.0,
+          273.0
+        ],
+        [
+          716.0,
+          860.0,
+          273.0
+        ],
+        [
+          716.0,
+          880.0,
+          273.0
+        ],
+        [
+          268.0,
+          880.0,
+          273.0
+        ],
+        [
+          268.0,
+          860.0,
+          380.0
+        ],
+        [
+          716.0,
+          860.0,
+          380.0
+        ],
+        [
+          716.0,
+          880.0,
+          380.0
+        ],
+        [
+          268.0,
+          880.0,
+          380.0
+        ]
+      ]
+    },
+    {
+      "name": "UCX_SM_K1Hall_20",
+      "label": "Shopfront mullion",
+      "vertices_cm": [
+        [
+          488.5,
+          865.0,
+          69.0
+        ],
+        [
+          495.5,
+          865.0,
+          69.0
+        ],
+        [
+          495.5,
+          877.0,
+          69.0
+        ],
+        [
+          488.5,
+          877.0,
+          69.0
+        ],
+        [
+          488.5,
+          865.0,
+          273.0
+        ],
+        [
+          495.5,
+          865.0,
+          273.0
+        ],
+        [
+          495.5,
+          877.0,
+          273.0
+        ],
+        [
+          488.5,
+          877.0,
+          273.0
+        ]
+      ]
+    },
+    {
+      "name": "UCX_SM_K1Hall_21",
+      "label": "Shopfront plinth",
+      "vertices_cm": [
+        [
+          776.0,
+          860.0,
+          4.0
+        ],
+        [
+          1224.0,
+          860.0,
+          4.0
+        ],
+        [
+          1224.0,
+          880.0,
+          4.0
+        ],
+        [
+          776.0,
+          880.0,
+          4.0
+        ],
+        [
+          776.0,
+          860.0,
+          69.0
+        ],
+        [
+          1224.0,
+          860.0,
+          69.0
+        ],
+        [
+          1224.0,
+          880.0,
+          69.0
+        ],
+        [
+          776.0,
+          880.0,
+          69.0
+        ]
+      ]
+    },
+    {
+      "name": "UCX_SM_K1Hall_22",
+      "label": "Shopfront header",
+      "vertices_cm": [
+        [
+          776.0,
+          860.0,
+          273.0
+        ],
+        [
+          1224.0,
+          860.0,
+          273.0
+        ],
+        [
+          1224.0,
+          880.0,
+          273.0
+        ],
+        [
+          776.0,
+          880.0,
+          273.0
+        ],
+        [
+          776.0,
+          860.0,
+          380.0
+        ],
+        [
+          1224.0,
+          860.0,
+          380.0
+        ],
+        [
+          1224.0,
+          880.0,
+          380.0
+        ],
+        [
+          776.0,
+          880.0,
+          380.0
+        ]
+      ]
+    },
+    {
+      "name": "UCX_SM_K1Hall_23",
+      "label": "Shopfront mullion",
+      "vertices_cm": [
+        [
+          996.5,
+          865.0,
+          69.0
+        ],
+        [
+          1003.5,
+          865.0,
+          69.0
+        ],
+        [
+          1003.5,
+          877.0,
+          69.0
+        ],
+        [
+          996.5,
+          877.0,
+          69.0
+        ],
+        [
+          996.5,
+          865.0,
+          273.0
+        ],
+        [
+          1003.5,
+          865.0,
+          273.0
+        ],
+        [
+          1003.5,
+          877.0,
+          273.0
+        ],
+        [
+          996.5,
+          877.0,
+          273.0
+        ]
+      ]
+    },
+    {
+      "name": "UCX_SM_K1Hall_24",
       "label": "Entrance lintel",
       "vertices_cm": [
         [
@@ -756,7 +1492,7 @@
       ]
     },
     {
-      "name": "UCX_SM_K1Hall_09",
+      "name": "UCX_SM_K1Hall_25",
       "label": "Lintel course",
       "vertices_cm": [
         [
@@ -802,7 +1538,7 @@
       ]
     },
     {
-      "name": "UCX_SM_K1Hall_10",
+      "name": "UCX_SM_K1Hall_26",
       "label": "Balcony slab",
       "vertices_cm": [
         [
@@ -848,7 +1584,7 @@
       ]
     },
     {
-      "name": "UCX_SM_K1Hall_11",
+      "name": "UCX_SM_K1Hall_27",
       "label": "Balcony rail",
       "vertices_cm": [
         [
@@ -894,7 +1630,7 @@
       ]
     },
     {
-      "name": "UCX_SM_K1Hall_12",
+      "name": "UCX_SM_K1Hall_28",
       "label": "Balcony end",
       "vertices_cm": [
         [
@@ -940,7 +1676,7 @@
       ]
     },
     {
-      "name": "UCX_SM_K1Hall_13",
+      "name": "UCX_SM_K1Hall_29",
       "label": "Balcony end",
       "vertices_cm": [
         [
@@ -986,7 +1722,7 @@
       ]
     },
     {
-      "name": "UCX_SM_K1Hall_14",
+      "name": "UCX_SM_K1Hall_30",
       "label": "Balcony slab",
       "vertices_cm": [
         [
@@ -1032,7 +1768,7 @@
       ]
     },
     {
-      "name": "UCX_SM_K1Hall_15",
+      "name": "UCX_SM_K1Hall_31",
       "label": "Balcony rail",
       "vertices_cm": [
         [
@@ -1078,7 +1814,7 @@
       ]
     },
     {
-      "name": "UCX_SM_K1Hall_16",
+      "name": "UCX_SM_K1Hall_32",
       "label": "Balcony end",
       "vertices_cm": [
         [
@@ -1124,7 +1860,7 @@
       ]
     },
     {
-      "name": "UCX_SM_K1Hall_17",
+      "name": "UCX_SM_K1Hall_33",
       "label": "Balcony end",
       "vertices_cm": [
         [
@@ -1170,7 +1906,7 @@
       ]
     },
     {
-      "name": "UCX_SM_K1Hall_18",
+      "name": "UCX_SM_K1Hall_34",
       "label": "Roof core",
       "vertices_cm": [
         [
@@ -1256,20 +1992,148 @@
       363.0
     ],
     [
-      -755.0,
+      -247.5,
       870.0,
       192.0,
-      1070.0,
+      55.0,
       20.0,
       376.0
     ],
     [
-      755.0,
+      -746.0,
       870.0,
       192.0,
-      1070.0,
+      60.0,
       20.0,
       376.0
+    ],
+    [
+      -1257.0,
+      870.0,
+      192.0,
+      66.0,
+      20.0,
+      376.0
+    ],
+    [
+      -492.0,
+      870.0,
+      36.5,
+      448.0,
+      20.0,
+      65.0
+    ],
+    [
+      -492.0,
+      870.0,
+      326.5,
+      448.0,
+      20.0,
+      107.0
+    ],
+    [
+      -492.0,
+      871.0,
+      171.0,
+      7.0,
+      12.0,
+      204.0
+    ],
+    [
+      -1000.0,
+      870.0,
+      36.5,
+      448.0,
+      20.0,
+      65.0
+    ],
+    [
+      -1000.0,
+      870.0,
+      326.5,
+      448.0,
+      20.0,
+      107.0
+    ],
+    [
+      -1000.0,
+      871.0,
+      171.0,
+      7.0,
+      12.0,
+      204.0
+    ],
+    [
+      247.5,
+      870.0,
+      192.0,
+      55.0,
+      20.0,
+      376.0
+    ],
+    [
+      746.0,
+      870.0,
+      192.0,
+      60.0,
+      20.0,
+      376.0
+    ],
+    [
+      1257.0,
+      870.0,
+      192.0,
+      66.0,
+      20.0,
+      376.0
+    ],
+    [
+      492.0,
+      870.0,
+      36.5,
+      448.0,
+      20.0,
+      65.0
+    ],
+    [
+      492.0,
+      870.0,
+      326.5,
+      448.0,
+      20.0,
+      107.0
+    ],
+    [
+      492.0,
+      871.0,
+      171.0,
+      7.0,
+      12.0,
+      204.0
+    ],
+    [
+      1000.0,
+      870.0,
+      36.5,
+      448.0,
+      20.0,
+      65.0
+    ],
+    [
+      1000.0,
+      870.0,
+      326.5,
+      448.0,
+      20.0,
+      107.0
+    ],
+    [
+      1000.0,
+      871.0,
+      171.0,
+      7.0,
+      12.0,
+      204.0
     ],
     [
       0.0,

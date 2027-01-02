@@ -10,6 +10,7 @@
 #include "PryorsLootGesture.h"
 #include "PryorsPlayerState.h"
 #include "PryorsShot.h"
+#include "PryorsShopGlass.h"
 #include "Components/CapsuleComponent.h"
 #include "EngineUtils.h"
 #include "GameFramework/CharacterMovementComponent.h"
@@ -253,6 +254,23 @@ void APryorsCharacter::TickWeaponStrike()
     };
     const FVector Ray=View*(Skip+Reach+FVector::Distance(Chest,Eye));
     const auto Sight=Trace(Lens,Lens+Ray,Skip,nullptr);
+    if (auto* ShopGlass=Cast<APryorsShopGlass>(Sight.GetActor()))
+    {
+        if (FVector::Distance(Chest,Sight.ImpactPoint)<=Reach+45.)
+        {
+            ShopGlass->BreakAt(Sight.GetComponent(),Sight.ImpactPoint,this);
+            return;
+        }
+    }
+    else
+    {
+        const auto Ahead=Trace(Chest,Chest+View*Reach,0.,nullptr);
+        if (auto* AheadGlass=Cast<APryorsShopGlass>(Ahead.GetActor()))
+        {
+            AheadGlass->BreakAt(Ahead.GetComponent(),Ahead.ImpactPoint,this);
+            return;
+        }
+    }
     auto* Seen=Cast<APryorsCharacter>(Sight.GetActor());
     APryorsCharacter* Victim=nullptr;
     FVector Contact;

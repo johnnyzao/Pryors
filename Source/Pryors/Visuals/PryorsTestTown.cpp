@@ -2,6 +2,7 @@
 #include "PryorsSceneryMesh.h"
 #include "PryorsFFAScene.h"
 #include "PryorsFieldCache.h"
+#include "PryorsShopGlass.h"
 #include "PryorsGameMode.h"
 #include "PryorsCar.h"
 #include "GameFramework/Pawn.h"
@@ -296,6 +297,21 @@ namespace PryorsTestTownParts
         // An approved model with its own material and collision.
         void Model(const FString& Package,const FTransform& Where,bool bSolid,bool bShadow=true,float Reach=0)
         {
+            if (Owner.HasAuthority())
+            {
+                if (Package.EndsWith(TEXT("/Pharmacy/SM_PharmacyHall")))
+                    APryorsShopGlass::Install(*Owner.GetWorld(),EPryorsShopGlassPreset::Pharmacy,Where*Owner.GetActorTransform());
+                else if (Package.EndsWith(TEXT("/Electronics/SM_ElectronicsHall")))
+                    APryorsShopGlass::Install(*Owner.GetWorld(),EPryorsShopGlassPreset::Electronics,Where*Owner.GetActorTransform());
+                else if (Package.EndsWith(TEXT("/CornerMarket/SM_MarketHall")))
+                    APryorsShopGlass::Install(*Owner.GetWorld(),EPryorsShopGlassPreset::MarketHall,Where*Owner.GetActorTransform());
+                else if (Package.EndsWith(TEXT("/CornerMarket/SM_CornerMarket")))
+                    APryorsShopGlass::Install(*Owner.GetWorld(),EPryorsShopGlassPreset::CornerMarket,Where*Owner.GetActorTransform());
+                else if (Package.EndsWith(TEXT("/PurpleJeweller/Gallery/SM_PJ_Gallery")))
+                    APryorsShopGlass::Install(*Owner.GetWorld(),EPryorsShopGlassPreset::PurpleJeweller,Where*Owner.GetActorTransform());
+                else if (Package.EndsWith(TEXT("/LegendaryJeweller/SM_LegendaryHall")))
+                    APryorsShopGlass::Install(*Owner.GetWorld(),EPryorsShopGlassPreset::LegendaryJeweller,Where*Owner.GetActorTransform());
+            }
             // The cabinet glass and House Y's furniture atlas use regular static mesh shaders.
             if (Package.StartsWith(TEXT("/Game/Pryors/Environments/HouseY/")) ||
                 Package.EndsWith(TEXT("/PurpleJeweller/Gallery/SM_PJ_Gallery")) ||

@@ -1,4 +1,5 @@
 #include "PryorsMarket.h"
+#include "PryorsShopGlass.h"
 #include "PryorsSceneryDetail.h"
 #include "PryorsK1Plan.h"
 #include "PryorsK2Plan.h"
@@ -197,6 +198,8 @@ namespace
         Shell->AddInstance(FTransform::Identity);
         Shell->RegisterComponent();
         UPryorsSceneryDetail::QueueBatch(*Shell);
+        if (Shop.HasAuthority() && !bK3 && !bGaia)
+            APryorsShopGlass::Install(*Shop.GetWorld(),EPryorsShopGlassPreset::K1Hall,Shop.GetActorTransform(),Site);
         const TCHAR* Models[]={TEXT("Bay"),TEXT("Cooler"),TEXT("Window"),TEXT("Fruit")};
         for (int32 I=0;I<DisplayCount;++I)
         {

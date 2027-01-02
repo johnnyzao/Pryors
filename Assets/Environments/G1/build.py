@@ -90,12 +90,11 @@ for s in [-1,1]:
  for y in [2.1,10.9]:
   box('stone',s*1.63,y,1.32,.26,.23,2.6,True)
   box('Ceramic',s*1.99,y,1.32,.46,.225,2.6,True)
-  box('glass',s*2.28,y+(.15 if y<5 else -.15),1.31,1.52,.024,2.55)
+  # Door leaf glass and front shopfront glass are spawned at runtime by APryorsShopGlass.
   box('lamp',s*1.54,y+(.15 if y<5 else -.15),1.31,.06,.05,2.56)
   box('lamp',s*3.03,y+(.15 if y<5 else -.15),1.31,.05,.05,2.56)
  box('stone',s*5.61,2.1,.29,6.78,.2,.54,True)
- box('glass',s*5.61,2.1,1.58,6.78,.026,2.04,True)
- for i in range(6):box('lamp',s*(2.23+1.34*i),2.1,1.58,.075,.15,2.06)
+ for i in range(6):box('lamp',s*(2.23+1.34*i),2.1,1.58,.075,.15,2.06,True)
  for z in [.56,2.57]:box('lamp',s*5.61,2.1,z,6.78,.15,.07)
  box('wall',s*5.61,2.1,2.82,6.78,.2,.4,True)
  box('stone',s*8.84,2.1,1.52,.32,.28,3,True)

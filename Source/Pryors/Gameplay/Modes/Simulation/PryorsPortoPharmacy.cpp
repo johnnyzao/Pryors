@@ -1,5 +1,6 @@
 #include "PryorsPortoPharmacy.h"
 #include "PryorsFieldCache.h"
+#include "PryorsShopGlass.h"
 #include "PryorsMaps.h"
 #include "PryorsText.h"
 #include "PryorsTownLoot.h"
@@ -86,7 +87,11 @@ void UPryorsPortoPharmacy::OnWorldBeginPlay(UWorld& World)
         if (!It->ActorHasTag(TEXT("PortoF1"))) continue;
         const FTransform Shop=It->GetActorTransform();
         if (World.GetNetMode()!=NM_DedicatedServer) PortoPharmacy::Dress(**It);
-        if (auto* GM=World.GetAuthGameMode<APryorsGameMode>()) PortoPharmacy::Furnish(*GM,Shop);
+        if (auto* GM=World.GetAuthGameMode<APryorsGameMode>())
+        {
+            PortoPharmacy::Furnish(*GM,Shop);
+            APryorsShopGlass::Install(World,EPryorsShopGlassPreset::Pharmacy,Shop);
+        }
 #if !UE_BUILD_SHIPPING
         if (World.GetNetMode()==NM_ListenServer && FParse::Param(FCommandLine::Get(),TEXT("PryorsF1Check")))
             PortoPharmacyTest::Start(World,Shop);

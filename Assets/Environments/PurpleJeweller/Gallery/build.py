@@ -358,7 +358,7 @@ def frontage():
         box('Granite',a,-1419,3,b,-1407,23,'ftlr')
         box('walnut',a,-1416,23,b,-1407,82,'fblrt')
         box('walnut',a,-1393,4,b,-1390,82,'fblrt')
-        box(GLASS,a,-1409,82,b,-1408,308,'f')
+        # Ground-floor shopfront glass is spawned at runtime by APryorsShopGlass so it can shatter and open.
         for xx in (a,b-7):
             box('walnut',xx,-1416,82,xx+7,-1407,308,'fblr')
             box('walnut',xx,-1393,82,xx+7,-1390,308,'fblr')

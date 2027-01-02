@@ -1,6 +1,7 @@
 #pragma once
 
 #include "HouseLayout.h"
+#include "PryorsShopGlass.h"
 #include "PryorsM1.h"
 #include "PryorsBay.h"
 #include "Components/StaticMeshComponent.h"
@@ -93,6 +94,8 @@ private:
         Shell->SetCollisionProfileName(TEXT("BlockAll"));
         Shell->SetWorldTransform(At);
         Shell->RegisterComponent();
+        if (World->GetNetMode()!=NM_Client)
+            APryorsShopGlass::Install(*World,EPryorsShopGlassPreset::G1,At,9);
         Station->Tags.Add(Tag);
         if (World->GetNetMode()!=NM_DedicatedServer)
         {

@@ -29,7 +29,12 @@ def gallery(lod,face,solid,box,rod,column):
     solid(0,1238,292,200,24,212)
     for s in (-1,1):
         box('Wall',s*1788,0,4,24,2452,500,True)
-        solid(s*950,1238,4,1700,24,365)
+        # Split front wall around the 4 breakable arched shopfront bays per side (Z = 81..284).
+        for cx,w in ((130,60),(500,120),(900,120),(1300,120),(1720,160)):
+            solid(s*cx,1238,4,w,24,365)
+        for wx in (300,700,1100,1500):
+            solid(s*wx,1238,4,280,24,77)
+            solid(s*wx,1238,284,280,24,85)
         box('Stone',s*950,1248,-2,1700,12,70)
         box('Stone',s*1800,0,0,8,2500,86)
         box('Stone',0,s*1252,455,3616,12,14)
@@ -85,7 +90,7 @@ def gallery(lod,face,solid,box,rod,column):
         for x in (s*300,s*700,s*1100,s*1500):
             box('Wall',x,1238,4,280,24,64)
             box('Stone',x,1241,68,305,48,13)
-            box('Glass',x,1246,81,280,1,203)
+            # Rectangular shopfront glass (Z = 81..284) is spawned at runtime by APryorsShopGlass.
             for z in (81,281):
                 box('black',x,1246,z,283,10,6)
             for h in (-1,1):

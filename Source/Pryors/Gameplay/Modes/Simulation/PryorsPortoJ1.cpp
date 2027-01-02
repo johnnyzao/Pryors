@@ -1,4 +1,5 @@
 #include "PryorsPortoJ1.h"
+#include "PryorsShopGlass.h"
 #include "PryorsFieldCache.h"
 #include "PryorsGameMode.h"
 #include "PryorsJewellerStock.h"
@@ -177,6 +178,7 @@ namespace PortoJ1
 #endif
             return true;
         }
+        APryorsShopGlass::Install(World,EPryorsShopGlassPreset::LegendaryJeweller,Shop,32);
         const auto Pieces=PryorsTestTown::Pieces();
         int32 Row=0,Extra=0;
         Points.SetNumZeroed(6);

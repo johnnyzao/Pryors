@@ -1,4 +1,5 @@
 #include "PryorsPortoF2.h"
+#include "PryorsShopGlass.h"
 #include "PryorsDispensary.h"
 #include "PryorsFieldCache.h"
 #include "PryorsFieldGrid.h"
@@ -149,7 +150,11 @@ void UPryorsPortoF2::OnWorldBeginPlay(UWorld& World)
     }
     const int32 Removed=PryorsPortoF2::RemoveOldShell(World,Shop);
     if (World.GetNetMode()!=NM_DedicatedServer) PryorsPortoF2::Display(*Hall);
-    if (auto* GM=World.GetAuthGameMode<APryorsGameMode>()) PryorsPortoF2::FixturesForServer(*GM,Shop);
+    if (auto* GM=World.GetAuthGameMode<APryorsGameMode>())
+    {
+        PryorsPortoF2::FixturesForServer(*GM,Shop);
+        APryorsShopGlass::Install(World,EPryorsShopGlassPreset::PortoF2,Shop);
+    }
     UE_LOG(LogTemp,Display,TEXT("PORTO_F2 hall=%s removed=%d"),*Hall->GetActorLocation().ToString(),Removed);
 #if !UE_BUILD_SHIPPING
     if (World.GetNetMode()==NM_ListenServer && FParse::Param(FCommandLine::Get(),TEXT("PryorsF2Check")))

@@ -1,5 +1,6 @@
 #include "PryorsCaldera.h"
 #include "PryorsCar.h"
+#include "PryorsShopGlass.h"
 #include "Engine/DamageEvents.h"
 #include "HAL/IConsoleManager.h"
 #include "PryorsArena.h"
@@ -818,8 +819,12 @@ void APryorsCloud::Burst()
                 Clear(GetWorld(),Origin+FVector(0,0,18),It->Origin+FVector(0,0,46)))
             {It->BlastAt=ActiveAt;It->ForceNetUpdate();}
     if (Kind==Shock)
+    {
         for (TActorIterator<APryorsCar> It(GetWorld());It;++It)
             DamageCarFromFrag(**It,*this,Origin+FVector(0,0,32));
+        for (TActorIterator<APryorsShopGlass> It(GetWorld());It;++It)
+            It->BreakRadius(Origin+FVector(0,0,32),Radius[Caldera::Shock],Cast<APryorsCharacter>(GetInstigator()));
+    }
     Affect();
     NextPulse=ActiveAt+.25;
     SetLifeSpan(float(Lifetime[Kind]));

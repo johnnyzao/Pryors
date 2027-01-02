@@ -130,7 +130,9 @@ for s in (-1,1):
             for z,h in ((63,6),(273,5),(322,7)):
                 front(GREEN,left,right,1487,1496,z,z+h)
             for z,t in ((69,273),(278,322)):
-                front(WINDOW,left,right,1491.1,1491.7,z,t)
+                # Lower shopfront glass (69..273) is spawned at runtime by APryorsShopGlass so it can shatter and open.
+                if z>=278:
+                    front(WINDOW,left,right,1491.1,1491.7,z,t)
                 for h in (z,t-1.4):
                     front(BLACK,left,right,1489.3,1494,h,h+1.4)
     # Twin telescoping leaves on each side slide behind the reveal.
@@ -145,7 +147,14 @@ for s in (-1,1):
     for h in (77,123):
         C(STEEL,(225*s,1465,h),(225*s,1458.6,h),1.25)
     C(STEEL,(225*s,1458.6,76),(225*s,1458.6,124),1.43)
-    hull('Shopfront',220*s,1800*s,1480,1500,4,380)
+    # Pier, plinth, mullion and header collisions leave the 12 main shopfront bays open.
+    for a,b in ((220,275),(716,776),(1224,1284),(1725,1800)):
+        hull('Shopfront pier',a*s,b*s,1480,1500,4,380)
+    for x in bays:
+        a,b=x-224,x+224
+        hull('Shopfront plinth',a*s,b*s,1480,1500,4,69)
+        hull('Shopfront header',a*s,b*s,1480,1500,273,380)
+        hull('Shopfront mullion',(x-3.5)*s,(x+3.5)*s,1485,1497,69,273)
 B(STONE,-226,226,1480,1500,316,380)
 B(GREEN,-220,220,1481,1501,316,322)
 B(GREEN,-340,340,1463,1480,316.3,328)
