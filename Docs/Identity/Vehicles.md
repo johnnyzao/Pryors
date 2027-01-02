@@ -273,14 +273,14 @@ Values calculated with the game model in a straight line, with steps of 1/120 s.
 
 ## Punctured tyres
 
-Each wheel counts its shots on the server. The tyre stays whole until the last shot and then bursts into strips of rubber and dust. Only the rim is left straight away, scraping and throwing sparks. There is no deflated tyre and no wear while rolling. Each shot spends at most one hit per tyre, whatever the weapon or the number of pellets, and the bodywork loses no health.
+Each wheel counts the bullets that hit it on the server. The tyre stays whole until the last shot and then bursts into strips of rubber and dust. Only the rim is left straight away, scraping and throwing sparks. There is no deflated tyre and no wear while rolling. Every shotgun pellet that lands on a tyre counts as one bullet, by the player's decision of 2 January 2027. One R-880 or GR-12 shell with four pellets on a normal tyre bursts it, and an armoured tyre takes at least two shells. Shots on tyres cost the bodywork no health.
 
 | Tyre | Bursts on the |
 | --- | ---: |
-| Normal | 4th shot |
-| Armoured | 12th shot |
+| Normal | 4th bullet or pellet |
+| Armoured | 12th bullet or pellet |
 
-Armouring only increases the number of shots. The hub drops until the rim touches the ground and the bodywork leans to that side. The marks and the shots ignore the tyre that has already gone.
+Armouring only increases the number of bullets. The hub drops until the rim touches the ground and the bodywork leans to that side. The marks and the shots ignore the tyre that has already gone.
 
 The car always moves, even with all its wheels on their rims. Measured on the GT chassis of December 2026, flat out.
 
@@ -302,7 +302,7 @@ The car always moves, even with all its wheels on their rims. Measured on the GT
 
 **Tyre states.** Each tyre has its own count. The intermediate deflated state does not exist, by the player's decision.
 
-**Tuning.** The 4 and 12 shots, the percentages and the deviation were tuned in our model. The drift with four punctures follows the player's description. Our armoured tyres end up giving way, because the request was for them to last longer.
+**Tuning.** The 4 and 12 bullets, the percentages and the deviation were tuned in our model. The drift with four punctures follows the player's description. Our armoured tyres end up giving way, because the request was for them to last longer.
 
 The rules are in [PryorsTyres.h](../../Source/Pryors/Gameplay/Vehicles/PryorsTyres.h). The network trial runs with `Tests/TyresNetwork.ps1` and the sound recording with `-PryorsRimProbe -PryorsAudioProbe=<pasta>`.
 

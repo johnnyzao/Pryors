@@ -207,6 +207,21 @@ void FPryorsDamageNet::TickTyres(APryorsCharacter& Runner)
                 if (S.Fit) Car->SetArmouredTyres(true);
                 if (S.Repair && !Car->RepairInPlace()) return Fail(TEXT("repair"));
                 const FVector Hub=Wheels[Target]->GetComponentLocation();
+                if (S.Repair)
+                {
+                    // One R-880 shell up close bursts a sound tyre, since every pellet counts.
+                    const FVector Close(0,300,30);
+                    Runner.SetActorLocation(Hub+Close-FVector(0,0,Runner.LowEyeHeight()),false,nullptr,ETeleportType::TeleportPhysics);
+                    Runner.Utility=0;
+                    Runner.PrimaryDesign=2;
+                    Runner.bCompact=false;
+                    Runner.Charge=Runner.Capacity();
+                    Runner.ReloadUntil=Runner.EquipUntil=Runner.ServerReady=0;
+                    Runner.ResolveAttempt((-Close).Rotation(),0,0,false);
+                    UE_LOG(LogTemp,Display,TEXT("TYRE_SERVER SHELL model=%d hits=%u state=%d"),Model,Car->TyreHits,int(Car->TyreState(Target)));
+                    if (Car->TyreState(Target)!=PryorsTyres::State::Rim) return Fail(TEXT("shell"));
+                    if (!Car->RepairInPlace()) return Fail(TEXT("shell repair"));
+                }
                 // High enough for the gun to clear the ground beside the lowest wheels.
                 const FVector Offset(0,600,60);
                 Runner.SetActorLocation(Hub+Offset-FVector(0,0,Runner.LowEyeHeight()),false,nullptr,ETeleportType::TeleportPhysics);

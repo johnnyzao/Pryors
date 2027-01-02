@@ -5,7 +5,7 @@ namespace PryorsTyres
 {
     enum class State : unsigned char { Sound, Rim };
     constexpr int MaxWheels=6, HitBits=5;
-    // Any shot counts once per tyre, whatever the weapon or the number of pellets.
+    // Bullets a tyre takes. Every shotgun pellet that lands on it counts as one.
     constexpr int Hits=4, ArmouredHits=12;
 
     constexpr int Limit(bool armoured) { return armoured ? ArmouredHits : Hits; }

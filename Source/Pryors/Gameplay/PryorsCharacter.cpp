@@ -1381,7 +1381,6 @@ uint16 APryorsCharacter::TraceAttempt(FRotator View,float Third,float ShoulderAi
     };
     TArray<FContacts,TInlineAllocator<7>> Contacts;
     TArray<AActor*,TInlineAllocator<7>> Counted;
-    TArray<const UPrimitiveComponent*,TInlineAllocator<7>> Struck;
     TArray<const APryorsCar*,TInlineAllocator<2>> BrokenCars;
     TArray<FVector_NetQuantize> Ends;
     Ends.Reserve(Pattern.Samples);
@@ -1473,13 +1472,8 @@ uint16 APryorsCharacter::TraceAttempt(FRotator View,float Third,float ShoulderAi
         if (Vehicle)
         {
             Vehicle->RegisterPulse(Address,!Repeat);
-            // One shot wears each tyre once, however many pellets land. Wheels never cost chassis health.
-            const auto* Part=Hit.GetComponent();
-            if (Rubber && !Struck.Contains(Part))
-            {
-                Struck.Add(Part);
-                Vehicle->HitTyre(Part);
-            }
+            // Every pellet that lands wears the tyre. Wheels never cost chassis health.
+            if (Rubber) Vehicle->HitTyre(Hit.GetComponent());
         }
         if (Repeat) continue;
         if (Surface) Counted.Add(Surface);
