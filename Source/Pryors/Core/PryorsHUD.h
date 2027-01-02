@@ -23,6 +23,10 @@ private:
     int32 OrbitItem=0;
     FLinearColor OrbitTint=FLinearColor::White;
     bool bOrbitTimer=false;
+    bool bOrbitRing=false;
+    // Remember the active opening target so looking away does not hide the interaction bar.
+    TWeakObjectPtr<const class APryorsFieldCache> OpeningCache;
+    TWeakObjectPtr<const class APryorsRecords> OpeningCabinet;
 
     UPROPERTY(Transient) TObjectPtr<class UTexture2D> Chart;
     UPROPERTY(Transient) TObjectPtr<class UTexture2D> MiniChart;

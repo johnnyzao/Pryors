@@ -559,7 +559,7 @@ void APryorsHUD::DrawHUD()
         return;
     }
     bool bOrbitActive=false;
-    const auto Progress=[&](const FString& Label,double Start,double End,FLinearColor Tint,int32 Item=0,bool Timer=true)
+    const auto Progress=[&](const FString& Label,double Start,double End,FLinearColor Tint,int32 Item=0,bool Timer=true,bool bRing=false)
     {
         if (bOrbitActive || End<=Start) return;
         bOrbitActive=true;
@@ -569,6 +569,7 @@ void APryorsHUD::DrawHUD()
         OrbitItem=Item;
         OrbitTint=Tint;
         bOrbitTimer=Timer;
+        bOrbitRing=bRing;
     };
     ON_SCOPE_EXIT
     {
@@ -576,7 +577,13 @@ void APryorsHUD::DrawHUD()
         if (bMap || Menu->Trading() || Menu->FieldOpen() || (!bOrbitActive && Now<OrbitEnd) || Now>=OrbitEnd+.25)
             OrbitName.Reset();
         if (!OrbitName.IsEmpty())
-            PryorsOrbit::DrawRing(Board,CX,CY,Now-OrbitStart,OrbitEnd-OrbitStart,OrbitTint);
+        {
+            if (bOrbitRing)
+                PryorsOrbit::DrawRing(Board,CX,CY,Now-OrbitStart,OrbitEnd-OrbitStart,OrbitTint);
+            else
+                PryorsOrbit::Draw(Board,CX,P->Downed() ? Height*5.f/6.f : CY+64.f,OrbitName,Now-OrbitStart,OrbitEnd-OrbitStart,
+                    OrbitTint,OrbitItem ? SupplyIcon(OrbitItem) : nullptr,bOrbitTimer);
+        }
     };
     if (!bMap)
     {
@@ -591,7 +598,7 @@ void APryorsHUD::DrawHUD()
         }
         else if (auto* Bin=APryorsDumpster::Nearby(*P))
             PryorsPrompt::Action(Board,*Menu,Bin->GetActorLocation()+FVector(0,0,135),UseKey,TEXT("Hide"));
-        else if (P->bInLocker || P->NearLocker())
+        else if (P->bInLocker || P->NearLocker() || P->LockerAction)
         {
             const FVector Handle=FPryorsBlock::Origin+FVector(2315,1120,112);
             if (P->bInLocker)
@@ -621,8 +628,8 @@ void APryorsHUD::DrawHUD()
             else
             {
                 if (!P->Consuming && P->ConsumeStart==0 && P->ConsumeEnd>Now && P->CarriesSyringe())
-                    PryorsOrbit::DrawRing(Board,CX,CY,P->ConsumeEnd-Now,
-                        PryorsDown::SyringeSeconds,Muted,1.f,true);
+                    PryorsOrbit::Draw(Board,CX,Height*5.f/6.f,TEXT("Injecting"),P->ConsumeEnd-Now,
+                        PryorsDown::SyringeSeconds,Muted,SupplyIcon(PryorsTrade::Syringe),false,1.f,true);
             }
         }
         else if (const auto* Down=P->Patient.Get())
@@ -653,8 +660,9 @@ void APryorsHUD::DrawHUD()
                     Nearest->GetPlayerState() ? *Nearest->GetPlayerState()->GetPlayerName() : TEXT("squad mate")),
                     FMath::RoundToInt32(PryorsDown::ReviveSeconds));
                 if (Nearest->RescueEnd>Now)
-                    PryorsOrbit::DrawRing(Board,CX,CY,
-                        Nearest->RescueEnd-Now,PryorsDown::ReviveSeconds,Muted,1.f,true);
+                    PryorsOrbit::Draw(Board,CX,CY+64.f,
+                        FString::Printf(TEXT("Reviving %s"),Nearest->GetPlayerState() ? *Nearest->GetPlayerState()->GetPlayerName() : TEXT("squad mate")),
+                        Nearest->RescueEnd-Now,PryorsDown::ReviveSeconds,Muted,nullptr,false,1.f,true);
             }
         }
         const double HoldSeconds=PryorsRules::CaseState::Hold*.001;
@@ -668,7 +676,7 @@ void APryorsHUD::DrawHUD()
         if (bDriving && P->CarHoldFraction()>0)
         {
             const double Start=Now-P->CarHoldFraction()*P->CarHoldSeconds;
-            Progress(TEXT("Leave"),Start,Start+P->CarHoldSeconds,Sand);
+            Progress(TEXT("Leave"),Start,Start+P->CarHoldSeconds,FLinearColor::White,0,true,true);
         }
         if (bOwn && GS->HoldStart>=0)
         {
@@ -849,6 +857,59 @@ void APryorsHUD::DrawHUD()
     // Name of the furniture within reach, and the wait while it opens. The TestZone has the same furniture.
     const auto FurnitureCaption=[&]()
     {
+        // Keep the opening bar active even if the player looks away from the records cabinet or container.
+        if (const auto* ActiveCabinet=OpeningCabinet.Get())
+        {
+            if (ActiveCabinet->Opener==P && ActiveCabinet->OpeningUntil>0)
+            {
+                constexpr double Wait=APryorsRecords::Seconds;
+                const double End=Now+ActiveCabinet->OpeningUntil-GS->GetServerWorldTimeSeconds();
+                Progress(PryorsText::Show(TEXT("Your file")),End-Wait,End,Sand);
+                return;
+            }
+            OpeningCabinet.Reset();
+        }
+        for (TActorIterator<APryorsRecords> It(World);It;++It)
+        {
+            if (It->Opener==P && It->OpeningUntil>0)
+            {
+                OpeningCabinet=*It;
+                constexpr double Wait=APryorsRecords::Seconds;
+                const double End=Now+It->OpeningUntil-GS->GetServerWorldTimeSeconds();
+                Progress(PryorsText::Show(TEXT("Your file")),End-Wait,End,Sand);
+                return;
+            }
+        }
+        if (const auto* ActiveCache=OpeningCache.Get())
+        {
+            if (!ActiveCache->FurnitureState && ActiveCache->OpeningUntil>0 && ActiveCache->CanReach(*P))
+            {
+                const double Seconds=ActiveCache->OpenSeconds();
+                const double End=Now+ActiveCache->OpeningUntil-GS->GetServerWorldTimeSeconds();
+                Progress(PryorsText::Show(ActiveCache->Title),End-Seconds,End,Sand);
+                return;
+            }
+            OpeningCache.Reset();
+        }
+        if (P->UnlockStart>0 && P->UnlockEnd>0)
+        {
+            const APryorsFieldCache* Best=nullptr;
+            double BestDist=TNumericLimits<double>::Max();
+            for (TActorIterator<APryorsFieldCache> It(World);It;++It)
+            {
+                if (It->FurnitureState || It->OpeningUntil<=0 || !It->CanReach(*P)) continue;
+                const double Dist=FVector::DistSquared(It->Handle(),P->UnlockAt);
+                if (Dist<BestDist) { BestDist=Dist; Best=*It; }
+            }
+            if (Best)
+            {
+                OpeningCache=Best;
+                const double Seconds=Best->OpenSeconds();
+                const double End=Now+Best->OpeningUntil-GS->GetServerWorldTimeSeconds();
+                Progress(PryorsText::Show(Best->Title),End-Seconds,End,Sand);
+                return;
+            }
+        }
         const bool bGallery=PortoJ1::Near(P->GetWorld(),P->GetActorLocation());
         if ((GS->Block || bGallery) && Menu->SaleStart<0)
             if (const auto* Entrance=APryorsLegendaryEntrance::Nearby(*P))
@@ -887,6 +948,7 @@ void APryorsHUD::DrawHUD()
             if (!Cabinet->Opener) Offer(Cabinet->Handle(),TEXT("Steal your file"),Wait);
             else if (Cabinet->Opener==P && Cabinet->OpeningUntil>0)
             {
+                OpeningCabinet=Cabinet;
                 const double End=Now+Cabinet->OpeningUntil-GS->GetServerWorldTimeSeconds();
                 Progress(PryorsText::Show(TEXT("Your file")),End-Wait,End,Sand);
             }
@@ -920,6 +982,7 @@ void APryorsHUD::DrawHUD()
                 const FString Label=PryorsText::Show(Cache->Title);
                 if (Cache->OpeningUntil>0)
                 {
+                    OpeningCache=Cache;
                     const double End=Now+Cache->OpeningUntil-GS->GetServerWorldTimeSeconds();
                     Progress(Label,End-Seconds,End,Sand);
                 }
