@@ -47,8 +47,9 @@ namespace PryorsSupportGrip
     // Away bows the way out of the hand by that many centimetres, clear of the near side.
     // Lift turns the arm that many degrees about its own length, so the forearm twists less.
     // Carried is 1 while a long gun is carried low through the walk and the run, and 0 at the shoulder.
+    // Leap is 1 while the jump hold already places the support elbow naturally, suppressing the inward carry swing.
     // Miss receives how far the weapon would have to come back for the arm to reach, in centimetres.
-    bool Apply(TArrayView<FTransform> Pose,const FReferenceSkeleton& Ref,const FTransform& Weapon,int32 Design,double Weight,bool bRight=false,double Back=0.,double Away=0.,double Lift=0.,double* Miss=nullptr,bool bRaven=false,double Carried=0.);
+    bool Apply(TArrayView<FTransform> Pose,const FReferenceSkeleton& Ref,const FTransform& Weapon,int32 Design,double Weight,bool bRight=false,double Back=0.,double Away=0.,double Lift=0.,double* Miss=nullptr,bool bRaven=false,double Carried=0.,double Leap=0.);
     // Moves the hand that holds the weapon from where the shared pose has it to a stock without a pistol grip, and
     // closes its fingers there. Fist is where that hand would hold the model at Weapon (both in component space).
     void Stock(TArrayView<FTransform> Pose,const FReferenceSkeleton& Ref,const FTransform& Weapon,const FTransform& Fist,
@@ -69,9 +70,10 @@ namespace PryorsSupportGrip
     FQuat StockTurn(TConstArrayView<FTransform> Pose,const FReferenceSkeleton& Ref,const FReferenceSkeleton& Skin,
         const FTransform& Weapon,int32 Design,bool bRight,bool Planted,TConstArrayView<FTransform> Displayed,double Dt);
     // Firm is how much this hand carries a long gun over a stride: the forearm stays on its side and the weapon still.
+    // JumpOut (0..1) smoothly removes inward elbow swing on the support arm during a jump so the elbow never snaps or enters the ribs.
     void SettleArm(TArrayView<FTransform> Pose,const FReferenceSkeleton& Ref,const FReferenceSkeleton& Skin,
         bool bRight,FQuat& Previous,double Dt,bool StockSide,bool SmoothSupport,
-        TConstArrayView<FTransform> Displayed,double FrameTime,double Firm=0.);
+        TConstArrayView<FTransform> Displayed,double FrameTime,double Firm=0.,double JumpOut=0.);
     void Forearm(TArrayView<FTransform> Pose,const FReferenceSkeleton& Ref,double Weight,bool bRight);
     // Shares the turn again where the two twist bones went opposite ways round. Turn is what the frame before had, in radians.
     bool ForearmApart(TArrayView<FTransform> Pose,const FReferenceSkeleton& Ref,bool bRight,double& Turn);

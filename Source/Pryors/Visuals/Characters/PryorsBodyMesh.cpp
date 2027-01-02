@@ -3433,8 +3433,9 @@ void UPryorsBodyMesh::FinalizeBoneTransform()
             // Keep the palm under the G-200 box and on the LB-6 fore-end.
             if (SupportDesign==PryorsTrialFit::G200) Slide=FMath::Clamp(Slide,0.,4.);
             if (SupportDesign==PryorsTrialFit::LB6) Slide=FMath::Clamp(Slide,0.,3.);
+            const double Carried=StrideSupport*(1.-FMath::SmoothStep(0.,1.,double(ShootWeight)));
             PryorsSupportGrip::Apply(Pose,Ref,Weapon,SupportDesign,Weight,bRight,PumpBack()+Slide,0.,Lift,nullptr,bRavenHands,
-                StrideSupport*(1.-FMath::SmoothStep(0.,1.,double(ShootWeight))));
+                Carried,Carried*Motion.LeapShare());
             return;
         }
         const double Share=RestWeight>0.f ? Weight/RestWeight : 0.;
@@ -4209,11 +4210,15 @@ void UPryorsBodyMesh::FinalizeBoneTransform()
                     Gun->GetAttachParent()==this && Gun->GetAttachSocketName()==NAME_None;
                 const int32 GripWrist=Skeleton.FindBoneIndex(bRight ? TEXT("hand_r") : TEXT("hand_l"));
                 const FTransform InHand=Follows ? Gun->GetRelativeTransform().GetRelativeTransform(Finished[GripWrist]) : FTransform::Identity;
+                const double JumpSupport=bRight!=GripOnRight && !WeaponDesigns::IsPistol(Equipped)
+                    ? Motion.LeapShare()*StrideSupport*(1.-FMath::SmoothStep(0.,1.,double(ShootWeight))) : 0.;
                 if (Firearm) PryorsSupportGrip::SettleArm(Finished,Skeleton,*Anatomy,bRight,
                     PreviousForearm[bRight ? 1 : 0],Continuous ? ArmTime : 0.,
-                    !WeaponDesigns::IsPistol(Equipped) && bRight==GripOnRight,FitStock && !Planted && bRight!=GripOnRight,
+                    !WeaponDesigns::IsPistol(Equipped) && bRight==GripOnRight,
+                    ((FitStock && !Planted) || JumpSupport>.01) && bRight!=GripOnRight,
                     CastChecked<APryorsCharacter>(GetOwner())->WorldReload.Cylinder().Under(ShownArms),ArmTime,
-                    !WeaponDesigns::IsPistol(Equipped) && bRight==GripOnRight ? CarryFirm : 0.);
+                    !WeaponDesigns::IsPistol(Equipped) && bRight==GripOnRight ? CarryFirm : 0.,
+                    FMath::SmoothStep(0.,.08,JumpSupport));
                 if (Follows)
                 {
                     const FTransform Kept=InHand*Finished[GripWrist];

@@ -1247,7 +1247,8 @@ void FPryorsMotionPlayer::Update(const APryorsCharacter& Actor,float Dt,const FS
     if (bLeapHold && (LeapHeld<=0. || LeapHeld>=1.)) LeapPace=HeldPace;
     LeapDesign=Stance.Design;
     LeapBody=Stance.Body;
-    LeapHeld=FMath::Min(Back,FMath::FInterpConstantTo(LeapHeld,bLeapHold ? 1. : 0.,double(Dt),1./(CarryClip==Idle || HeldPace==3 || (bLeapHold && HeldPace==0) ? LeapRest : .16)));
+    const double LeapRate=CarryClip==Idle || HeldPace==3 ? LeapRest : .16;
+    LeapHeld=FMath::Min(Back,FMath::FInterpConstantTo(LeapHeld,bLeapHold ? 1. : 0.,double(Dt),1./LeapRate));
     if (!Stance.Shown) LeapHeld=bLeapHold ? Back : 0.;
     bLeapBack=LeapHeld>=1. || (bLeapBack && LeapHeld>0.);
     if (CarryShare<=0.) CarryClip=INDEX_NONE;

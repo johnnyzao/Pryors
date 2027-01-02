@@ -470,7 +470,7 @@ void PryorsSupportGrip::Pistol(TArrayView<FTransform> Pose,const FReferenceSkele
         }
 }
 
-bool PryorsSupportGrip::Apply(TArrayView<FTransform> Pose,const FReferenceSkeleton& Ref,const FTransform& Weapon,int32 Design,double Weight,bool bRight,double Back,double Away,double Lift,double* Miss,bool bRaven,double Carried)
+bool PryorsSupportGrip::Apply(TArrayView<FTransform> Pose,const FReferenceSkeleton& Ref,const FTransform& Weapon,int32 Design,double Weight,bool bRight,double Back,double Away,double Lift,double* Miss,bool bRaven,double Carried,double Leap)
 {
     FSupportGrip G;
     if (Weight<=0. || !Grip(Design,G)) return false;
@@ -493,6 +493,8 @@ bool PryorsSupportGrip::Apply(TArrayView<FTransform> Pose,const FReferenceSkelet
         G.Roll=FMath::Lerp(G.Roll,bRaven ? 35. : 45.,Carried);
         G.Swing=FMath::Lerp(G.Swing,bRaven ? 20. : 45.,Carried);
     }
+    // During a jump the still hold already places the support elbow outside the ribs; match its exact blend curve so takeoff and landing stay continuous.
+    if (Leap>0.) G.Swing*=1.-FMath::Clamp(Leap,0.,1.);
     // Rotate the solver frame, never the displayed weapon. The T-45 grip
     // stays at the same station when crouching or changing shoulders.
     const bool bVertical=Design==PryorsTrialFit::T45;

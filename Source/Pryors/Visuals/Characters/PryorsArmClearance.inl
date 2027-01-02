@@ -152,7 +152,7 @@ FQuat PryorsSupportGrip::StockTurn(TConstArrayView<FTransform> Pose,const FRefer
 // line if rolling alone would exceed the available flexion or pronation.
 void PryorsSupportGrip::SettleArm(TArrayView<FTransform> Pose,const FReferenceSkeleton& Ref,const FReferenceSkeleton& Skin,
         bool bRight,FQuat& Previous,double Dt,bool StockSide,bool SmoothSupport,
-        TConstArrayView<FTransform> Displayed,double FrameTime,double Firm)
+        TConstArrayView<FTransform> Displayed,double FrameTime,double Firm,double JumpOut)
 {
     const int32 Hand=Ref.FindBoneIndex(bRight ? TEXT("hand_r") : TEXT("hand_l"));
     const int32 Thumb=Ref.FindBoneIndex(bRight ? TEXT("thumb_01_r") : TEXT("thumb_01_l"));
@@ -205,8 +205,9 @@ void PryorsSupportGrip::SettleArm(TArrayView<FTransform> Pose,const FReferenceSk
     double Best=1.e12, Bend=0., Roll=0.;
     const auto Fit=[&](double Swing)
     {
-        // Preserve the swept space already reserved for the butt.
-        if (StockSide && (bRight ? Swing : -Swing)<-2.) return;
+        // Preserve the swept space already reserved for the butt, and keep the support elbow out of the ribs during jumps.
+        const double InwardLimit=StockSide ? 2. : JumpOut>0. ? FMath::Lerp(30.,2.,FMath::Clamp(JumpOut,0.,1.)) : 31.;
+        if ((bRight ? Swing : -Swing)<-InwardLimit) return;
         const FQuat Frame=FQuat(Pole,FMath::DegreesToRadians(Swing))*Lower;
         const FVector H=Frame.UnrotateVector(Along);
         const FQuat Rel=Frame.Inverse()*Palm*PalmBind.GetRotation().Inverse();
@@ -228,6 +229,8 @@ void PryorsSupportGrip::SettleArm(TArrayView<FTransform> Pose,const FReferenceSk
         }
         const auto Try=[&](double Angle)
         {
+            // Keep forearm roll below Relieve's 40-degree elbow-twist threshold during jumps so the two solvers never fight.
+            if (JumpOut>0.) Angle=FMath::Clamp(Angle,-24.,24.);
             double S,C;
             FMath::SinCos(&S,&C,FMath::DegreesToRadians(Angle));
             const double Flex=FMath::RadiansToDegrees(FMath::Atan2(Y*C+Z*S,X)-RestFlex);
