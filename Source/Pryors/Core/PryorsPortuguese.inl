@@ -307,6 +307,8 @@
 {TEXT("Shoulder"),TEXT("Ombro")},
 {TEXT("Crosshair while driving"),TEXT("Mira ao conduzir")},
 {TEXT("Keeps your crosshair on screen while you drive a car or motorcycle."),TEXT("Mantém a tua mira no ecrã enquanto conduzes um carro ou uma mota.")},
+{TEXT("Custom cursor"),TEXT("Cursor personalizado")},
+{TEXT("Uses the PRYORS pointer in menus and inventory. Turn off to keep the system cursor."),TEXT("Usa o ponteiro do PRYORS nos menus e no inventário. Desliga para manter o cursor do sistema.")},
 {TEXT("Auto reload"),TEXT("Recarga automática")},
 {TEXT("Resolution"),TEXT("Resolução")},
 {TEXT("Borderless fullscreen"),TEXT("Janela em ecrã inteiro")},

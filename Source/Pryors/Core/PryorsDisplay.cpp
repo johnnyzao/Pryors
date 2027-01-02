@@ -218,14 +218,16 @@ void UPryorsDisplay::Initialize(FSubsystemCollectionBase& Collection)
         GConfig->GetInt(PryorsSettings::Section,HeightKey,Height,GGameUserSettingsIni);
     }
     FViewport::ViewportResizedEvent.AddWeakLambda(this,[](FViewport*,uint32){ RefreshScale(); });
-    FCoreUObjectDelegates::PostLoadMapWithWorld.AddWeakLambda(this,[](UWorld*){ RefreshScale(); PryorsPerformance::Refresh(); });
+    FCoreUObjectDelegates::PostLoadMapWithWorld.AddWeakLambda(this,[](UWorld*){ RefreshScale(); PryorsPerformance::Refresh(); PryorsSettings::ApplyCustomCursor(); });
     if (!WindowFromCommandLine()) Apply();
     PryorsVideo::Initialize();
     PryorsPerformance::Refresh();
+    PryorsSettings::ApplyCustomCursor();
 }
 
 void UPryorsDisplay::Deinitialize()
 {
+    PryorsSettings::ResetCustomCursor();
     PryorsPerformance::Close();
     PryorsSettings::Commit();
     FViewport::ViewportResizedEvent.RemoveAll(this);

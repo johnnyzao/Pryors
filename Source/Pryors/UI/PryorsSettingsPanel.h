@@ -57,7 +57,7 @@ namespace PryorsSettingsPanel
         EPryorsSetting::Statistics,EPryorsSetting::Music,
         EPryorsSetting::DrivingCrosshair,EPryorsSetting::AdsSensitivity,
         EPryorsSetting::VisualSoundEffects,
-        EPryorsSetting::MapRange, EPryorsSetting::MapSize, EPryorsSetting::MapOpacity, EPryorsSetting::MapRotation, EPryorsSetting::MapCenter, EPryorsSetting::MapLocations, EPryorsSetting::MapVisible, EPryorsSetting::MapReset
+        EPryorsSetting::MapRange, EPryorsSetting::MapSize, EPryorsSetting::MapOpacity, EPryorsSetting::MapRotation, EPryorsSetting::MapCenter, EPryorsSetting::MapLocations, EPryorsSetting::MapVisible, EPryorsSetting::MapReset, EPryorsSetting::CustomCursor
     };
 
     enum class EPage : uint8 { General, Graphics, Controls, Audio, Keys, Crosshair, Count };

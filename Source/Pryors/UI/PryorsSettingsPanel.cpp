@@ -22,7 +22,7 @@ namespace PryorsSettingsPanel
             int32 Rows[9]={-1,-1,-1,-1,-1,-1,-1,-1,-1};
         };
         constexpr FSection Sections[]={
-            {TEXT("General"),{3,4,34,35,46,-1,-1,-1,-1}},
+            {TEXT("General"),{3,4,34,35,46,60,-1,-1,-1}},
             {TEXT("Graphics"),{12,13,14,15,16,-1,-1,-1,-1}},
             {TEXT("Controls"),{1,50,45,4,34,-1,-1,-1,-1}},
             {TEXT("Audio"),{0,48,5,6,7,8,9,10,3}},
@@ -162,6 +162,8 @@ namespace PryorsSettingsPanel
                 return TEXT("Sets your default over-the-shoulder camera side. You can still swap sides mid-match with the switch shoulder key.");
             case EPryorsSetting::DrivingCrosshair:
                 return TEXT("Keeps your crosshair on screen while you drive a car or motorcycle.");
+            case EPryorsSetting::CustomCursor:
+                return TEXT("Uses the PRYORS pointer in menus and inventory. Turn off to keep the system cursor.");
             case EPryorsSetting::AdsSensitivity:
                 return TEXT("Mouse multiplier when aiming over the shoulder. Sniper scopes use Scope sensitivity instead.");
             case EPryorsSetting::ScopeSensitivity:
@@ -178,6 +180,7 @@ namespace PryorsSettingsPanel
         static_assert(General[45]==EPryorsSetting::ScopeSensitivity && General[47]==EPryorsSetting::Statistics && General[48]==EPryorsSetting::Music);
         static_assert(General[49]==EPryorsSetting::DrivingCrosshair && General[50]==EPryorsSetting::AdsSensitivity);
         static_assert(General[51]==EPryorsSetting::VisualSoundEffects);
+        static_assert(General[60]==EPryorsSetting::CustomCursor);
 
         EResult Result(PryorsCrosshairPage::EAnswer Answer)
         {

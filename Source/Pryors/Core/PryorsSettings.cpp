@@ -34,7 +34,11 @@
 #include "Kismet/GameplayStatics.h"
 #include "PryorsSfx.h"
 #include "AudioDevice.h"
+#include "Engine/Engine.h"
+#include "Engine/GameViewportClient.h"
 #include "Engine/World.h"
+#include "Framework/Application/SlateApplication.h"
+#include "GenericPlatform/ICursor.h"
 #include "GameFramework/PlayerInput.h"
 #include "InputKeyEventArgs.h"
 #include "Misc/ConfigCacheIni.h"
@@ -369,6 +373,7 @@ namespace PryorsMinimap
 
 const TCHAR* PryorsSettings::FValues::Label(EPryorsSetting Setting)
 {
+    if (Setting==EPryorsSetting::CustomCursor) return TEXT("Custom cursor");
     if (PryorsMinimap::Owns(Setting)) return Setting==EPryorsSetting::MapReset ? TEXT("Reset minimap") : PryorsMinimap::Option(Setting).Label;
     if (PryorsNametags::Owns(Setting)) return PryorsNametags::Label(Setting);
     if (Setting>=EPryorsSetting::VSync) return PryorsVideo::Label(Setting);
@@ -402,6 +407,7 @@ const TCHAR* PryorsSettings::FValues::Label(EPryorsSetting Setting)
 
 bool PryorsSettings::FValues::Enabled(EPryorsSetting Setting) const
 {
+    if (Setting==EPryorsSetting::CustomCursor) return CustomCursor();
     if (PryorsMinimap::Owns(Setting)) return Setting==EPryorsSetting::MapReset ? !PryorsMinimap::Changed() : PryorsMinimap::Option(Setting).Value!=0;
     if (PryorsNametags::Owns(Setting)) return PryorsNametags::Enabled(Setting);
     if (Setting>=EPryorsSetting::VSync) return PryorsVideo::Enabled(Setting);
@@ -415,6 +421,7 @@ bool PryorsSettings::FValues::Enabled(EPryorsSetting Setting) const
 
 FString PryorsSettings::FValues::Text(EPryorsSetting Setting) const
 {
+    if (Setting==EPryorsSetting::CustomCursor) return CustomCursor() ? TEXT("On") : TEXT("Off");
     if (PryorsMinimap::Owns(Setting)) return PryorsMinimap::Text(Setting);
     if (PryorsNametags::Owns(Setting)) return PryorsNametags::Text(Setting);
     if (Setting>=EPryorsSetting::VSync) return PryorsVideo::Text(Setting);
@@ -452,6 +459,7 @@ FString PryorsSettings::FValues::Text(EPryorsSetting Setting) const
 
 bool PryorsSettings::FValues::AtLimit(EPryorsSetting Setting,int32 Direction) const
 {
+    if (Setting==EPryorsSetting::CustomCursor) return false;
     if (Setting>=EPryorsSetting::MapRange && Setting<=EPryorsSetting::MapOpacity) { const auto& O=PryorsMinimap::Option(Setting); return O.Value==(Direction<0 ? O.Low : O.High); }
     if (PryorsNametags::Owns(Setting)) return PryorsNametags::AtLimit(Setting,Direction);
     if (Setting>=EPryorsSetting::VSync) return PryorsVideo::AtLimit(Setting,Direction);
@@ -472,7 +480,7 @@ bool PryorsSettings::FValues::AtLimit(EPryorsSetting Setting,int32 Direction) co
 
 bool PryorsSettings::FValues::Range(EPryorsSetting Setting,int32& Index,int32& Last) const
 {
-    if (IsRange(Setting)) return false;
+    if (IsRange(Setting) || Setting==EPryorsSetting::CustomCursor) return false;
     if (PryorsMinimap::Owns(Setting))
     {
         if (Setting!=EPryorsSetting::MapRotation) return false;
@@ -587,6 +595,18 @@ namespace
         }();
         return bValue;
     }
+
+    constexpr TCHAR CustomCursorKey[]=TEXT("CustomCursor");
+    bool& CustomCursorValue()
+    {
+        static bool bValue=[]
+        {
+            bool bSaved=true;
+            if (UseMatchSettingsConfig()) GConfig->GetBool(PryorsSettings::Section,CustomCursorKey,bSaved,GGameUserSettingsIni);
+            return bSaved;
+        }();
+        return bValue;
+    }
 }
 
 PryorsSettings::ESoundStyle PryorsSettings::SoundStyle() { return SoundStyleValue(); }
@@ -605,6 +625,45 @@ void PryorsSettings::SetDrivingCrosshair(bool bShow)
     DrivingCrosshairValue()=bShow;
     if (UseMatchSettingsConfig()) GConfig->SetBool(Section,DrivingCrosshairKey,bShow,GGameUserSettingsIni);
     Save();
+}
+
+bool PryorsSettings::CustomCursor() { return CustomCursorValue(); }
+
+void PryorsSettings::ResetCustomCursor()
+{
+    if (!FSlateApplication::IsInitialized()) return;
+    if (TSharedPtr<ICursor> PlatformCursor=FSlateApplication::Get().GetPlatformCursor())
+    {
+        for (const EMouseCursor::Type Shape : {EMouseCursor::Default,EMouseCursor::Hand,EMouseCursor::GrabHand,EMouseCursor::GrabHandClosed,EMouseCursor::TextEditBeam})
+            PlatformCursor->SetTypeShape(Shape,nullptr);
+    }
+}
+
+void PryorsSettings::ApplyCustomCursor()
+{
+    if (!FApp::CanEverRender() || IsRunningDedicatedServer()) return;
+    UGameViewportClient* Viewport=GEngine ? GEngine->GameViewport : nullptr;
+    if (!Viewport) return;
+    if (CustomCursor())
+    {
+        Viewport->SetHardwareCursor(EMouseCursor::Default,FName(TEXT("Slate/Cursors/PryorsDefault")),FVector2D(5.f/32.f,5.f/32.f));
+        Viewport->SetHardwareCursor(EMouseCursor::Hand,FName(TEXT("Slate/Cursors/PryorsHand")),FVector2D(12.f/32.f,4.f/32.f));
+        Viewport->SetHardwareCursor(EMouseCursor::GrabHand,FName(TEXT("Slate/Cursors/PryorsHand")),FVector2D(12.f/32.f,4.f/32.f));
+        Viewport->SetHardwareCursor(EMouseCursor::GrabHandClosed,FName(TEXT("Slate/Cursors/PryorsHand")),FVector2D(12.f/32.f,4.f/32.f));
+        Viewport->SetHardwareCursor(EMouseCursor::TextEditBeam,FName(TEXT("Slate/Cursors/PryorsBeam")),FVector2D(.5f,.5f));
+    }
+    else
+    {
+        ResetCustomCursor();
+    }
+}
+
+void PryorsSettings::SetCustomCursor(bool bEnable)
+{
+    CustomCursorValue()=bEnable;
+    if (UseMatchSettingsConfig()) GConfig->SetBool(Section,CustomCursorKey,bEnable,GGameUserSettingsIni);
+    Save();
+    ApplyCustomCursor();
 }
 
 bool PryorsSettings::UsesFile() { return UseMatchSettingsConfig(); }
@@ -630,6 +689,7 @@ bool PryorsSettings::FValues::Step(EPryorsSetting Setting,int32 Direction,UWorld
         return true;
     }
     if (Setting==EPryorsSetting::DrivingCrosshair) { PryorsSettings::SetDrivingCrosshair(!PryorsSettings::DrivingCrosshair()); return true; }
+    if (Setting==EPryorsSetting::CustomCursor) { PryorsSettings::SetCustomCursor(!PryorsSettings::CustomCursor()); return true; }
     if (PryorsMinimap::Owns(Setting)) return PryorsMinimap::Change(Setting,Direction);
     if (PryorsNametags::Owns(Setting)) return PryorsNametags::Step(Setting,Direction);
     if (Setting>=EPryorsSetting::VSync) return PryorsVideo::Step(Setting,Direction);
@@ -752,6 +812,7 @@ bool APryorsCharacter::AdjustMatchSetting(EPryorsSetting Setting,int32 Direction
     if (Setting==EPryorsSetting::AdsSensitivity || Setting==EPryorsSetting::ScopeSensitivity ||
         Setting==EPryorsSetting::VisualSoundEffects) return FValues().Step(Setting,Direction,GetWorld());
     if (Setting==EPryorsSetting::DrivingCrosshair) { PryorsSettings::SetDrivingCrosshair(!PryorsSettings::DrivingCrosshair()); return true; }
+    if (Setting==EPryorsSetting::CustomCursor) { PryorsSettings::SetCustomCursor(!PryorsSettings::CustomCursor()); return true; }
     if (PryorsMinimap::Owns(Setting)) return PryorsMinimap::Change(Setting,Direction);
     if (PryorsNametags::Owns(Setting)) return PryorsNametags::Step(Setting,Direction);
     if (Setting>=EPryorsSetting::VSync) return PryorsVideo::Step(Setting,Direction);

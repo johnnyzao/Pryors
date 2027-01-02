@@ -11,7 +11,7 @@ enum class EPryorsSetting : uint8
     VSync, FrameCap, RenderScale, HudScale, Preset, Texture, Shadow, ViewDistance, Reflection, Shading, VisualEffect, Foliage, PostProcessing, AntiAliasing, Method, Sharpness, Blur, Bloom, Dof, Anisotropy, Statistics,
     // Nametags and the guild emblem (UI/PryorsNametags.cpp), General page.
     NametagNames, ColorVision, FriendColor, EnemyColor, Guild, GuildShape, GuildSymbol, GuildAccent, GuildColor,
-    MapRange, MapSize, MapOpacity, MapRotation, MapCenter, MapLocations, MapVisible, MapReset, Count
+    MapRange, MapSize, MapOpacity, MapRotation, MapCenter, MapLocations, MapVisible, MapReset, CustomCursor, Count
 };
 
 namespace PryorsSettings
@@ -76,6 +76,12 @@ namespace PryorsSettings
     // The player's crosshair at the wheel of a car or motorcycle. On by default.
     bool DrivingCrosshair();
     void SetDrivingCrosshair(bool bShow);
+
+    // PRYORS custom hardware cursor in menus and inventory. On by default.
+    bool CustomCursor();
+    void SetCustomCursor(bool bEnable);
+    void ApplyCustomCursor();
+    void ResetCustomCursor();
 
     // Optional directional sound indicators, shared by the menu and match: arcs around the crosshair, boxes under
     // the compass or loose icons with an arrow.
